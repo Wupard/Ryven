@@ -1454,15 +1454,6 @@
 }
 
 .wfit-design .dialog textarea { resize: vertical; max-height: 40dvh; }
-.wfit-design .about-quote { padding-left: 16px; border-left: 2px solid var(--mint); color: var(--mint); }
-.wfit-design .about-contact {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(8px, 2vw, 20px);
-}
-.wfit-design .about-signature { justify-self: end; width: min(270px, 100%); height: auto; }
-.wfit-design[data-theme='light'] .about-signature { filter: invert(1); }
 .wfit-design .calculators > .tabs { width: fit-content; max-width: 100%; margin-bottom: 16px; flex-wrap: wrap; border: 1px solid var(--border); }
 .wfit-design .calculators .btn-primary { background: #c3c5d1; color: #101115; box-shadow: none; border-radius: 100px; }
 .wfit-design .calculators .btn-secondary { background: #ffffff09; border: 1px solid var(--border); color: var(--text); }
@@ -1823,18 +1814,12 @@
 .wfit-design .settings-records { grid-column: 1 / -1; }
 .wfit-design .note-card { border-top: 2px solid var(--mint); }
 .wfit-design .note-card .row { flex-wrap: wrap; gap: 8px; }
-.wfit-design .about-grid { align-items: start; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-.wfit-design .about-story blockquote { margin: 0; font-size: 1.15rem; }
 .wfit-design .tool-page.calculators .tabs { border-radius: 16px; }
 .wfit-design .calc-field .has-unit { padding-right: 4rem; }
 .wfit-design .calc-unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
 .wfit-design .calc-result { padding: 20px; border: 1px solid var(--border); border-radius: 14px; color: var(--mint); }
 .wfit-design .calc-result .text-xl, .wfit-design .calc-result .text-6xl { color: var(--mint); }
 .wfit-design .dialog textarea { font: inherit; }
-
-@media (max-width: 760px) {
-  .wfit-design .about-grid { grid-template-columns: 1fr; }
-}
 
 /* Interaction feedback */
 @property --program-progress {
