@@ -1,0 +1,89 @@
+import { dayKey } from './data';
+
+export type PlannedExercise = {
+  group: string;
+  options: readonly string[];
+  sets: number;
+  target?: string;
+  timedOption?: string;
+};
+
+type PlanDay = { day: string; name: string; exercises: PlannedExercise[] };
+
+export const weeklyPlan: readonly PlanDay[] = [
+  { day: 'Pazartesi', name: 'Dinlenme', exercises: [] },
+  { day: 'Salı', name: 'Üst Vücut (Upper)', exercises: [
+    { group: 'Göğüs', options: ['Chest Press Machine', 'DB Chest Press'], sets: 3, target: '5–8' },
+    { group: 'Göğüs', options: ['Incline Chest Press Machine'], sets: 3, target: '6–8' },
+    { group: 'Sırt', options: ['Low Row Machine', 'Chest Supported Row'], sets: 3, target: '6–8' },
+    { group: 'Sırt', options: ['Pull-up'], sets: 3, target: '6–8' },
+    { group: 'Omuz', options: ['DB Lateral Raise'], sets: 4, target: '12–15' },
+    { group: 'Biceps', options: ['Close Grip EZ Bar Curl'], sets: 2, target: '8–10' },
+    { group: 'Triceps', options: ['Triceps Pushdown (Düz Bar)'], sets: 2, target: '8–10' },
+    { group: 'Bilek', options: ['DB Üst Bilek Curl'], sets: 2, target: '12–15' },
+  ] },
+  { day: 'Çarşamba', name: 'Alt Vücut (Lower)', exercises: [
+    { group: 'Ön bacak', options: ['Squat'], sets: 3, target: '5–8' },
+    { group: 'Ön bacak', options: ['Leg Press'], sets: 2, target: '8–10' },
+    { group: 'Arka bacak', options: ['Romanian Deadlift (RDL)'], sets: 3, target: '6–8' },
+    { group: 'Arka bacak', options: ['Seated Leg Curl', 'Lying Leg Curl'], sets: 3, target: '10–12' },
+    { group: 'Kalf', options: ['Leg Press Calf Raise'], sets: 4, target: '10–15' },
+    { group: 'Karın', options: ['Cable Crunch', 'Hanging Leg Raise'], sets: 3, target: '10–15' },
+  ] },
+  { day: 'Perşembe', name: 'Dinlenme', exercises: [] },
+  { day: 'Cuma', name: 'Push (İtiş)', exercises: [
+    { group: 'Göğüs', options: ['Incline DB Chest Press'], sets: 3, target: '6–8' },
+    { group: 'Göğüs', options: ['Dips'], sets: 3, target: '8–10' },
+    { group: 'Göğüs', options: ['High to Low Cable Fly'], sets: 2, target: '10–12' },
+    { group: 'Omuz', options: ['Machine Shoulder Press'], sets: 3, target: '6–8' },
+    { group: 'Omuz', options: ['Cable Lateral Raise'], sets: 4, target: '12–15' },
+    { group: 'Triceps', options: ['Overhead Cable Triceps Extension (İp)'], sets: 2, target: '10–12' },
+    { group: 'Triceps', options: ['Triceps Pushdown (V Bar)'], sets: 2, target: '8–12' },
+  ] },
+  { day: 'Cumartesi', name: 'Pull (Çekiş)', exercises: [
+    { group: 'Sırt', options: ['Lat Pulldown'], sets: 3, target: '8–10' },
+    { group: 'Sırt', options: ['Low Row Machine'], sets: 3, target: '8–10' },
+    { group: 'Sırt', options: ['Single Arm DB Row', 'Wide Grip Machine Row'], sets: 2, target: '8–10' },
+    { group: 'Arka omuz', options: ['DB Reverse Fly'], sets: 3, target: '12–15' },
+    { group: 'Biceps', options: ['Cable Biceps Curl'], sets: 3, target: '8–12' },
+    { group: 'Biceps', options: ['Elbow Supported Hammer Curl'], sets: 2, target: '8–10' },
+    { group: 'Bilek', options: ['Düz Bar Üst Bilek Curl'], sets: 3, target: '12–15' },
+  ] },
+  { day: 'Pazar', name: 'Legs (Bacak)', exercises: [
+    { group: 'Ön bacak', options: ['Hack Squat', 'Leg Press'], sets: 3, target: '8–10' },
+    { group: 'Ön bacak', options: ['Leg Extension'], sets: 3, target: '10–15' },
+    { group: 'Arka bacak / Kalça', options: ['Hip Thrust', 'DB Romanian Deadlift'], sets: 3, target: '8–10' },
+    { group: 'Arka bacak', options: ['Leg Curl'], sets: 3, target: '10–15' },
+    { group: 'Kalf', options: ['Calf Raise'], sets: 4, target: '12–15' },
+    { group: 'Karın', options: ['Plank', 'Ab Wheel', 'Machine Crunch'], sets: 3, timedOption: 'Plank' },
+  ] },
+];
+
+export const planGroups = [...new Set(weeklyPlan.flatMap(day => day.exercises.map(exercise => exercise.group)))];
+
+export function planDayIndex(date: string) {
+  return (new Date(date + 'T12:00:00').getDay() + 6) % 7;
+}
+
+export function dateFilter(today: string, period: string, exact: string) {
+  const start = new Date(today + 'T12:00:00');
+  if (period === 'week') {
+    start.setDate(start.getDate() - planDayIndex(today) - 7);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 6);
+    const from = dayKey(start);
+    const to = dayKey(end);
+    return (date: string) => date >= from && date <= to;
+  }
+  if (period === 'month') {
+    const day = start.getDate();
+    start.setDate(1);
+    start.setMonth(start.getMonth() - 1);
+    const last = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
+    start.setDate(Math.min(day, last));
+    const from = dayKey(start);
+    return (date: string) => date >= from && date <= today;
+  }
+  if (period === 'date') return (date: string) => date === exact;
+  return () => true;
+}

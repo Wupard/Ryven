@@ -1,0 +1,348 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap');
+
+/* Reset & Base Styles */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  /* COLORS - MODERN GLASSMORPHIC DARK */
+  --bg-main: #0b0d14;
+  --bg-card: rgba(17, 20, 30, 0.8);
+  --bg-card-solid: #11141e;
+  --bg-hover: rgba(139, 92, 246, 0.06);
+
+  --accent-primary: #8b5cf6;
+  --accent-secondary: #6366f1;
+  --accent-glow: rgba(139, 92, 246, 0.15);
+
+  --text-main: #e8e8ed;
+  --text-muted: #6b7084;
+  --text-dark: #0b0d14;
+
+  --border-color: rgba(139, 92, 246, 0.12);
+  --border-strong: rgba(139, 92, 246, 0.3);
+
+  --font-heading: 'Outfit', 'Inter', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', monospace;
+
+  --radius-main: 16px;
+  --radius-sm: 10px;
+
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --error: #ef4444;
+  --info: #3b82f6;
+
+  --motion-ease: cubic-bezier(.22, .68, .32, 1);
+  --motion-fast: 160ms var(--motion-ease);
+  --motion-standard: 210ms var(--motion-ease);
+  --motion-menu: 300ms var(--motion-ease);
+}
+
+/* Force Dark Mode Default */
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+  font-size: 14px;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-body);
+  font-weight: 400;
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  line-height: 1.6;
+  position: relative;
+}
+
+/* BACKGROUND ICONS SYSTEM */
+.view-bg-icon {
+  position: fixed;
+  bottom: 5%;
+  right: 5%;
+  font-size: 30rem;
+  color: var(--accent-primary);
+  opacity: 0.03;
+  pointer-events: none;
+  z-index: -1;
+  filter: blur(2px);
+}
+
+/* SUBTLE GRID BACKGROUND */
+.texture-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.02;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+}
+
+/* TYPOGRAPHY */
+h1, .h1, h2, .h2, h3, .h3, h4, .h4 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  margin: 0 0 0.5em 0;
+  color: var(--text-main);
+  letter-spacing: -0.01em;
+}
+
+.font-heading {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.font-body {
+  font-family: var(--font-body);
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+.text-accent {
+  color: var(--accent-primary);
+}
+
+.text-muted {
+  color: var(--text-muted);
+}
+
+/* CARD / PANEL - Glassmorphic */
+.vintage-card,
+.glass-card,
+.glass-panel {
+  background: var(--bg-card);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-main);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+}
+
+/* Hover Effects */
+.vintage-card:hover,
+.hover-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 40px rgba(139, 92, 246, 0.08);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Buttons */
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+  color: white;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  padding: 0.65rem 1.5rem;
+  border-radius: var(--radius-sm);
+  border: none;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  font-size: 1rem;
+  box-shadow: 0 4px 15px rgba(139, 92, 246, 0.25);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(139, 92, 246, 0.4);
+}
+
+.btn-secondary {
+  background-color: transparent;
+  color: var(--accent-primary);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-heading);
+  font-weight: 500;
+  padding: 0.65rem 1.5rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.btn-secondary:hover {
+  background-color: var(--accent-glow);
+  border-color: var(--accent-primary);
+}
+
+/* Inputs */
+input,
+select,
+textarea {
+  background-color: rgba(17, 20, 30, 0.9);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  transition: border-color var(--motion-standard), box-shadow var(--motion-standard);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.2);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-primary);
+}
+
+/* ANIMATIONS */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.login-page :is(.animate-fade-in, .animate-fade-in-up), .wfit-design .animate-fade-in {
+  animation: fadeIn var(--motion-standard);
+}
+
+/* GRID BACKGROUND */
+.bg-grid-pattern {
+  background-size: 40px 40px;
+  background-image:
+    linear-gradient(to right, rgba(139, 92, 246, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(139, 92, 246, 0.03) 1px, transparent 1px);
+}
+
+/* Stamped text - now subtle glow */
+.text-stamped {
+  text-shadow: 0 0 40px rgba(139, 92, 246, 0.15);
+  font-weight: 700;
+}
+
+/* Panel with corner markers - now glassmorphic */
+.panel-technical {
+  background: var(--bg-card);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border-color);
+  position: relative;
+  border-radius: var(--radius-main);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.panel-technical::before,
+.panel-technical::after {
+  content: none;
+}
+
+.panel-technical:hover {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 30px rgba(139, 92, 246, 0.08);
+}
+
+/* Remove old utilities */
+.text-gradient,
+.mesh-gradient-bg,
+.glass {
+  display: none !important;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+
+/* Shadow utilities */
+.shadow-orange {
+  box-shadow: 0 0 8px rgba(139, 92, 246, 0.4);
+}
+
+/* Pacifico override - use clean font instead */
+.pacifico {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-style: italic;
+}
+
+/* Bebas override */
+.bebas {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+/* Google Button Fix */
+#google-button-container {
+  min-height: 44px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 1rem 0;
+  width: 100%;
+}
+
+#google-button-container iframe {
+  color-scheme: light !important;
+}
+.notification-toast {
+  opacity: 1;
+  translate: none;
+  transition: opacity var(--motion-standard), translate var(--motion-standard),
+    display var(--motion-standard) allow-discrete;
+}
+.notification-toast[hidden] {
+  display: none;
+  opacity: 0;
+  translate: 0 -7px;
+  pointer-events: none;
+}
+@starting-style {
+  .notification-toast:not([hidden]) { opacity: 0; translate: 0 -7px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .animate-fade-in, .animate-fade-in-up, .notification-toast,
+  .login-page *, .login-page *::before, .login-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.login-page button {
+  transition: scale var(--motion-fast), background-color var(--motion-standard), color var(--motion-standard),
+    border-color var(--motion-standard), box-shadow var(--motion-standard);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .login-page button:enabled:active { scale: .97; }
+}
