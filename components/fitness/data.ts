@@ -5,9 +5,11 @@ import { auth, db } from '../../services/firebase';
 
 export type Meal = { id: string; name: string; kcal: number; protein: number; carbs: number; fat: number };
 export type Goals = Omit<Meal, 'id' | 'name'>;
-export type Measurement = { weight: number; fat: number; muscle: number; waist?: number };
+export type Measurement = Partial<Record<'weight' | 'fat' | 'muscle' | 'waist', number>>;
+export type DailyTask = { id: string; label: string };
+export type DailyTaskSettings = { enabledDefaults: string[]; custom: DailyTask[] };
 export type LiftSet = { number: number; kg?: number } & ({ reps: number } | { seconds: number });
-export type Lift = { name: string; group: string; sets: LiftSet[] };
+export type Lift = { name: string; group: string; sets: LiftSet[]; customId?: string };
 export type WorkoutEntry = { id: string; name: string; minutes?: number; lifts?: Lift[]; programDay?: string };
 export type Day = {
   meals?: Meal[];
@@ -15,6 +17,7 @@ export type Day = {
   workout?: { active: boolean; completed: boolean; exercises: number[] };
   posture?: number[];
   water?: boolean;
+  completedTasks?: string[];
   measurement?: Measurement;
 };
 export type FitnessData = { days?: Record<string, Day>; goals?: Goals };
@@ -26,6 +29,7 @@ type AccountData = {
   historyLog?: HistoryEvent[];
   lastPr?: PRCalcResult | null;
   settings?: AppSettings;
+  dailyTasks?: DailyTaskSettings;
   photoUrl?: string;
   profile?: { bio: string; goal: string };
   messages?: SavedMessage[];

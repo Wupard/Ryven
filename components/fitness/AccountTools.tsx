@@ -206,10 +206,13 @@ export function AboutTool({ language }: { language: AppSettings['language'] }) {
       <p className="muted">{t('about_outro')}</p><p className="muted">{t('about_dev_process')}</p>
       <p>{t('about_signoff')}</p>
     </article>
-    <article className="card stack">
-      <Title icon="user">İletişim</Title>
-      <div className="tool-actions"><a href="mailto:wupard@gmail.com">wupard@gmail.com</a><a href="https://www.instagram.com/yusufxkahraman/">@yusufxkahraman</a></div>
-      <img className="about-signature" src={`${import.meta.env.BASE_URL}signature-dark-final.png`} alt={t('developer_role')} />
+    <article className="card about-contact">
+      <div className="stack">
+        <Title icon="user">İletişim</Title>
+        <div className="tool-actions"><a href="mailto:wupard@gmail.com">wupard@gmail.com</a><a href="https://www.instagram.com/yusufxkahraman/">@yusufxkahraman</a></div>
+      </div>
+      <img className="about-signature" src={`${import.meta.env.BASE_URL}signature-dark-final.png`}
+        width={889} height={280} alt={t('developer_role')} />
     </article>
   </div></ToolPage>;
 }

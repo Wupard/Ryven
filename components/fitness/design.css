@@ -1305,7 +1305,38 @@
 .wfit-design .nav button { gap: 16px; padding: 13px 18px; }
 .wfit-design .sidebar .rule { margin-block: 18px; }
 .wfit-design .sidebar { scrollbar-width: thin; }
-.wfit-design .workout-home .primary { margin-top: 20px; }
+.wfit-design .workout-launch {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  max-width: 325px;
+  min-height: 50px;
+  margin-top: 20px;
+  padding: 6px 13px 6px 7px;
+  text-align: left;
+  font-weight: 750;
+  border: 1px solid #d6faeb99;
+  border-radius: 15px;
+  color: #142d25;
+  background: linear-gradient(110deg, #c0f3df, #8acbb2);
+  box-shadow: 0 5px 18px #081a1666, inset 0 1px #e6fff899;
+}
+.wfit-design .workout-launch:hover { background: #c8f8e5; }
+.wfit-design .workout-launch-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #234436;
+  color: #d2f8e8;
+}
+.wfit-design .workout-launch > svg { justify-self: end; }
+@media (max-width: 760px) {
+  .wfit-design .workout-launch { max-width: none; font-size: 14px; }
+}
 .wfit-design .tool-page { max-width: 1120px; }
 .wfit-design .tool-page .card { min-width: 0; overflow-wrap: anywhere; }
 .wfit-design .tool-page .card-title { margin-bottom: 0; }
@@ -1424,7 +1455,14 @@
 
 .wfit-design .dialog textarea { resize: vertical; max-height: 40dvh; }
 .wfit-design .about-quote { padding-left: 16px; border-left: 2px solid var(--mint); color: var(--mint); }
-.wfit-design .about-signature { width: min(135px, 100%); }
+.wfit-design .about-contact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(8px, 2vw, 20px);
+}
+.wfit-design .about-signature { justify-self: end; width: min(270px, 100%); height: auto; }
+.wfit-design[data-theme='light'] .about-signature { filter: invert(1); }
 .wfit-design .calculators > .tabs { width: fit-content; max-width: 100%; margin-bottom: 16px; flex-wrap: wrap; border: 1px solid var(--border); }
 .wfit-design .calculators .btn-primary { background: #c3c5d1; color: #101115; box-shadow: none; border-radius: 100px; }
 .wfit-design .calculators .btn-secondary { background: #ffffff09; border: 1px solid var(--border); color: var(--text); }
@@ -1549,7 +1587,7 @@
   font-variant-numeric: tabular-nums;
 }
 .wfit-design .program-list, .wfit-design .lift-record ul { list-style: none; margin: 0; padding: 0; }
-.wfit-design .program-card > :is(.program-list, .empty, .program-set-error) { grid-column: 1 / -1; }
+.wfit-design .program-card > :is(.program-list, .empty, .program-set-error, .extra-exercise-add) { grid-column: 1 / -1; }
 .wfit-design .program-exercise { border-top: 1px solid var(--border); }
 .wfit-design .program-exercise-toggle {
   display: grid;
@@ -1563,6 +1601,33 @@
 .wfit-design .program-exercise-toggle:is(:hover, [aria-expanded='true']) strong { color: var(--mint); }
 .wfit-design .program-exercise-name { display: grid; gap: 2px; overflow-wrap: anywhere; }
 .wfit-design .program-exercise-name small { font-size: .875rem; }
+.wfit-design .program-exercise-toggle.extra-exercise { grid-template-columns: minmax(0, 1fr) auto 18px; }
+.wfit-design .extra-exercise-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  border-style: dashed;
+  border-radius: 14px;
+}
+.wfit-design :is(.daily-task-options, .extra-set-fields) {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.wfit-design :is(.daily-task-options, .extra-set-fields) legend { padding: 0 6px; font-weight: 650; }
+.wfit-design .extra-set-row {
+  display: grid;
+  grid-template-columns: auto repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+}
+.wfit-design .extra-set-row > span { padding-block: 12px; }
+.wfit-design .extra-set-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .wfit-design .program-target { font-weight: 700; white-space: nowrap; }
 .wfit-design .set-dots { display: flex; gap: 4px; }
 .wfit-design .set-dots i { width: 7px; aspect-ratio: 1; border-radius: 50%; background: var(--border); }
@@ -1652,9 +1717,64 @@
 .wfit-design .lift-record li b { color: var(--mint); }
 
 /* Grafik metinleri, grafik alanından bağımsız boyutlanır. */
-.wfit-design .chartcard .row { flex-wrap: wrap; gap: 8px; }
-.wfit-design .chartcard .tabs { flex-wrap: wrap; max-width: 100%; }
-.wfit-design .chartcard .tabs button { font-size: .875rem; }
+.wfit-design .chartcard > .row { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+.wfit-design .chartcard .card-title { margin-bottom: 0; }
+.wfit-design .chartcard .tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 100%;
+  align-items: stretch;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.wfit-design .chartcard .tabs button {
+  min-height: 44px;
+  padding: 5px 3px;
+  border-radius: 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: clamp(.72rem, 2.25vw, .875rem);
+  line-height: 1.2;
+}
+.wfit-design .chart-actions { display: flex; justify-content: end; margin-top: 12px; }
+.wfit-design .chart-actions button { display: flex; align-items: center; gap: 5px; min-height: 44px; }
+.wfit-design .round.card-control {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.wfit-design :is(.card-control, .extra-exercise-add, .chart-actions button, .chartcard .tabs button):enabled:hover {
+  background-color: color-mix(in srgb, var(--mint) 12%, transparent);
+}
+.wfit-design :is(.card-control, .extra-exercise-add, .chart-actions button):disabled { opacity: .52; }
+.wfit-design .metric-edit { position: absolute; top: 9px; right: 9px; }
+.wfit-design .metric-editable .card-title { padding-right: 34px; gap: 7px; min-height: 36px; }
+.wfit-design .measurement-history { flex-wrap: wrap; gap: 6px 16px; }
+.wfit-design[data-page='progress'] .page > .stack > :is(.metrics, .chartcard) { order: 0; }
+.wfit-design .daily-heading { margin-bottom: 10px; }
+.wfit-design .daily-heading .card-title { margin: 0; }
+.wfit-design .daily .checklist button { overflow-wrap: anywhere; }
+.wfit-design .daily-task-options > label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 36px;
+  color: var(--text);
+}
+.wfit-design .daily-task-options input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  accent-color: var(--mint);
+}
+.wfit-design .daily-task-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
 .wfit-design .chart-empty {
   min-height: 155px;
   display: grid;
@@ -1714,7 +1834,6 @@
 
 @media (max-width: 760px) {
   .wfit-design .about-grid { grid-template-columns: 1fr; }
-  .wfit-design .chartcard .tabs button { padding: 7px 8px; }
 }
 
 /* Interaction feedback */

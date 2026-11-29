@@ -1,6 +1,7 @@
 import React, { useId, useState } from 'react';
-import { Day } from './data';
-import { Icon, Tabs, Title } from './ui';
+import { dateLabel, Day, FitnessStore, Measurement } from './data';
+import { MotionList } from './MotionList';
+import { Feedback, Field, FormDialog, Icon, Tabs, Title } from './ui';
 
 const metrics = [
   { key: 'weight', icon: 'weight', label: 'Kilo', unit: 'kg' },
@@ -9,6 +10,14 @@ const metrics = [
   { key: 'waist', icon: 'weight', label: 'Ölçüler', unit: 'cm' },
 ] as const;
 
+type Metric = typeof metrics[number];
+export type MetricKey = Metric['key'];
+type MeasurementSelection = MetricKey | 'all';
+
+function fieldName(metric: Metric) {
+  return metric.key === 'waist' ? 'Bel çevresi' : metric.label;
+}
+
 export function measurements(days: Record<string, Day> = {}) {
   return Object.entries(days).flatMap(([date, day]) => day.measurement ? [{ date, ...day.measurement }] : [])
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -16,9 +25,12 @@ export function measurements(days: Record<string, Day> = {}) {
 
 type Entry = ReturnType<typeof measurements>[number];
 
-function Series({ entries, metric, spark }: { entries: Entry[]; metric: typeof metrics[number]; spark?: boolean }) {
+function Series({ entries, metric, spark }: { entries: Entry[]; metric: Metric; spark?: boolean }) {
   const id = useId();
-  const points = entries.flatMap(entry => entry[metric.key] === undefined ? [] : [{ date: entry.date, value: entry[metric.key]! }]);
+  const points = entries.flatMap(entry => {
+    const value = entry[metric.key];
+    return value === undefined ? [] : [{ date: entry.date, value }];
+  });
   const values = points.map(point => point.value);
   const min = Math.min(...values);
   const max = Math.max(...values);
@@ -80,24 +92,107 @@ function Series({ entries, metric, spark }: { entries: Entry[]; metric: typeof m
   </div>;
 }
 
-export function Metrics({ entries, onOpen }: { entries: Entry[]; onOpen?: () => void }) {
+export function Metrics({ entries, onOpen, onEdit }: {
+  entries: Entry[]; onOpen?: () => void; onEdit?: (key: MetricKey) => void;
+}) {
   return <div className="metrics">{metrics.slice(0, 3).map(metric => {
-    const latest = entries.at(-1)?.[metric.key];
-    const previous = entries.at(-2)?.[metric.key];
+    const values = entries.map(entry => entry[metric.key]).filter(value => value !== undefined);
+    const latest = values.at(-1);
+    const previous = values.at(-2);
     const delta = latest !== undefined && previous !== undefined ? latest - previous : undefined;
-    return <button type="button" key={metric.key} className="card metric" onClick={onOpen} disabled={!onOpen}>
+    const reading = <>
       <Title icon={metric.icon}>{metric.label}</Title>
       <div className="value">{latest?.toFixed(1) ?? '—'} <span className="unit">{metric.unit}</span></div>
       <div className="delta mint">{delta === undefined ? '—' : `${delta > 0 ? '↑ +' : delta < 0 ? '↓ ' : ''}${delta.toFixed(1)} ${metric.unit}`}</div>
       <Series entries={entries} metric={metric} spark />
-    </button>;
+    </>;
+    return onOpen
+      ? <button type="button" key={metric.key} className="card metric" onClick={onOpen}>{reading}</button>
+      : <article key={metric.key} className="card metric metric-editable">
+        {reading}
+        {onEdit && <button type="button" className="round card-control metric-edit" aria-haspopup="dialog"
+          aria-label={`${metric.label} düzenle`} title={`${metric.label} düzenle`} onClick={() => onEdit(metric.key)}>
+          <Icon name="edit" size={16} />
+        </button>}
+      </article>;
   })}</div>;
 }
 
-export function ProgressChart({ entries }: { entries: Entry[] }) {
+export function ProgressChart({ entries, onEdit, editDisabled }: {
+  entries: Entry[]; onEdit?: (key: MetricKey) => void; editDisabled?: boolean;
+}) {
   const [tab, setTab] = useState(0);
+  const metric = metrics[tab];
   return <article className="card chartcard">
     <div className="row between"><Title icon="chart">Gelişim</Title><Tabs labels={metrics.map(metric => metric.label)} selected={tab} onSelect={setTab} /></div>
-    <Series entries={entries} metric={metrics[tab]} />
+    <Series entries={entries} metric={metric} />
+    {onEdit && <div className="chart-actions">
+      <button className="secondary" type="button" aria-haspopup="dialog" disabled={editDisabled} onClick={() => onEdit(metric.key)}>
+        <Icon name="plus" size={16} /> {fieldName(metric)} ekle
+      </button>
+    </div>}
   </article>;
+}
+
+export function MeasurementDialog({ store, date, selection, onClose }: {
+  store: FitnessStore; date: string; selection: MeasurementSelection; onClose: () => void;
+}) {
+  const [initial] = useState(() => store.data.days?.[date]?.measurement ?? {});
+  const [error, setError] = useState('');
+  const fields = metrics.filter(metric => selection === 'all' || metric.key === selection);
+  const title = selection === 'all' ? 'Ölçüm Ekle' : `${fieldName(fields[0])} kaydet`;
+  return <FormDialog open title={title} saving={store.saving} submitDisabled={store.status !== 'ready'}
+    onClose={onClose} onSave={async form => {
+      const patch: Measurement = {};
+      let hasValue = false;
+      for (const { key } of fields) {
+        const raw = form.get(key);
+        if (typeof raw !== 'string' || !raw.trim()) continue;
+        const value = Number(raw);
+        if (!Number.isFinite(value) || value < 0 || (key === 'fat' && value > 100)) {
+          setError('Geçerli bir ölçüm değeri gir.');
+          return false;
+        }
+        hasValue = true;
+        if (value !== initial[key]) patch[key] = value;
+      }
+      if (!hasValue) {
+        setError('En az bir ölçüm değeri gir.');
+        return false;
+      }
+      setError('');
+      if (!Object.keys(patch).length) return true;
+      return store.updateDay(date, day => ({ ...day, measurement: { ...day.measurement, ...patch } }));
+    }}>
+    {fields.map(metric => <Field key={metric.key} name={metric.key} label={`${fieldName(metric)} (${metric.unit})`}
+      value={initial[metric.key]} step={0.1} max={metric.key === 'fat' ? 100 : undefined} optional={selection === 'all'} />)}
+    <Feedback message={error || store.error} />
+  </FormDialog>;
+}
+
+export function Progress({ store, date }: { store: FitnessStore; date: string }) {
+  const [editing, setEditing] = useState<MeasurementSelection>();
+  const entries = measurements(store.data.days);
+  return <section className="page">
+    <div className="sectionhead"><h1>Gelişim</h1><button className="secondary" type="button"
+      aria-haspopup="dialog" onClick={() => setEditing('all')}>+ Ölçüm Ekle</button></div>
+    <div className="stack">
+      <Metrics entries={entries} onEdit={setEditing} />
+      <ProgressChart entries={entries} />
+      <article className="card"><Title icon="chart">Ölçüm geçmişi</Title>
+        <MotionList rows={[...entries].reverse().map(entry => {
+          const values = metrics.flatMap(metric => {
+            const value = entry[metric.key];
+            if (value === undefined) return [];
+            const reading = value.toLocaleString('tr-TR');
+            return [metric.key === 'fat' ? `Yağ %${reading}` : `${fieldName(metric)} ${reading} ${metric.unit}`];
+          }).join(' · ');
+          return <div key={entry.date} className="logrow measurement-history" data-motion-version={values}>
+            <span>{dateLabel(new Date(entry.date + 'T12:00:00'))}</span><b>{values}</b>
+          </div>;
+        })} empty={<p className="empty">Henüz ölçüm kaydı yok.</p>} />
+      </article>
+    </div>
+    {editing && <MeasurementDialog store={store} date={date} selection={editing} onClose={() => setEditing(undefined)} />}
+  </section>;
 }

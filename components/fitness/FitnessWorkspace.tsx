@@ -2,16 +2,16 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { User, ViewState } from '../../types';
 import { paths } from './icons';
 import { RyvenMark } from '../RyvenMark';
-import { dayKey, dateLabel, FitnessStore, offsetDate, posturePlan, totals, useFitness } from './data';
-import { measurements, Metrics, ProgressChart } from './Progress';
+import { dayKey, dateLabel, FitnessStore, offsetDate, totals, useFitness } from './data';
+import { MeasurementDialog, measurements, MetricKey, Metrics, Progress, ProgressChart } from './Progress';
+import { DailyChecklist } from './DailyChecklist';
 import { Nutrition, NutritionSummary } from './Nutrition';
 import { Posture, PostureSummary, Workout } from './Training';
 import { AboutTool, AccountProfile, AccountSettings, defaultSettings, Notes } from './AccountTools';
 import { Toast } from '../ui/Toast';
 import { Calculators } from '../Calculators';
-import { Check, Feedback, Field, FormDialog, Icon, Title } from './ui';
+import { Feedback, Icon, Title } from './ui';
 import { planDayIndex, weeklyPlan } from './workoutPlan';
-import { MotionList } from './MotionList';
 import { MobileNavigation } from './MobileNavigation';
 import './design.css';
 
@@ -45,19 +45,16 @@ function NavItems({ items, view, onNavigate }: { items: readonly Destination[]; 
 }
 
 function Home({ store, onNavigate, keyDate }: { store: FitnessStore; onNavigate: Props['onNavigate']; keyDate: string }) {
+  const [editing, setEditing] = useState<MetricKey>();
   const days = store.data.days ?? {};
   const today = days[keyDate] ?? {};
   const plan = weeklyPlan[planDayIndex(keyDate)];
   const recent = Array.from({ length: 30 }, (_, index) => dayKey(offsetDate(index - 29)));
-  const active = new Set([
-    ...recent.filter(key => days[key]?.workout?.completed || days[key]?.workouts?.length || days[key]?.meals?.length || days[key]?.posture?.length || days[key]?.water || days[key]?.measurement),
-  ]);
-  const checks = [
-    ['Antrenman kaydı yap', !!(today.workout?.completed || today.workouts?.length), () => onNavigate('workout')],
-    ['Beslenme kaydı yap', !!today.meals?.length, () => onNavigate('nutrition')],
-    ['Postür rutinini uygula', today.posture?.length === posturePlan.length, () => onNavigate('posture')],
-    ['Su hedefini tamamla', !!today.water, () => store.updateDay(keyDate, day => ({ ...day, water: !day.water }))],
-  ] as const;
+  const active = new Set(recent.filter(key => {
+    const day = days[key];
+    return day && (day.workout?.completed || day.workouts?.length || day.meals?.length
+      || day.posture?.length || day.water || day.measurement || day.completedTasks?.length);
+  }));
   const entries = measurements(days);
   return <section className="page" id="home">
     <div className="welcome"><div className="date">{dateLabel(new Date())}</div><h1>Tekrar hoş geldin.</h1>
@@ -68,8 +65,9 @@ function Home({ store, onNavigate, keyDate }: { store: FitnessStore; onNavigate:
           <Title icon="dumbbell">Antrenman</Title>
           <h2>{today.workouts?.length ? today.workouts.at(-1)?.name : plan.name}</h2>
           <p className="muted">{today.workouts?.length ? `${today.workouts.length} antrenman kaydı` : plan.exercises.length ? `${plan.exercises.length} hareket · Haftalık program` : 'Haftalık programda dinlenme günü.'}</p>
-          <button className="primary" onClick={() => onNavigate('workout')}>
-            Antrenmanı aç <span className="arrowbubble"><Icon name="chevron" size={22} /></span>
+          <button type="button" className="workout-launch" onClick={() => onNavigate('workout')}>
+            <span className="workout-launch-icon"><Icon name="play" size={17} /></span>
+            Antrenmanı aç <Icon name="chevron" size={20} />
           </button>
         </article>
         <article className="card consistency">
@@ -79,50 +77,17 @@ function Home({ store, onNavigate, keyDate }: { store: FitnessStore; onNavigate:
             title={`${key}: ${active.has(key) ? 'etkin' : 'kayıt yok'}`} key={key} className={active.has(key) ? 'on' : ''} />)}</div>
           <span className="muted day-count">{active.size} / 30 gün</span>
         </article>
-        <article className="card daily"><Title icon="calendar">Bugün</Title><div className="checklist">
-          {checks.map(([label, done, action], index) => <button key={label} className={done ? 'done' : ''}
-            aria-pressed={index === 3 ? done : undefined} disabled={index === 3 && (store.saving || store.status !== 'ready')} onClick={action}><Check done={done} />{label}</button>)}
-        </div></article>
+        <DailyChecklist store={store} date={keyDate} onNavigate={onNavigate} />
       </div>
       <div className="lower"><div className="leftstack">
-        <Metrics entries={entries} onOpen={() => onNavigate('progress')} /><ProgressChart entries={entries} />
+        <Metrics entries={entries} onOpen={() => onNavigate('progress')} />
+        <ProgressChart entries={entries} onEdit={setEditing} editDisabled={store.status !== 'ready' || store.saving} />
       </div><div className="rightstack">
         <NutritionSummary intake={totals(today.meals)} goals={store.data.goals} />
         <PostureSummary day={today} open={() => onNavigate('posture')} />
       </div></div>
     </div>
-  </section>;
-}
-
-function Progress({ store, date }: { store: FitnessStore; date: string }) {
-  const [editing, setEditing] = useState(false);
-  const entries = measurements(store.data.days);
-  const latest = entries.at(-1);
-  return <section className="page">
-    <div className="sectionhead"><h1>Gelişim</h1><button className="secondary" onClick={() => setEditing(true)}>+ Ölçüm Ekle</button></div>
-    <div className="stack"><Metrics entries={entries} /><ProgressChart entries={entries} />
-      <article className="card"><Title icon="chart">Ölçüm geçmişi</Title>
-        <MotionList rows={[...entries].reverse().map(entry => <div key={entry.date} className="logrow"
-          data-motion-version={`${entry.weight}|${entry.fat}|${entry.muscle}`}>
-          <span>{dateLabel(new Date(entry.date + 'T12:00:00'))}</span><b>{entry.weight} kg · %{entry.fat} · {entry.muscle} kg</b>
-        </div>)} empty={<p className="empty">Henüz ölçüm kaydı yok.</p>} />
-      </article>
-    </div>
-    <FormDialog open={editing} title="Ölçüm Ekle" saving={store.saving} onClose={() => setEditing(false)}
-      onSave={form => {
-        const waist = form.get('waist');
-        const measurement = {
-          weight: Number(form.get('weight')), fat: Number(form.get('fat')), muscle: Number(form.get('muscle')),
-          ...(waist ? { waist: Number(waist) } : {}),
-        };
-        return store.updateDay(date, day => ({ ...day, measurement }));
-      }}>
-      <Field name="weight" label="Kilo (kg)" value={latest?.weight} step={0.1} />
-      <Field name="fat" label="Yağ oranı (%)" value={latest?.fat} step={0.1} max={100} />
-      <Field name="muscle" label="Kas kütlesi (kg)" value={latest?.muscle} step={0.1} />
-      <Field name="waist" label="Bel çevresi (cm)" value={latest?.waist} step={0.1} optional />
-      <Feedback message={store.error} />
-    </FormDialog>
+    {editing && <MeasurementDialog store={store} date={keyDate} selection={editing} onClose={() => setEditing(undefined)} />}
   </section>;
 }
 

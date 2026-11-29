@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react';
 import { dateLabel, Day, FitnessStore, Lift, LiftSet, WorkoutEntry } from './data';
-import { Feedback, Icon, Title } from './ui';
+import { Feedback, Field, FormDialog, Icon, Title } from './ui';
 import { dateFilter, planDayIndex, planGroups, PlannedExercise, weeklyPlan } from './workoutPlan';
 
 type SetDraft = { kg: string; count: string };
@@ -119,18 +119,16 @@ function ProgramDay({ store, selected, date }: { store: FitnessStore; selected: 
   const [logDate, setLogDate] = useState(date);
   return <article className="card stack program-card">
     <div className="program-heading"><h2>{program.day} <span>·</span> {program.name}</h2></div>
-    {program.exercises.length ? <>
-      <label className="program-date">Kayıt tarihi
-        <span className="program-date-field">
-          <span aria-hidden="true">{logDate ? logDate.split('-').reverse().join('/') : 'gg/aa/yyyy'}</span>
-          <Icon name="calendar" size={17} />
-          <input type="date" aria-label="Kayıt tarihi" value={logDate} max={date} disabled={store.saving}
-            onClick={event => event.currentTarget.showPicker?.()}
-            onChange={event => setLogDate(event.target.value)} />
-        </span>
-      </label>
-      {logDate && logDate <= date && <ProgramSets key={logDate} date={logDate} selected={selected} store={store} />}
-    </> : <p className="empty">Bu gün için antrenman planlanmadı.</p>}
+    <label className="program-date">Kayıt tarihi
+      <span className="program-date-field">
+        <span aria-hidden="true">{logDate ? logDate.split('-').reverse().join('/') : 'gg/aa/yyyy'}</span>
+        <Icon name="calendar" size={17} />
+        <input type="date" aria-label="Kayıt tarihi" value={logDate} max={date} disabled={store.saving}
+          onClick={event => event.currentTarget.showPicker?.()}
+          onChange={event => setLogDate(event.target.value)} />
+      </span>
+    </label>
+    {logDate && logDate <= date && <ProgramSets key={logDate} date={logDate} selected={selected} store={store} />}
   </article>;
 }
 
@@ -139,32 +137,95 @@ function findProgramWorkout(workouts: WorkoutEntry[] = [], program: (typeof week
     ?? workouts.filter(entry => !entry.programDay && entry.name === program.name && entry.lifts?.length).at(-1);
 }
 
+function ExtraExerciseDialog({ lift, store, onClose, onSave }: {
+  lift?: Lift; store: FitnessStore; onClose: () => void; onSave: (lift: Lift) => Promise<boolean>;
+}) {
+  const [setCount, setSetCount] = useState(lift?.sets.length ?? 1);
+  const [error, setError] = useState('');
+  const groupsId = useId();
+
+  return <FormDialog open title={lift ? 'Ekstra hareketi düzenle' : 'Ekstra hareket ekle'} onClose={onClose}
+    saving={store.saving} onSave={async form => {
+      const name = String(form.get('name')).trim();
+      const group = String(form.get('group')).trim();
+      if (!name || !group) {
+        setError('Hareket adını ve kas grubunu gir.');
+        return false;
+      }
+      const sets: LiftSet[] = [];
+      for (let number = 1; number <= setCount; number++) {
+        const weight = form.get(`kg-${number}`);
+        const kg = weight === '' ? undefined : Number(weight);
+        const reps = Number(form.get(`reps-${number}`));
+        if (!Number.isSafeInteger(reps) || reps < 1 || (kg !== undefined && (!Number.isFinite(kg) || kg < 0))) {
+          setError(`${number}. set için geçerli ağırlık ve tekrar değerleri gir.`);
+          return false;
+        }
+        sets.push({ number, reps, ...(kg === undefined ? {} : { kg }) });
+      }
+      setError('');
+      return onSave({ name, group, sets, customId: lift?.customId ?? crypto.randomUUID() });
+    }}>
+    <Field name="name" label="Hareket adı" value={lift?.name} text />
+    <label>Kas grubu<input name="group" type="text" list={groupsId} defaultValue={lift?.group} maxLength={100} required /></label>
+    <datalist id={groupsId}>{planGroups.map(group => <option key={group} value={group} />)}</datalist>
+    <fieldset className="extra-set-fields">
+      <legend>Setler</legend>
+      {Array.from({ length: setCount }, (_, index) => {
+        const number = index + 1;
+        const saved = lift?.sets[index];
+        return <div className="extra-set-row" key={number}>
+          <span>{number}. set</span>
+          <Field name={`kg-${number}`} label="Ağırlık (kg)" value={saved?.kg} step={0.01} optional />
+          <label>Tekrar<input name={`reps-${number}`} type="number" min={1} step={1} required
+            defaultValue={saved && 'reps' in saved ? saved.reps : undefined} /></label>
+        </div>;
+      })}
+      <div className="extra-set-actions">
+        <button type="button" className="secondary" onClick={() => setSetCount(count => count + 1)}>
+          <Icon name="plus" size={16} /> Set ekle
+        </button>
+        {setCount > 1 && <button type="button" className="secondary" onClick={() => setSetCount(count => count - 1)}>
+          Son seti kaldır
+        </button>}
+      </div>
+    </fieldset>
+    <Feedback message={error || store.error} />
+  </FormDialog>;
+}
+
 function ProgramSets({ store, selected, date }: { store: FitnessStore; selected: number; date: string }) {
   const program = weeklyPlan[selected];
   const [pending, setPending] = useState<Array<(day: Day) => Day>>([]);
   const day = pending.reduce((current, change) => change(current), store.data.days?.[date] ?? {});
   const workout = findProgramWorkout(day.workouts, program);
   const [editedMinutes, setEditedMinutes] = useState<string>();
+  const [extra, setExtra] = useState<Lift | 'new'>();
   const minutes = editedMinutes ?? workout?.minutes?.toString() ?? '';
   const lifts = workout?.lifts ?? [];
-  const completed = program.exercises.filter(exercise => lifts.some(lift =>
+  const plannedLifts = lifts.filter(lift => !lift.customId);
+  const extraLifts = lifts.filter(lift => lift.customId);
+  const completed = program.exercises.filter(exercise => plannedLifts.some(lift =>
     exercise.group === lift.group && exercise.options.includes(lift.name) && lift.sets.length >= exercise.sets,
   )).length;
-  const progress = completed / program.exercises.length;
+  const progress = completed / (program.exercises.length || 1);
   const duration = Number(minutes);
   const invalidDuration = !Number.isInteger(duration) || duration < 0 || duration > 1440;
 
   async function saveLift(lift: Lift) {
     if (invalidDuration) return false;
     const id = crypto.randomUUID();
-    const [set] = lift.sets;
     const change = (day: Day): Day => {
       const workouts = day.workouts ?? [];
       const existing = findProgramWorkout(workouts, program);
       const savedLifts = existing?.lifts ?? [];
-      const previousLift = savedLifts.find(item => item.name === lift.name && item.group === lift.group);
-      const sets = [...(previousLift?.sets ?? []).filter(item => item.number !== set.number), set]
-        .sort((a, b) => a.number - b.number);
+      const previousLift = savedLifts.find(item => lift.customId
+        ? item.customId === lift.customId
+        : !item.customId && item.name === lift.name && item.group === lift.group);
+      const sets = lift.customId ? lift.sets : [
+        ...(previousLift?.sets ?? []).filter(item => item.number !== lift.sets[0].number),
+        ...lift.sets,
+      ].sort((a, b) => a.number - b.number);
       const nextLift = { ...lift, sets };
       const savedMinutes = editedMinutes === undefined ? existing?.minutes : duration;
       const nextWorkout = {
@@ -191,16 +252,29 @@ function ProgramSets({ store, selected, date }: { store: FitnessStore; selected:
         <input type="number" min={0} max={1440} value={minutes} disabled={store.saving} placeholder="—"
           aria-invalid={invalidDuration} onChange={event => setEditedMinutes(event.target.value)} />
       </label>
-      <div className="program-progress" role="status" aria-label={`${completed} / ${program.exercises.length} hareket tamamlandı`}
+      {program.exercises.length > 0 && <div className="program-progress" role="status" aria-label={`${completed} / ${program.exercises.length} hareket tamamlandı`}
         style={{ '--program-progress': `${progress * 100}%` } as React.CSSProperties}>
         <b>{completed}/{program.exercises.length}</b>
-      </div>
+      </div>}
     </div>
     <Feedback className="program-set-error" message={invalidDuration ? 'Süreyi 0 ile 1440 arasında tam sayı olarak gir.' : ''} />
-    <ul className="program-list">{program.exercises.map(exercise =>
-      <ExerciseRow key={exercise.options[0]} exercise={exercise} lifts={lifts.filter(lift => lift.group === exercise.group)}
+    {program.exercises.length === 0 && <p className="empty">Bu gün için antrenman planlanmadı.</p>}
+    {(program.exercises.length > 0 || extraLifts.length > 0) && <ul className="program-list">{program.exercises.map(exercise =>
+      <ExerciseRow key={exercise.options[0]} exercise={exercise} lifts={plannedLifts.filter(lift => lift.group === exercise.group)}
         onSave={saveLift} />,
-    )}</ul>
+    )}{extraLifts.map(lift => <li key={lift.customId} className="program-exercise">
+      <button className="program-exercise-toggle extra-exercise" type="button" aria-haspopup="dialog"
+        disabled={store.saving || invalidDuration} onClick={() => setExtra(lift)}>
+        <span className="program-exercise-name"><strong>{lift.name}</strong><small>{lift.group} · Ekstra hareket</small></span>
+        <span className="program-target">{lift.sets.length} set</span><Icon name="edit" size={17} />
+      </button>
+    </li>)}</ul>}
+    <button type="button" className="secondary extra-exercise-add" aria-haspopup="dialog"
+      disabled={store.saving || invalidDuration} onClick={() => setExtra('new')}>
+      <Icon name="plus" size={18} /> Ekstra hareket ekle
+    </button>
+    {extra && <ExtraExerciseDialog lift={extra === 'new' ? undefined : extra} store={store}
+      onClose={() => setExtra(undefined)} onSave={saveLift} />}
   </>;
 }
 

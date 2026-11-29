@@ -55,9 +55,14 @@ export function FormDialog({ title, children, open, onClose, onSave, saving, sub
     if (!open && dialog.current?.open) dialog.current.close();
   }, [open]);
 
+  function close() {
+    dialog.current?.close();
+    onClose();
+  }
+
   return <dialog ref={dialog} className="dialog" aria-labelledby={titleId}
-    onCancel={event => { event.preventDefault(); onClose(); }}>
-    <div className="row between"><h2 id={titleId}>{title}</h2><button type="button" onClick={onClose} aria-label="Kapat">×</button></div>
+    onCancel={event => { event.preventDefault(); close(); }}>
+    <div className="row between"><h2 id={titleId}>{title}</h2><button type="button" onClick={close} aria-label="Kapat">×</button></div>
     <form ref={form} onSubmit={async event => {
       event.preventDefault();
       if (saving || submitDisabled || submitting.current) return;
@@ -65,7 +70,7 @@ export function FormDialog({ title, children, open, onClose, onSave, saving, sub
       submitting.current = true;
       try {
         const saved = await onSave(new FormData(event.currentTarget));
-        if (saved && session.current === submittedSession && dialog.current?.open) onClose();
+        if (saved && session.current === submittedSession && dialog.current?.open) close();
       } finally {
         if (session.current === submittedSession) submitting.current = false;
       }
