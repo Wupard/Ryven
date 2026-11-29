@@ -2,12 +2,13 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { User, ViewState } from '../../types';
 import { paths } from './icons';
 import { RyvenMark } from '../RyvenMark';
+import { About } from '../About';
 import { dayKey, dateLabel, FitnessStore, offsetDate, totals, useFitness } from './data';
 import { MeasurementDialog, measurements, MetricKey, Metrics, Progress, ProgressChart } from './Progress';
 import { DailyChecklist } from './DailyChecklist';
 import { Nutrition, NutritionSummary } from './Nutrition';
 import { Posture, PostureSummary, Workout } from './Training';
-import { AboutTool, AccountProfile, AccountSettings, defaultSettings, Notes } from './AccountTools';
+import { AccountProfile, AccountSettings, defaultSettings, Notes } from './AccountTools';
 import { Toast } from '../ui/Toast';
 import { Calculators } from '../Calculators';
 import { Feedback, Icon, Title } from './ui';
@@ -187,7 +188,7 @@ export function FitnessShell({ user, view, onNavigate, store }: Props & { store:
       {view === 'profile' && <AccountProfile user={profile} store={store} />}
       {view === 'settings' && <AccountSettings user={profile} settings={settings} store={store} />}
       {view === 'notes' && <Notes store={store} />}
-      {view === 'about' && <AboutTool language={settings.language} />}
+      {view === 'about' && <About language={settings.language} />}
       {view === 'calculator' && <Calculators key={store.account.resetId} language={settings.language}
         onSavePr={pr => {
           const event = { id: crypto.randomUUID(), date: dayKey(), type: 'workout' as const, title: '1RM kaydı', details: `${pr.oneRepMax} kg` };

@@ -1,7 +1,6 @@
 import React, { ReactNode, useState } from 'react';
 import { AppSettings, User } from '../../types';
 import { auth, logoutUser, sendPasswordResetEmail } from '../../services/firebase';
-import { getTranslation } from '../../translations';
 import { dateLabel, FitnessStore } from './data';
 import { MotionList } from './MotionList';
 import { Feedback, Field, FormDialog, Icon, Tabs, Title } from './ui';
@@ -195,24 +194,4 @@ export function Notes({ store }: { store: FitnessStore }) {
       <p>Seçili not hesabından kaldırılacak.</p><Feedback message={store.error} />
     </FormDialog>
   </ToolPage>;
-}
-
-export function AboutTool({ language }: { language: AppSettings['language'] }) {
-  const t = (key: Parameters<typeof getTranslation>[1]) => getTranslation(language, key);
-  return <ToolPage title={t('about_title')}><div className="account-grid about-grid">
-    <article className="card stack about-story">
-      <Title icon="home">Ryven</Title><p>{t('about_intro')}</p>
-      <blockquote className="about-quote">{t('about_quote')}</blockquote>
-      <p className="muted">{t('about_outro')}</p><p className="muted">{t('about_dev_process')}</p>
-      <p>{t('about_signoff')}</p>
-    </article>
-    <article className="card about-contact">
-      <div className="stack">
-        <Title icon="user">İletişim</Title>
-        <div className="tool-actions"><a href="mailto:wupard@gmail.com">wupard@gmail.com</a><a href="https://www.instagram.com/yusufxkahraman/">@yusufxkahraman</a></div>
-      </div>
-      <img className="about-signature" src={`${import.meta.env.BASE_URL}signature-dark-final.png`}
-        width={889} height={280} alt={t('developer_role')} />
-    </article>
-  </div></ToolPage>;
 }
