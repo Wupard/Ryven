@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { dateLabel, FitnessStore, Lift, LiftSet, WorkoutEntry } from './data';
+import { dateLabel, Day, FitnessStore, Lift, LiftSet, WorkoutEntry } from './data';
 import { Feedback, Icon, Title } from './ui';
 import { dateFilter, planDayIndex, planGroups, PlannedExercise, weeklyPlan } from './workoutPlan';
 
@@ -13,8 +13,8 @@ function setDraft(set?: LiftSet): SetDraft {
   };
 }
 
-function ExerciseRow({ exercise, lifts, saving, onSave }: {
-  exercise: PlannedExercise; lifts: Lift[]; saving: boolean; onSave: (lift: Lift) => Promise<boolean>;
+function ExerciseRow({ exercise, lifts, onSave }: {
+  exercise: PlannedExercise; lifts: Lift[]; onSave: (lift: Lift) => Promise<boolean>;
 }) {
   const panelId = useId();
   const [expanded, setExpanded] = useState(false);
@@ -77,7 +77,7 @@ function ExerciseRow({ exercise, lifts, saving, onSave }: {
     </button>
     <div id={panelId} hidden={!expanded} inert={!expanded} className="program-set-panel">
       {exercise.options.length > 1 && <label className="program-option">Hareket
-        <select value={name} disabled={saving} onChange={event => { setName(event.target.value); setError(''); }}>
+        <select value={name} onChange={event => { setName(event.target.value); setError(''); }}>
           {exercise.options.map(option => <option key={option}>{option}</option>)}
         </select>
       </label>}
@@ -88,22 +88,22 @@ function ExerciseRow({ exercise, lifts, saving, onSave }: {
         const action = unchanged ? 'set kaydedildi' : saved ? 'seti güncelle' : 'seti kaydet';
         return <form className="program-set-row" key={index} onSubmit={event => {
           event.preventDefault();
-          if (!saving && !unchanged) void saveSet(index);
+          if (!unchanged) void saveSet(index);
         }}>
           <span>{index + 1}. set</span>
           <label className="program-set-input">
-            <input type="number" min={0} step="any" inputMode="decimal" value={row.kg} placeholder="—" disabled={saving}
+            <input type="number" min={0} step="any" inputMode="decimal" value={row.kg} placeholder="—"
               aria-label={`${name}, ${index + 1}. set, ağırlık (kg)`}
               onChange={event => updateSet(index, 'kg', event.target.value)} />
             <span aria-hidden="true">kg</span>
           </label>
           <label className="program-set-input">
             <input type="number" min={1} step={1} inputMode="numeric" value={row.count} placeholder={timed ? '—' : exercise.target?.split('–')[0]}
-              disabled={saving} aria-label={`${name}, ${index + 1}. set, ${countLabel}`}
+              aria-label={`${name}, ${index + 1}. set, ${countLabel}`}
               onChange={event => updateSet(index, 'count', event.target.value)} />
             <span aria-hidden="true">{timed ? 'sn' : 'tekrar'}</span>
           </label>
-          <button className="program-set-confirm" type="submit" data-saved={unchanged} disabled={saving || unchanged}
+          <button className="program-set-confirm" type="submit" data-saved={unchanged} disabled={unchanged}
             aria-label={`${name}, ${index + 1}. ${action}`} title={`${index + 1}. ${action}`}>
             <Icon name="check" size={19} />
           </button>
@@ -141,7 +141,9 @@ function findProgramWorkout(workouts: WorkoutEntry[] = [], program: (typeof week
 
 function ProgramSets({ store, selected, date }: { store: FitnessStore; selected: number; date: string }) {
   const program = weeklyPlan[selected];
-  const workout = findProgramWorkout(store.data.days?.[date]?.workouts, program);
+  const [pending, setPending] = useState<Array<(day: Day) => Day>>([]);
+  const day = pending.reduce((current, change) => change(current), store.data.days?.[date] ?? {});
+  const workout = findProgramWorkout(day.workouts, program);
   const [editedMinutes, setEditedMinutes] = useState<string>();
   const minutes = editedMinutes ?? workout?.minutes?.toString() ?? '';
   const lifts = workout?.lifts ?? [];
@@ -156,7 +158,7 @@ function ProgramSets({ store, selected, date }: { store: FitnessStore; selected:
     if (invalidDuration) return false;
     const id = crypto.randomUUID();
     const [set] = lift.sets;
-    return store.updateDay(date, day => {
+    const change = (day: Day): Day => {
       const workouts = day.workouts ?? [];
       const existing = findProgramWorkout(workouts, program);
       const savedLifts = existing?.lifts ?? [];
@@ -173,7 +175,14 @@ function ProgramSets({ store, selected, date }: { store: FitnessStore; selected:
         ...(savedMinutes ? { minutes: savedMinutes } : {}),
       };
       return { ...day, workouts: existing ? workouts.map(entry => entry === existing ? nextWorkout : entry) : [...workouts, nextWorkout] };
-    });
+    };
+
+    setPending(previous => [...previous, change]);
+    try {
+      return await store.updateDay(date, change, { enqueue: true });
+    } finally {
+      setPending(previous => previous.filter(item => item !== change));
+    }
   }
 
   return <>
@@ -190,7 +199,7 @@ function ProgramSets({ store, selected, date }: { store: FitnessStore; selected:
     <Feedback className="program-set-error" message={invalidDuration ? 'Süreyi 0 ile 1440 arasında tam sayı olarak gir.' : ''} />
     <ul className="program-list">{program.exercises.map(exercise =>
       <ExerciseRow key={exercise.options[0]} exercise={exercise} lifts={lifts.filter(lift => lift.group === exercise.group)}
-        saving={store.saving} onSave={saveLift} />,
+        onSave={saveLift} />,
     )}</ul>
   </>;
 }
