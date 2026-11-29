@@ -12,6 +12,7 @@ import {
   sendPasswordResetEmail
 } from '../services/firebase';
 import { Toast, ToastType } from './ui/Toast';
+import { RyvenMark } from './RyvenMark';
 
 // Google Icon SVG
 const GoogleIcon = () => (
@@ -170,12 +171,7 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
           <div className="p-8 text-center border-b border-[var(--border-color)] relative">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(139,92,246,0.05),transparent_70%)] pointer-events-none"></div>
 
-            <div className="w-20 h-20 mx-auto flex items-center justify-center mb-6 relative">
-              <div className="absolute inset-0 bg-[var(--accent-primary)] rounded-2xl opacity-10 blur-xl"></div>
-              <div className="relative z-10 w-16 h-16 rounded-2xl flex items-center justify-center bg-gradient-to-br from-[var(--accent-primary)] to-[var(--accent-secondary)] shadow-lg">
-                <span className="font-heading text-4xl text-white select-none">R</span>
-              </div>
-            </div>
+            <RyvenMark size={80} className="relative mx-auto mb-6" alt="Ryven" />
 
             <h1 className="text-2xl font-heading text-[var(--text-main)]">
               {mode === 'register' ? 'Create Account' : 'Welcome Back'}

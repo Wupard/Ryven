@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { User, ViewState } from '../../types';
-import { logo, paths } from './icons';
+import { paths } from './icons';
+import { RyvenMark } from '../RyvenMark';
 import { dayKey, dateLabel, FitnessStore, offsetDate, posturePlan, totals, useFitness } from './data';
 import { measurements, Metrics, ProgressChart } from './Progress';
 import { Nutrition, NutritionSummary } from './Nutrition';
@@ -175,14 +176,13 @@ export function FitnessShell({ user, view, onNavigate, store }: Props & { store:
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
   const matches = [...navigation, ...tools].filter(([, , name]) => name.toLocaleLowerCase('tr').includes(query.toLocaleLowerCase('tr')));
-  const brand = <span dangerouslySetInnerHTML={{ __html: logo }} />;
   const ready = store.status === 'ready';
   const settings = { ...defaultSettings, ...store.account.settings };
   const profile = { ...user, photoUrl: store.account.photoUrl ?? user.photoUrl };
   return <div className="wfit-design" data-theme={settings.theme} data-page={view === 'dashboard' ? 'home' : view}>
     <div className="wall" />
     <aside className="sidebar">
-      <div className="brand">{brand}</div><nav className="nav" aria-label="Ana navigasyon">
+      <div className="brand"><RyvenMark size={40} />Ryven</div><nav className="nav" aria-label="Ana navigasyon">
         <NavItems items={navigation} view={view} onNavigate={navigate} />
       </nav><div className="rule" />
       <button className="tools" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>Diğer / Araçlar <span>{expanded ? '⌃' : '⌄'}</span></button>
@@ -190,7 +190,7 @@ export function FitnessShell({ user, view, onNavigate, store }: Props & { store:
       <div className="quote">“Daha güçlü,<br />daha sağlıklı,<br />daha disiplinli.”<small>Ryven</small></div>
     </aside>
     <main className="main">
-      <header className="top"><div className="mobilebrand">{brand}</div>
+      <header className="top"><div className="mobilebrand"><RyvenMark size={31} />Ryven</div>
         <div className="search-wrap"><label className="search"><Icon name="search" size={20} /><input value={search}
           onChange={event => changeSearch(event.target.value)} onKeyDown={event => {
             if (event.key === 'Enter' && search.trim() && matches[0]) navigate(matches[0][0]);

@@ -98,12 +98,6 @@
   margin: 0 0 48px 30px;
 }
 
-.wfit-design .logo {
-  width: 40px;
-  height: 30px;
-  filter: drop-shadow(0 0 9px #ffffff60);
-}
-
 .wfit-design .nav {
   display: flex;
   flex-direction: column;
@@ -783,7 +777,6 @@
     align-items: center;
     font-weight: 750;
   }
-  .wfit-design .mobilebrand .logo { width: 31px; }
   .wfit-design .top .search { display: none; }
   .wfit-design .round {
     width: 41px;
@@ -1034,12 +1027,6 @@
 :where(.wfit-design) h1,:where(.wfit-design) h2,:where(.wfit-design) h3 {
   font-family: inherit;
   font-weight: 700;
-}
-
-.wfit-design .brand>span,.wfit-design .mobilebrand>span {
-  display: flex;
-  gap: inherit;
-  align-items: center;
 }
 
 .wfit-design .top { position: relative; }

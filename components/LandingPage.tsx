@@ -1,5 +1,6 @@
 import React from 'react';
-import { Activity, Dumbbell, Brain, Target, MessageSquare, StickyNote, ChevronRight, Sparkles } from 'lucide-react';
+import { Dumbbell, Brain, Target, MessageSquare, StickyNote, ChevronRight, Sparkles } from 'lucide-react';
+import { RyvenMark } from './RyvenMark';
 
 interface LandingPageProps {
     onLogin: () => void;
@@ -17,9 +18,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLogin }) => {
             {/* Navbar */}
             <nav className="relative z-50 flex items-center justify-between px-8 py-6 max-w-7xl mx-auto">
                 <div className="flex items-center gap-3">
-                    <div className="bg-gradient-to-br from-[var(--accent-primary)] to-[var(--accent-secondary)] p-2.5 rounded-xl shadow-lg">
-                        <Activity size={24} className="text-white" />
-                    </div>
+                    <RyvenMark size={44} />
                     <div className="flex flex-col">
                         <span className="text-2xl font-heading text-[var(--text-main)]">Ryven</span>
                         <span className="text-[10px] text-[var(--text-muted)]">Personal Fitness Hub</span>

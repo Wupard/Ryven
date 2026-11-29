@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { ViewState, Language } from '../types';
 import { getTranslation } from '../translations';
+import { RyvenMark } from './RyvenMark';
 import {
   LayoutDashboard,
   Calculator,
@@ -110,9 +111,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeView, onNavigate
       {/* Mobile Header */}
       <div className="md:hidden fixed top-0 w-full bg-[var(--bg-card)]/80 backdrop-blur-md z-50 px-4 py-3 flex justify-between items-center border-b border-[var(--border-color)]">
         <div className="flex items-center gap-2" onClick={() => handleNav('dashboard')}>
-          <div className="bg-gradient-to-br from-[var(--accent-primary)] to-[var(--accent-secondary)] p-1.5 rounded-xl">
-            <Sparkles size={18} className="text-white" />
-          </div>
+          <RyvenMark size={30} />
           <span className="text-xl font-heading font-bold text-[var(--text-main)]">Ryven</span>
         </div>
         <button onClick={() => setIsSidebarOpen(true)} className="p-2 text-[var(--text-main)]">
@@ -147,9 +146,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeView, onNavigate
 
           {/* Logo Area */}
           <div className={`p-6 flex items-center gap-3 border-b border-[var(--border-color)] shrink-0 ${isSidebarCollapsed ? 'justify-center' : ''}`}>
-            <div className="bg-gradient-to-br from-[var(--accent-primary)] to-[var(--accent-secondary)] p-2.5 rounded-2xl shadow-lg shadow-[var(--accent-glow)]">
-              <Sparkles size={22} className="text-white" />
-            </div>
+            <RyvenMark size={42} alt={isSidebarCollapsed ? 'Ryven' : ''} />
             {!isSidebarCollapsed && (
               <div>
                 <span className="text-2xl font-heading font-black tracking-tight text-[var(--text-main)] leading-none">Ryven</span>
