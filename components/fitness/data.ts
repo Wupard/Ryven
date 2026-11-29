@@ -84,7 +84,7 @@ export function clearedWorkoutHistory(account: AccountData): Pick<AccountData, '
 
 export function useFitness(userId: string) {
   const [account, setAccount] = useState<AccountData>({});
-  const busy = useRef(false);
+  const pendingWrite = useRef<Promise<boolean> | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'offline' | 'error'>('loading');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -95,40 +95,51 @@ export function useFitness(userId: string) {
     setStatus(snapshot.metadata.fromCache ? 'offline' : 'ready');
   }, () => setStatus('error')), [userId]);
 
-  async function updateAccount(change: (previous: AccountData) => Partial<AccountData>) {
-    if (busy.current || status !== 'ready' || auth.currentUser?.uid !== userId) return false;
-    busy.current = true;
+  async function updateAccount(change: (previous: AccountData) => Partial<AccountData>, { enqueue = false } = {}) {
+    const previousWrite = pendingWrite.current;
+    if ((!enqueue && previousWrite) || status !== 'ready' || auth.currentUser?.uid !== userId) return false;
+
+    const save = async () => {
+      setError('');
+      try {
+        const ref = doc(db, 'users', userId);
+        await runTransaction(db, async transaction => {
+          const snapshot = await transaction.get(ref);
+          const previous: AccountData = snapshot.data() ?? {};
+          if (auth.currentUser?.uid !== userId || previous.resetId !== account.resetId) {
+            throw new Error('Account changed before saving');
+          }
+          const patch = change(previous);
+          transaction.set(ref, patch, { mergeFields: Object.keys(patch) });
+        });
+        setSaveRevision(revision => revision + 1);
+        return true;
+      } catch {
+        setError('Kayıt yapılamadı. Bağlantını kontrol edip tekrar dene.');
+        return false;
+      }
+    };
+
+    const write = previousWrite ? previousWrite.then(save) : save();
+    pendingWrite.current = write;
     setSaving(true);
-    setError('');
     try {
-      const ref = doc(db, 'users', userId);
-      await runTransaction(db, async transaction => {
-        const snapshot = await transaction.get(ref);
-        const previous: AccountData = snapshot.data() ?? {};
-        if (auth.currentUser?.uid !== userId || previous.resetId !== account.resetId) {
-          throw new Error('Account changed before saving');
-        }
-        const patch = change(previous);
-        transaction.set(ref, patch, { mergeFields: Object.keys(patch) });
-      });
-      setSaveRevision(revision => revision + 1);
-      return true;
-    } catch {
-      setError('Kayıt yapılamadı. Bağlantını kontrol edip tekrar dene.');
-      return false;
+      return await write;
     } finally {
-      busy.current = false;
-      setSaving(false);
+      if (pendingWrite.current === write) {
+        pendingWrite.current = null;
+        setSaving(false);
+      }
     }
   }
 
-  const write = (change: (previous: FitnessData) => FitnessData) => updateAccount(previous => ({
+  const write = (change: (previous: FitnessData) => FitnessData, options?: { enqueue?: boolean }) => updateAccount(previous => ({
     fitness: change(previous.fitness ?? {}),
-  }));
-  const updateDay = (day: string, change: (previous: Day) => Day) => write(previous => ({
+  }), options);
+  const updateDay = (day: string, change: (previous: Day) => Day, options?: { enqueue?: boolean }) => write(previous => ({
     ...previous,
     days: { ...previous.days, [day]: change(previous.days?.[day] ?? {}) },
-  }));
+  }), options);
 
   async function resetRecords() {
     const resetId = crypto.randomUUID();
