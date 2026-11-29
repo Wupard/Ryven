@@ -43,7 +43,7 @@ export const weeklyPlan: readonly PlanDay[] = [
   { day: 'Cumartesi', name: 'Pull (Çekiş)', exercises: [
     { group: 'Sırt', options: ['Lat Pulldown'], sets: 3, target: '8–10' },
     { group: 'Sırt', options: ['Low Row Machine'], sets: 3, target: '8–10' },
-    { group: 'Sırt', options: ['Single Arm DB Row', 'Wide Grip Machine Row'], sets: 2, target: '8–10' },
+    { group: 'Sırt', options: ['Close Grip Machine Row', 'Wide Grip Machine Row'], sets: 2, target: '8–10' },
     { group: 'Arka omuz', options: ['DB Reverse Fly'], sets: 3, target: '12–15' },
     { group: 'Biceps', options: ['Cable Biceps Curl'], sets: 3, target: '8–12' },
     { group: 'Biceps', options: ['Elbow Supported Hammer Curl'], sets: 2, target: '8–10' },

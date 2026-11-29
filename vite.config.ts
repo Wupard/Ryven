@@ -22,7 +22,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,webp}'],
         navigateFallbackAllowlist: [/^\/Ryven\/(?:[a-z]+\/?)?(?:\?|$)/]
       },
-      includeAssets: ['favicon.jpg', 'icon-192.png', 'icon-512.png', 'SplashScreen.png'],
+      includeAssets: ['ryven-icon-192.png', 'ryven-icon-512.png', 'SplashScreen.png'],
       manifest: {
         id: "/",
         name: "Ryven - Smart Fitness Assistant",
@@ -50,18 +50,18 @@ export default defineConfig({
             short_name: "Calc",
             description: "Open fitness calculators",
             url: `${base}calculator`,
-            icons: [{ src: `${base}icon-192.png`, sizes: "192x192" }]
+            icons: [{ src: `${base}ryven-icon-192.png`, sizes: "192x192" }]
           }
         ],
         icons: [
           {
-            src: `${base}icon-192.png`,
+            src: `${base}ryven-icon-192.png`,
             sizes: "192x192",
             type: "image/png",
             purpose: "any"
           },
           {
-            src: `${base}icon-512.png`,
+            src: `${base}ryven-icon-512.png`,
             sizes: "512x512",
             type: "image/png",
             purpose: "any maskable"
