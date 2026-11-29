@@ -1,6 +1,5 @@
 
 import React, { useState } from 'react';
-import { GoogleOneTap } from './GoogleOneTap';
 import { Button } from './ui/Button';
 import { Card } from './ui/Card';
 import { Shield, Lock, ArrowRight, Mail, User as UserIcon, Check, X, Chrome, Eye, EyeOff } from 'lucide-react';
@@ -329,19 +328,6 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
           <p className="text-xs text-[var(--text-muted)] opacity-50">Ryven v5.0 — Secure Connection</p>
         </div>
       </div>
-
-      <GoogleOneTap
-        onSuccess={(firebaseUser) => {
-          onLogin({
-            id: firebaseUser.uid,
-            name: firebaseUser.displayName || 'User',
-            email: firebaseUser.email || '',
-            photoUrl: firebaseUser.photoURL || undefined
-          });
-          showToast('Google ile giriş başarılı.', 'success');
-        }}
-        onError={(err) => console.error("One Tap Error", err)}
-      />
 
       <Toast
         message={toast.message}
