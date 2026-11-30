@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { clearedWorkoutHistory, FitnessStore, posturePlan, toggleItem } from './data';
-import { measurements, ProgressChart } from './Progress';
+import { clearedWorkoutHistory, FitnessStore } from './data';
+import { MovementStats } from './TrainingInsights';
 import { MotionList } from './MotionList';
-import { Check, Feedback, Field, FormDialog, Icon, Meter, Tabs, Title } from './ui';
-import type { Day } from './data';
+import { Feedback, Field, FormDialog, Icon, Tabs, Title } from './ui';
 import { LiftHistory, WorkoutProgram } from './WorkoutProgram';
-import { planDayIndex } from './workoutPlan';
+import { accountPlan, planDayIndex } from './workoutPlan';
 
 export function Workout({ store, date, onBack }: {
   store: FitnessStore; date: string; onBack: () => void;
@@ -29,7 +28,7 @@ export function Workout({ store, date, onBack }: {
     </div>
     <div className="work-tabs"><Tabs labels={['Program', 'Geçmiş', 'İstatistik']} selected={tab} onSelect={setTab} /></div>
     {tab === 0 && <WorkoutProgram selected={planDay} onSelect={setPlanDay} date={date} store={store} />}
-    {tab === 1 && <div className="stack"><LiftHistory days={store.data.days} date={date} /><article className="card">
+    {tab === 1 && <div className="stack"><LiftHistory days={store.data.days} date={date} plan={accountPlan(store.account.workoutPlan)} /><article className="card">
       <div className="row between workout-history-head">
         <Title icon="clock">Antrenman geçmişi</Title>
         {history.length > 0 && <button type="button" className="secondary danger-action" disabled={store.saving}
@@ -42,7 +41,7 @@ export function Workout({ store, date, onBack }: {
     </article></div>}
     {tab === 2 && <div className="stack"><article className="card">
       <Title icon="dumbbell">1RM</Title><div className="value">{store.account.lastPr?.oneRepMax ?? '—'} <span className="unit">kg</span></div>
-    </article><ProgressChart entries={measurements(store.data.days)} /></div>}
+    </article><MovementStats store={store} date={date} /></div>}
     <FormDialog open={clearing} title="Antrenman geçmişi temizlensin mi?" submitLabel="Geçmişi sil"
       onClose={() => setClearing(false)} saving={store.saving} onSave={() => store.updateAccount(clearedWorkoutHistory)}>
       <p>Antrenman ve kaldırış kayıtları hesabından kalıcı olarak silinecek.</p>
@@ -64,35 +63,5 @@ export function Workout({ store, date, onBack }: {
       <Field label="Süre (dakika)" name="minutes" optional max={1440} />
       <Feedback message={store.error} />
     </FormDialog>
-  </section>;
-}
-
-export function PostureSummary({ day, open }: { day: Day; open?: () => void }) {
-  const count = day.posture?.length ?? 0;
-  const percent = Math.round(count / posturePlan.length * 100);
-  return <article className="card posture">
-    <div className="row between"><Title icon="person">Postür</Title>
-      {open && <button className="round" aria-label="Postür rutinini aç" onClick={open}><Icon name="chevron" size={20} /></button>}
-    </div>
-    <h2>Postür Rutini</h2><p className="muted">{count} / {posturePlan.length} hareket tamamlandı</p>
-    <div className="row"><Meter percent={percent} /><b>%{percent}</b></div>
-  </article>;
-}
-
-export function Posture({ store, date }: { store: FitnessStore; date: string }) {
-  const day = store.data.days?.[date] ?? {};
-  return <section className="page"><div className="sectionhead"><h1>Postür</h1></div>
-    <div className="pagegrid"><div className="stack posturelist">
-      <PostureSummary day={day} />
-      {posturePlan.map(([name, routine], index) => {
-        const done = !!day.posture?.includes(index);
-        return <button key={name} className={`exercise${done ? ' done' : ''}`} aria-pressed={done} disabled={store.saving}
-          onClick={() => store.updateDay(date, previous => ({ ...previous, posture: toggleItem(previous.posture ?? [], index) }))}>
-          <Icon name="person" size={34} /><div className="grow"><h3>{name}</h3><small>{routine}</small></div><Check done={done} />
-        </button>;
-      })}
-      <button className="secondary" disabled={!day.posture?.length || store.saving}
-        onClick={() => store.updateDay(date, previous => ({ ...previous, posture: [] }))}>Rutini sıfırla</button>
-    </div></div>
   </section>;
 }

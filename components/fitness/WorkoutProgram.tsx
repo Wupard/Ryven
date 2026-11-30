@@ -1,7 +1,11 @@
-import React, { useId, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { dateLabel, Day, FitnessStore, Lift, LiftSet, WorkoutEntry } from './data';
 import { Feedback, Field, FormDialog, Icon, Title } from './ui';
-import { dateFilter, planDayIndex, planGroups, PlannedExercise, weeklyPlan } from './workoutPlan';
+import { accountPlan, dateFilter, planDayIndex, planGroups, PlanDay, PlannedExercise } from './workoutPlan';
+
+import { ProgramEditor } from './ProgramEditor';
+import { clock, useCountdown } from './SessionTimer';
+import { bestSet, liftSessions, setLabel, shiftDate } from './trainingMetrics';
 
 type SetDraft = { kg: string; count: string };
 type ExerciseDraft = { rows: SetDraft[]; overrides: Set<string> };
@@ -13,19 +17,25 @@ function setDraft(set?: LiftSet): SetDraft {
   };
 }
 
-function ExerciseRow({ exercise, lifts, onSave }: {
-  exercise: PlannedExercise; lifts: Lift[]; onSave: (lift: Lift) => Promise<boolean>;
+function ExerciseRow({ exercise, lifts, previous, onSave }: {
+  exercise: PlannedExercise; lifts: Lift[]; previous: Lift[]; onSave: (lift: Lift, isNew: boolean) => Promise<boolean>;
 }) {
   const panelId = useId();
   const [expanded, setExpanded] = useState(false);
   const [name, setName] = useState(() => lifts.find(lift => exercise.options.includes(lift.name))?.name ?? exercise.options[0]);
   const [drafts, setDrafts] = useState<Record<string, ExerciseDraft>>({});
   const [error, setError] = useState('');
+  const [savingSet, setSavingSet] = useState(false);
   const savedSets = lifts.find(lift => lift.name === name)?.sets ?? [];
   const savedRows = Array.from({ length: exercise.sets }, (_, index) => savedSets.find(set => set.number === index + 1));
-  const initialDraft = { rows: savedRows.map(setDraft), overrides: new Set<string>() };
-  const draft = drafts[name] ?? initialDraft;
   const timed = name === exercise.timedOption;
+  const lastSets = previous.find(lift => lift.name === name)?.sets.filter(set => ('seconds' in set) === timed) ?? [];
+  const initialDraft = {
+    rows: savedRows.map((set, index) => setDraft(set ?? lastSets.find(entry => entry.number === index + 1))),
+    overrides: new Set<string>(),
+  };
+  const draft = drafts[name] ?? initialDraft;
+  const previousBest = bestSet(lastSets);
   const countLabel = timed ? 'Süre (sn)' : 'Tekrar';
   const title = name !== exercise.options[0] || drafts[name] || savedSets.length ? name : exercise.options.join(' veya ');
 
@@ -60,8 +70,13 @@ function ExerciseRow({ exercise, lifts, onSave }: {
       ...(kg === undefined ? {} : { kg }),
       ...(timed ? { seconds: count } : { reps: count }),
     };
-    if (!await onSave({ name, group: exercise.group, sets: [set] })) {
-      setError('Set kaydedilemedi. Tekrar dene.');
+    setSavingSet(true);
+    try {
+      if (!await onSave({ name, group: exercise.group, sets: [set] }, !savedRows[index])) {
+        setError('Set kaydedilemedi. Tekrar dene.');
+      }
+    } finally {
+      setSavingSet(false);
     }
   }
 
@@ -81,6 +96,7 @@ function ExerciseRow({ exercise, lifts, onSave }: {
           {exercise.options.map(option => <option key={option}>{option}</option>)}
         </select>
       </label>}
+      {previousBest && <p className="muted">Önceki seans · {setLabel(previousBest)}</p>}
       {draft.rows.map((row, index) => {
         const saved = savedRows[index];
         const original = setDraft(saved);
@@ -88,7 +104,7 @@ function ExerciseRow({ exercise, lifts, onSave }: {
         const action = unchanged ? 'set kaydedildi' : saved ? 'seti güncelle' : 'seti kaydet';
         return <form className="program-set-row" key={index} onSubmit={event => {
           event.preventDefault();
-          if (!unchanged) void saveSet(index);
+          if (!unchanged && !savingSet) void saveSet(index);
         }}>
           <span>{index + 1}. set</span>
           <label className="program-set-input">
@@ -103,7 +119,7 @@ function ExerciseRow({ exercise, lifts, onSave }: {
               onChange={event => updateSet(index, 'count', event.target.value)} />
             <span aria-hidden="true">{timed ? 'sn' : 'tekrar'}</span>
           </label>
-          <button className="program-set-confirm" type="submit" data-saved={unchanged} disabled={unchanged}
+          <button className="program-set-confirm" type="submit" data-saved={unchanged} disabled={unchanged || savingSet}
             aria-label={`${name}, ${index + 1}. ${action}`} title={`${index + 1}. ${action}`}>
             <Icon name="check" size={19} />
           </button>
@@ -114,8 +130,9 @@ function ExerciseRow({ exercise, lifts, onSave }: {
   </li>;
 }
 
-function ProgramDay({ store, selected, date }: { store: FitnessStore; selected: number; date: string }) {
-  const program = weeklyPlan[selected];
+function ProgramDay({ store, program, date, onSet }: {
+  store: FitnessStore; program: PlanDay; date: string; onSet: () => void;
+}) {
   const [logDate, setLogDate] = useState(date);
   return <article className="card stack program-card">
     <div className="program-heading"><h2>{program.day} <span>·</span> {program.name}</h2></div>
@@ -128,13 +145,15 @@ function ProgramDay({ store, selected, date }: { store: FitnessStore; selected: 
           onChange={event => setLogDate(event.target.value)} />
       </span>
     </label>
-    {logDate && logDate <= date && <ProgramSets key={logDate} date={logDate} selected={selected} store={store} />}
+    {logDate && logDate <= date && <ProgramSets key={logDate} date={logDate} program={program} store={store} onSet={logDate === date ? onSet : undefined} />}
   </article>;
 }
 
-function findProgramWorkout(workouts: WorkoutEntry[] = [], program: (typeof weeklyPlan)[number]) {
-  return workouts.find(entry => entry.programDay === program.day)
-    ?? workouts.filter(entry => !entry.programDay && entry.name === program.name && entry.lifts?.length).at(-1);
+function findProgramWorkout(workouts: WorkoutEntry[] = [], program: PlanDay) {
+  const id = program.id ?? program.day;
+  return workouts.find(entry => entry.programId === id)
+    ?? workouts.find(entry => !entry.programId && entry.programDay === id)
+    ?? workouts.filter(entry => !entry.programId && !entry.programDay && entry.name === program.name && entry.lifts?.length).at(-1);
 }
 
 function ExtraExerciseDialog({ lift, store, onClose, onSave }: {
@@ -194,8 +213,10 @@ function ExtraExerciseDialog({ lift, store, onClose, onSave }: {
   </FormDialog>;
 }
 
-function ProgramSets({ store, selected, date }: { store: FitnessStore; selected: number; date: string }) {
-  const program = weeklyPlan[selected];
+function ProgramSets({ store, program, date, onSet }: {
+  store: FitnessStore; program: PlanDay; date: string; onSet?: () => void;
+}) {
+  const history = useMemo(() => liftSessions(store.data.days, shiftDate(date, -1)).reverse(), [store.data.days, date]);
   const [pending, setPending] = useState<Array<(day: Day) => Day>>([]);
   const day = pending.reduce((current, change) => change(current), store.data.days?.[date] ?? {});
   const workout = findProgramWorkout(day.workouts, program);
@@ -212,7 +233,7 @@ function ProgramSets({ store, selected, date }: { store: FitnessStore; selected:
   const duration = Number(minutes);
   const invalidDuration = !Number.isInteger(duration) || duration < 0 || duration > 1440;
 
-  async function saveLift(lift: Lift) {
+  async function saveLift(lift: Lift, isNew = false) {
     if (invalidDuration) return false;
     const id = crypto.randomUUID();
     const change = (day: Day): Day => {
@@ -232,6 +253,7 @@ function ProgramSets({ store, selected, date }: { store: FitnessStore; selected:
         id: existing?.id ?? id,
         name: program.name,
         programDay: program.day,
+        programId: program.id ?? program.day,
         lifts: previousLift ? savedLifts.map(item => item === previousLift ? nextLift : item) : [...savedLifts, nextLift],
         ...(savedMinutes ? { minutes: savedMinutes } : {}),
       };
@@ -240,7 +262,9 @@ function ProgramSets({ store, selected, date }: { store: FitnessStore; selected:
 
     setPending(previous => [...previous, change]);
     try {
-      return await store.updateDay(date, change, { enqueue: true });
+      const saved = await store.updateDay(date, change, { enqueue: true });
+      if (saved && isNew) onSet?.();
+      return saved;
     } finally {
       setPending(previous => previous.filter(item => item !== change));
     }
@@ -260,7 +284,10 @@ function ProgramSets({ store, selected, date }: { store: FitnessStore; selected:
     <Feedback className="program-set-error" message={invalidDuration ? 'Süreyi 0 ile 1440 arasında tam sayı olarak gir.' : ''} />
     {program.exercises.length === 0 && <p className="empty">Bu gün için antrenman planlanmadı.</p>}
     {(program.exercises.length > 0 || extraLifts.length > 0) && <ul className="program-list">{program.exercises.map(exercise =>
-      <ExerciseRow key={exercise.options[0]} exercise={exercise} lifts={plannedLifts.filter(lift => lift.group === exercise.group)}
+      <ExerciseRow key={JSON.stringify([exercise.group, exercise.options[0]])} exercise={exercise} lifts={plannedLifts.filter(lift => lift.group === exercise.group)}
+        previous={exercise.options.flatMap(name => history.find(({ lift }) =>
+          lift.name === name && lift.group === exercise.group && lift.sets.some(set =>
+            ('seconds' in set) === (name === exercise.timedOption)))?.lift ?? [])}
         onSave={saveLift} />,
     )}{extraLifts.map(lift => <li key={lift.customId} className="program-exercise">
       <button className="program-exercise-toggle extra-exercise" type="button" aria-haspopup="dialog"
@@ -281,17 +308,36 @@ function ProgramSets({ store, selected, date }: { store: FitnessStore; selected:
 export function WorkoutProgram({ selected, onSelect, date, store }: {
   selected: number; onSelect: (index: number) => void; date: string; store: FitnessStore;
 }) {
+  const [editing, setEditing] = useState(false);
+  const [deadline, setDeadline] = useState<number>();
+  const rest = useCountdown(deadline);
+  const plan = accountPlan(store.account.workoutPlan);
+  const restSeconds = store.account.restSeconds ?? 120;
+  const startRest = () => setDeadline(restSeconds ? Date.now() + restSeconds * 1000 : undefined);
   return <div className="stack">
-    <div className="week-picker" aria-label="Program günü">{weeklyPlan.map(({ day, name }, index) =>
+    <div className="feature-actions">
+      <button type="button" className="secondary" disabled={store.status !== 'ready' || store.saving}
+        onClick={() => setEditing(true)}>Programı düzenle</button>
+      <label>Set arası dinlenme<select value={restSeconds} disabled={store.status !== 'ready' || store.saving}
+        onChange={event => { const restSeconds = Number(event.target.value); void store.updateAccount(() => ({ restSeconds })); }}>
+        {[0, 60, 90, 120, 150, 180, 240, 300].map(value => <option key={value} value={value}>{value ? clock(value) : 'Kapalı'}</option>)}
+      </select></label>
+    </div>
+    {rest !== undefined && <div className="card feature-timer">
+      <strong>{rest ? 'Dinlenme' : 'Dinlenme tamamlandı'}</strong><span role="timer">{clock(rest)}</span>
+      <button type="button" className="secondary" onClick={() => setDeadline(undefined)}>{rest ? 'Durdur' : 'Kapat'}</button>
+    </div>}
+    <div className="week-picker" aria-label="Program günü">{plan.map(({ day, name }, index) =>
       <button key={day} type="button" aria-pressed={index === selected} onClick={() => onSelect(index)}>
         <span>{day}</span><small>{index === planDayIndex(date) ? 'Bugün' : name.split(' (')[0]}</small>
       </button>,
     )}</div>
-    <ProgramDay key={selected} store={store} selected={selected} date={date} />
+    <ProgramDay key={JSON.stringify(plan[selected])} store={store} program={plan[selected]} date={date} onSet={startRest} />
+    {editing && <ProgramEditor store={store} selected={selected} onClose={() => setEditing(false)} />}
   </div>;
 }
 
-export function LiftHistory({ days, date }: { days: FitnessStore['data']['days']; date: string }) {
+export function LiftHistory({ days, date, plan }: { days: FitnessStore['data']['days']; date: string; plan: readonly PlanDay[] }) {
   const [group, setGroup] = useState('');
   const [movement, setMovement] = useState('');
   const [period, setPeriod] = useState('all');
@@ -299,9 +345,10 @@ export function LiftHistory({ days, date }: { days: FitnessStore['data']['days']
   const sessions = Object.entries(days ?? {}).flatMap(([date, day]) => (day.workouts ?? []).flatMap(workout =>
     (workout.lifts ?? []).map((lift, index) => ({ lift, date, workout, key: `${workout.id}-${index}` })),
   ));
-  const groups = [...new Set([...planGroups, ...sessions.map(({ lift }) => lift.group)])];
+  const planned = plan.flatMap(day => day.exercises);
+  const groups = [...new Set([...planGroups, ...planned.map(exercise => exercise.group), ...sessions.map(({ lift }) => lift.group)])];
   const exercises = [...new Set([
-    ...weeklyPlan.flatMap(day => day.exercises.filter(exercise => exercise.group === group).flatMap(exercise => exercise.options)),
+    ...planned.filter(exercise => exercise.group === group).flatMap(exercise => exercise.options),
     ...sessions.filter(({ lift }) => lift.group === group).map(({ lift }) => lift.name),
   ])].sort((a, b) => a.localeCompare(b, 'tr'));
   const inPeriod = dateFilter(date, period, exact);

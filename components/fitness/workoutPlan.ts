@@ -8,7 +8,7 @@ export type PlannedExercise = {
   timedOption?: string;
 };
 
-type PlanDay = { day: string; name: string; exercises: PlannedExercise[] };
+export type PlanDay = { id?: string; day: string; name: string; exercises: PlannedExercise[] };
 
 export const weeklyPlan: readonly PlanDay[] = [
   { day: 'Pazartesi', name: 'Dinlenme', exercises: [] },
@@ -86,4 +86,8 @@ export function dateFilter(today: string, period: string, exact: string) {
   }
   if (period === 'date') return (date: string) => date === exact;
   return () => true;
+}
+
+export function accountPlan(plan?: readonly PlanDay[]) {
+  return plan ?? weeklyPlan;
 }

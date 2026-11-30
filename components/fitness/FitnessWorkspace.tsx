@@ -7,12 +7,14 @@ import { dayKey, dateLabel, FitnessStore, offsetDate, totals, useFitness } from 
 import { MeasurementDialog, measurements, MetricKey, Metrics, Progress, ProgressChart } from './Progress';
 import { DailyChecklist } from './DailyChecklist';
 import { Nutrition, NutritionSummary } from './Nutrition';
-import { Posture, PostureSummary, Workout } from './Training';
+import { Workout } from './Training';
+import { Posture, PostureSummary, postureProgress } from './PostureRoutines';
+import { WeeklySummary } from './TrainingInsights';
 import { AccountProfile, AccountSettings, defaultSettings, Notes } from './AccountTools';
 import { Toast } from '../ui/Toast';
 import { Calculators } from '../Calculators';
 import { Feedback, Icon, Title } from './ui';
-import { planDayIndex, weeklyPlan } from './workoutPlan';
+import { accountPlan, planDayIndex } from './workoutPlan';
 import { MobileNavigation } from './MobileNavigation';
 import './design.css';
 
@@ -49,12 +51,12 @@ function Home({ store, onNavigate, keyDate }: { store: FitnessStore; onNavigate:
   const [editing, setEditing] = useState<MetricKey>();
   const days = store.data.days ?? {};
   const today = days[keyDate] ?? {};
-  const plan = weeklyPlan[planDayIndex(keyDate)];
+  const plan = accountPlan(store.account.workoutPlan)[planDayIndex(keyDate)];
   const recent = Array.from({ length: 30 }, (_, index) => dayKey(offsetDate(index - 29)));
   const active = new Set(recent.filter(key => {
     const day = days[key];
     return day && (day.workout?.completed || day.workouts?.length || day.meals?.length
-      || day.posture?.length || day.water || day.measurement || day.completedTasks?.length);
+      || postureProgress(store.account, day).some(routine => routine.done) || day.water || day.measurement || day.completedTasks?.length);
   }));
   const entries = measurements(days);
   return <section className="page" id="home">
@@ -85,7 +87,8 @@ function Home({ store, onNavigate, keyDate }: { store: FitnessStore; onNavigate:
         <ProgressChart entries={entries} onEdit={setEditing} editDisabled={store.status !== 'ready' || store.saving} />
       </div><div className="rightstack">
         <NutritionSummary intake={totals(today.meals)} goals={store.data.goals} />
-        <PostureSummary day={today} open={() => onNavigate('posture')} />
+        <WeeklySummary store={store} date={keyDate} />
+        <PostureSummary day={today} account={store.account} open={() => onNavigate('posture')} />
       </div></div>
     </div>
     {editing && <MeasurementDialog store={store} date={keyDate} selection={editing} onClose={() => setEditing(undefined)} />}

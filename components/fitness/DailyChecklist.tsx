@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ViewState } from '../../types';
-import { DailyTask, DailyTaskSettings, FitnessStore, posturePlan } from './data';
+import { DailyTask, DailyTaskSettings, FitnessStore } from './data';
+import { postureProgress } from './PostureRoutines';
 import { Check, Feedback, FormDialog, Icon, Title } from './ui';
 
 const defaultTasks = [
@@ -22,7 +23,7 @@ export function DailyChecklist({ store, date, onNavigate }: {
   const done = {
     workout: !!(day.workout?.completed || day.workouts?.length),
     nutrition: !!day.meals?.length,
-    posture: day.posture?.length === posturePlan.length,
+    posture: postureProgress(store.account, day).some(routine => routine.total > 0 && routine.done === routine.total),
     water: !!day.water,
   };
   const defaults = defaultTasks.filter(task => settings.enabledDefaults.includes(task.id));

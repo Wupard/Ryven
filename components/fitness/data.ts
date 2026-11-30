@@ -1,3 +1,4 @@
+import type { PlanDay } from './workoutPlan';
 import { useEffect, useRef, useState } from 'react';
 import { doc, onSnapshot, runTransaction } from 'firebase/firestore';
 import { AppSettings, HistoryEvent, PRCalcResult, StickyNote } from '../../types';
@@ -10,17 +11,21 @@ export type DailyTask = { id: string; label: string };
 export type DailyTaskSettings = { enabledDefaults: string[]; custom: DailyTask[] };
 export type LiftSet = { number: number; kg?: number } & ({ reps: number } | { seconds: number });
 export type Lift = { name: string; group: string; sets: LiftSet[]; customId?: string };
-export type WorkoutEntry = { id: string; name: string; minutes?: number; lifts?: Lift[]; programDay?: string };
+export type WorkoutEntry = { id: string; name: string; minutes?: number; lifts?: Lift[]; programDay?: string; programId?: string };
 export type Day = {
   meals?: Meal[];
   workouts?: WorkoutEntry[];
   workout?: { active: boolean; completed: boolean; exercises: number[] };
   posture?: number[];
+  postureRoutines?: Partial<Record<RoutinePeriod, number[]>>;
   water?: boolean;
   completedTasks?: string[];
   measurement?: Measurement;
 };
 export type FitnessData = { days?: Record<string, Day>; goals?: Goals };
+
+export type RoutinePeriod = 'morning' | 'evening';
+export type RoutineStep = { exercise: number; seconds: number };
 
 export type SavedMessage = { id: string; role: 'user' | 'model'; text: string };
 type AccountData = {
@@ -30,6 +35,9 @@ type AccountData = {
   lastPr?: PRCalcResult | null;
   settings?: AppSettings;
   dailyTasks?: DailyTaskSettings;
+  workoutPlan?: PlanDay[];
+  restSeconds?: number;
+  routines?: Record<RoutinePeriod, RoutineStep[]>;
   photoUrl?: string;
   profile?: { bio: string; goal: string };
   messages?: SavedMessage[];
