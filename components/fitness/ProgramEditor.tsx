@@ -66,7 +66,10 @@ export function ProgramEditor({ store, selected, onClose }: {
           exercises.push({ group, options, sets, ...(exercise.target.trim() ? { target: exercise.target.trim() } : {}),
             ...(timed ? { timedOption: timed } : {}) });
         }
-        plan.push({ day: day.day, id: day.id, name: day.name.trim() || (exercises.length ? 'Antrenman' : 'Dinlenme'), exercises });
+        plan.push({
+          day: day.day, id: day.id, name: day.name.trim() || (exercises.length ? 'Antrenman' : 'Dinlenme'),
+          exercises, ...(exercises.length === 0 ? { restDay: true } : {}),
+        });
       }
       setError('');
       return store.updateAccount(() => ({ workoutPlan: plan }));

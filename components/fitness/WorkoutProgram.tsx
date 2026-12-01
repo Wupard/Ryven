@@ -4,12 +4,19 @@ import { Feedback, Field, FormDialog, Icon, Title } from './ui';
 import { accountPlan, dateFilter, planDayIndex, planGroups, PlanDay, PlannedExercise } from './workoutPlan';
 
 import { ProgramEditor } from './ProgramEditor';
-import { clock, useCountdown } from './SessionTimer';
+import { useCountdown } from './SessionTimer';
 import { bestSet, liftSessions, recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setCountLabel, setLabel, shiftDate } from './trainingMetrics';
 
 type SetDraft = { kg: string; count: string };
 type ExerciseDraft = { rows: SetDraft[]; overrides: Set<string> };
 const restOptions = [0, 60, 90, 120, 150, 180, 240, 300];
+const minutesFormat = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
+
+function restTimeLabel(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  return remainder ? `${minutes} dk ${remainder} sn` : `${minutes} dk`;
+}
 
 function setDraft(set?: LiftSet): SetDraft {
   const count = set && ('seconds' in set ? set.seconds : set.reps);
@@ -333,13 +340,22 @@ export function WorkoutProgram({ selected, onSelect, date, store }: {
     <div className="feature-actions">
       <button type="button" className="secondary" disabled={store.status !== 'ready' || store.saving}
         onClick={() => setEditing(true)}>Programı düzenle</button>
-      <label>Set arası dinlenme<select value={restSeconds} disabled={store.status !== 'ready' || store.saving}
-        onChange={event => { const restSeconds = Number(event.target.value); void store.updateAccount(() => ({ restSeconds })); }}>
-        {restOptions.map(value => <option key={value} value={value}>{value ? clock(value) : 'Kapalı'}</option>)}
-      </select></label>
     </div>
+    <label className="workout-rest-setting">
+      <span className="workout-rest-icon"><Icon name="clock" size={20} /></span>
+      <span className="workout-rest-label">Set arası dinlenme</span>
+      <span className="workout-rest-control">
+        <select value={restSeconds} disabled={store.status !== 'ready' || store.saving}
+          onChange={event => { const restSeconds = Number(event.target.value); void store.updateAccount(() => ({ restSeconds })); }}>
+          {restOptions.map(value => <option key={value} value={value}>
+            {value ? `${minutesFormat.format(value / 60)} dk` : 'Kapalı'}
+          </option>)}
+        </select>
+        <Icon name="chevron" size={15} />
+      </span>
+    </label>
     {rest !== undefined && <div className="card feature-timer">
-      <strong>{rest ? 'Dinlenme' : 'Dinlenme tamamlandı'}</strong><span role="timer">{clock(rest)}</span>
+      <strong>{rest ? 'Dinlenme' : 'Dinlenme tamamlandı'}</strong><span role="timer">{restTimeLabel(rest)}</span>
       <button type="button" className="secondary" onClick={() => setDeadline(undefined)}>{rest ? 'Durdur' : 'Kapat'}</button>
     </div>}
     <div className="week-picker" aria-label="Program günü">{plan.map(({ day, name }, index) =>
