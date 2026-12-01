@@ -6,6 +6,22 @@ import { Feedback, Field, FormDialog, Icon, Tabs, Title } from './ui';
 import { LiftHistory, WorkoutProgram } from './WorkoutProgram';
 import { accountPlan, planDayIndex } from './workoutPlan';
 
+class WorkoutContent extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <article className="card stack">
+      <p role="alert">Bu antrenman bölümü yüklenemedi.</p>
+      <button type="button" className="secondary" onClick={() => this.setState({ failed: false })}>Tekrar dene</button>
+    </article>;
+  }
+}
+
 export function Workout({ store, date, onBack }: {
   store: FitnessStore; date: string; onBack: () => void;
 }) {
@@ -26,11 +42,13 @@ export function Workout({ store, date, onBack }: {
     </div>
     {!ready && <p className="fitness-status" role="status">{statusMessage[store.status]}</p>}
     <div className="work-tabs"><Tabs labels={['Program', 'Geçmiş', 'İstatistik']} selected={tab} onSelect={setTab} /></div>
-    {tab === 0 && <WorkoutProgram selected={planDay} onSelect={setPlanDay} date={date} store={store} />}
-    {tab === 1 && <WorkoutHistory store={store} date={date} />}
-    {tab === 2 && <div className="stack"><article className="card">
-      <Title icon="dumbbell">1RM</Title><div className="value">{store.account.lastPr?.oneRepMax ?? '—'} <span className="unit">kg</span></div>
-    </article><MovementStats store={store} date={date} /></div>}
+    <WorkoutContent key={tab}>
+      {tab === 0 && <WorkoutProgram selected={planDay} onSelect={setPlanDay} date={date} store={store} />}
+      {tab === 1 && <WorkoutHistory store={store} date={date} />}
+      {tab === 2 && <div className="stack"><article className="card">
+        <Title icon="dumbbell">1RM</Title><div className="value">{store.account.lastPr?.oneRepMax ?? '—'} <span className="unit">kg</span></div>
+      </article><MovementStats store={store} date={date} /></div>}
+    </WorkoutContent>
     <FormDialog open={editing} title="Antrenman ekle" saving={store.saving} submitDisabled={!ready} onClose={() => setEditing(false)} onSave={async form => {
       const name = String(form.get('name')).trim();
       if (!name) return false;

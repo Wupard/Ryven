@@ -5,7 +5,7 @@ import { accountPlan, dateFilter, planDayIndex, planGroups, PlanDay, PlannedExer
 
 import { ProgramEditor } from './ProgramEditor';
 import { clock, useCountdown } from './SessionTimer';
-import { bestSet, liftSessions, setLabel, shiftDate } from './trainingMetrics';
+import { bestSet, liftSessions, recordedSets, setLabel, shiftDate } from './trainingMetrics';
 
 type SetDraft = { kg: string; count: string };
 type ExerciseDraft = { rows: SetDraft[]; overrides: Set<string> };
@@ -27,10 +27,10 @@ function ExerciseRow({ exercise, lifts, previous, readOnly, onSave }: {
   const [drafts, setDrafts] = useState<Record<string, ExerciseDraft>>({});
   const [error, setError] = useState('');
   const [savingSet, setSavingSet] = useState(false);
-  const savedSets = lifts.find(lift => lift.name === name)?.sets ?? [];
+  const savedSets = recordedSets(lifts.find(lift => lift.name === name));
   const savedRows = Array.from({ length: exercise.sets }, (_, index) => savedSets.find(set => set.number === index + 1));
   const timed = name === exercise.timedOption;
-  const lastSets = previous.find(lift => lift.name === name)?.sets.filter(set => ('seconds' in set) === timed) ?? [];
+  const lastSets = recordedSets(previous.find(lift => lift.name === name)).filter(set => ('seconds' in set) === timed);
   const initialDraft = {
     rows: savedRows.map((set, index) => setDraft(set ?? lastSets.find(entry => entry.number === index + 1))),
     overrides: new Set<string>(),
@@ -165,7 +165,8 @@ function findProgramWorkout(workouts: WorkoutEntry[] = [], program: PlanDay) {
 function ExtraExerciseDialog({ lift, store, onClose, onSave }: {
   lift?: Lift; store: FitnessStore; onClose: () => void; onSave: (lift: Lift) => Promise<boolean>;
 }) {
-  const [setCount, setSetCount] = useState(lift?.sets.length ?? 1);
+  const savedSets = recordedSets(lift);
+  const [setCount, setSetCount] = useState(Math.max(savedSets.length, 1));
   const [error, setError] = useState('');
   const groupsId = useId();
 
@@ -198,7 +199,7 @@ function ExtraExerciseDialog({ lift, store, onClose, onSave }: {
       <legend>Setler</legend>
       {Array.from({ length: setCount }, (_, index) => {
         const number = index + 1;
-        const saved = lift?.sets[index];
+        const saved = savedSets[index];
         return <div className="extra-set-row" key={number}>
           <span>{number}. set</span>
           <Field name={`kg-${number}`} label="Ağırlık (kg)" value={saved?.kg} step={0.01} optional />
@@ -230,11 +231,11 @@ function ProgramSets({ store, program, date, onSet }: {
   const [editedMinutes, setEditedMinutes] = useState<string>();
   const [extra, setExtra] = useState<Lift | 'new'>();
   const minutes = editedMinutes ?? workout?.minutes?.toString() ?? '';
-  const lifts = workout?.lifts ?? [];
+  const lifts = (workout?.lifts ?? []).filter(Boolean);
   const plannedLifts = lifts.filter(lift => !lift.customId);
   const extraLifts = lifts.filter(lift => lift.customId);
   const completed = program.exercises.filter(exercise => plannedLifts.some(lift =>
-    exercise.group === lift.group && exercise.options.includes(lift.name) && lift.sets.length >= exercise.sets,
+    exercise.group === lift.group && exercise.options.includes(lift.name) && recordedSets(lift).length >= exercise.sets,
   )).length;
   const progress = completed / (program.exercises.length || 1);
   const duration = Number(minutes);
@@ -247,11 +248,11 @@ function ProgramSets({ store, program, date, onSet }: {
       const workouts = day.workouts ?? [];
       const existing = findProgramWorkout(workouts, program);
       const savedLifts = existing?.lifts ?? [];
-      const previousLift = savedLifts.find(item => lift.customId
+      const previousLift = savedLifts.find(item => item && (lift.customId
         ? item.customId === lift.customId
-        : !item.customId && item.name === lift.name && item.group === lift.group);
+        : !item.customId && item.name === lift.name && item.group === lift.group));
       const sets = lift.customId ? lift.sets : [
-        ...(previousLift?.sets ?? []).filter(item => item.number !== lift.sets[0].number),
+        ...recordedSets(previousLift).filter(item => item.number !== lift.sets[0].number),
         ...lift.sets,
       ].sort((a, b) => a.number - b.number);
       const nextLift = { ...lift, sets };
@@ -293,14 +294,14 @@ function ProgramSets({ store, program, date, onSet }: {
     {(program.exercises.length > 0 || extraLifts.length > 0) && <ul className="program-list">{program.exercises.map(exercise =>
       <ExerciseRow key={JSON.stringify([exercise.group, exercise.options[0]])} exercise={exercise} lifts={plannedLifts.filter(lift => lift.group === exercise.group)}
         previous={exercise.options.flatMap(name => history.find(({ lift }) =>
-          lift.name === name && lift.group === exercise.group && lift.sets.some(set =>
+          lift.name === name && lift.group === exercise.group && recordedSets(lift).some(set =>
             ('seconds' in set) === (name === exercise.timedOption)))?.lift ?? [])}
         readOnly={readOnly} onSave={saveLift} />,
     )}{extraLifts.map(lift => <li key={lift.customId} className="program-exercise">
       <button className="program-exercise-toggle extra-exercise" type="button" aria-haspopup="dialog"
         disabled={readOnly || store.saving || invalidDuration} onClick={() => setExtra(lift)}>
         <span className="program-exercise-name"><strong>{lift.name}</strong><small>{lift.group} · Ekstra hareket</small></span>
-        <span className="program-target">{lift.sets.length} set</span><Icon name="edit" size={17} />
+        <span className="program-target">{recordedSets(lift).length} set</span><Icon name="edit" size={17} />
       </button>
     </li>)}</ul>}
     <button type="button" className="secondary extra-exercise-add" aria-haspopup="dialog"
@@ -350,7 +351,7 @@ export function LiftHistory({ days, date, plan }: { days: FitnessStore['data']['
   const [period, setPeriod] = useState('all');
   const [exact, setExact] = useState(date);
   const sessions = Object.entries(days ?? {}).flatMap(([date, day]) => (day.workouts ?? []).flatMap(workout =>
-    (workout.lifts ?? []).map((lift, index) => ({ lift, date, workout, key: `${workout.id}-${index}` })),
+    (workout.lifts ?? []).filter(Boolean).map((lift, index) => ({ lift, date, workout, key: `${workout.id}-${index}` })),
   ));
   const planned = plan.flatMap(day => day.exercises);
   const groups = [...new Set([...planGroups, ...planned.map(exercise => exercise.group), ...sessions.map(({ lift }) => lift.group)])];
@@ -381,14 +382,17 @@ export function LiftHistory({ days, date, plan }: { days: FitnessStore['data']['
       {period === 'date' && <label>Tarih<input type="date" value={exact} max={date} onChange={event => setExact(event.target.value)} /></label>}
     </div>
     {!results.length && <p className="empty">{group ? 'Bu filtrelere uyan kaldırış kaydı yok.' : 'Kaldırışları görmek için kas grubu seç.'}</p>}
-    {results.map(({ lift, workout, date, key }) => <section className="lift-record" key={key}>
-      <div className="row between"><div><h3>{lift.name}</h3>
-        <p className="muted"><time dateTime={date}>{dateLabel(new Date(date + 'T12:00:00'))} {date.slice(0, 4)}</time> · {workout.name}</p>
-      </div><strong>{lift.sets.length} set</strong></div>
-      <ul>{lift.sets.map(set => <li key={set.number}>
-        <span>{set.number}. set</span><b>{set.kg !== undefined ? `${set.kg.toLocaleString('tr-TR')} kg` : '—'}</b>
-        <span>{'seconds' in set ? `${set.seconds} sn` : `${set.reps} tekrar`}</span>
-      </li>)}</ul>
-    </section>)}
+    {results.map(({ lift, workout, date, key }) => {
+      const sets = recordedSets(lift);
+      return <section className="lift-record" key={key}>
+        <div className="row between"><div><h3>{lift.name}</h3>
+          <p className="muted"><time dateTime={date}>{dateLabel(new Date(date + 'T12:00:00'))} {date.slice(0, 4)}</time> · {workout.name}</p>
+        </div><strong>{sets.length} set</strong></div>
+        <ul>{sets.map(set => <li key={set.number}>
+          <span>{set.number}. set</span><b>{set.kg != null ? `${set.kg.toLocaleString('tr-TR')} kg` : '—'}</b>
+          <span>{'seconds' in set ? `${set.seconds ?? '—'} sn` : `${set.reps ?? '—'} tekrar`}</span>
+        </li>)}</ul>
+      </section>;
+    })}
   </article>;
 }
