@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { FitnessStore } from './data';
 import { bestSet, estimatedMax, liftSessions, metric, movementKey, setLabel, shiftDate } from './trainingMetrics';
-import { Title } from './ui';
+import { Icon, Title } from './ui';
 import { accountPlan, planDayIndex } from './workoutPlan';
 
 export function MovementStats({ store, date }: { store: FitnessStore; date: string }) {
@@ -66,13 +66,29 @@ export function WeeklySummary({ store, date }: { store: FitnessStore; date: stri
     return previous !== undefined && value.max - previous >= 0.1 ? [value.name] : [];
   });
   const waistDelta = waist.length > 1 ? waist[waist.length - 1] - waist[0] : undefined;
-  return <article className="card stack">
-    <Title icon="calendar">Haftalık gelişim</Title>
-    <dl className="insight-metrics">
-      <div><dt>Bu hafta antrenman günü</dt><dd>{workoutDays}/{planned}</dd></div>
-      <div><dt>7 günlük kilo ortalaması</dt><dd>{weights.length ? `${metric(weights.reduce((a, b) => a + b, 0) / weights.length)} kg` : '—'}</dd></div>
-      <div><dt>Son 7 günde bel değişimi</dt><dd>{waistDelta === undefined ? '—' : `${waistDelta > 0 ? '+' : ''}${metric(waistDelta)} cm`}</dd></div>
-      <div><dt>Geçen haftaya göre 1RM artışı</dt><dd>{improved.length ? improved.join(', ') : '—'}</dd></div>
+  const averageWeight = weights.length ? metric(weights.reduce((a, b) => a + b, 0) / weights.length) : undefined;
+  const waistChange = waistDelta === undefined ? undefined : `${waistDelta > 0 ? '+' : ''}${metric(waistDelta)}`;
+  return <article className="card weekly-summary" aria-labelledby="weekly-summary-heading">
+    <h2 id="weekly-summary-heading"><span><Icon name="calendar" size={18} /></span>Haftalık gelişim</h2>
+    <dl className="weekly-metrics">
+      <div className="weekly-training">
+        <dt>Bu hafta antrenman günü</dt>
+        <dd>{workoutDays}{planned > 0 && <small> / {planned} gün</small>}
+          {planned > 0 && <progress value={Math.min(workoutDays, planned)} max={planned} aria-label="Haftalık antrenman hedefi" />}
+        </dd>
+      </div>
+      <div>
+        <dt>7 günlük kilo ortalaması</dt>
+        <dd>{averageWeight ?? '—'}{averageWeight !== undefined && <small> kg</small>}</dd>
+      </div>
+      <div>
+        <dt>Son 7 günde bel değişimi</dt>
+        <dd>{waistChange ?? '—'}{waistChange !== undefined && <small> cm</small>}</dd>
+      </div>
+      <div className="weekly-strength">
+        <dt>Geçen haftaya göre 1RM artışı</dt>
+        <dd>{improved.length ? improved.join(', ') : '—'}</dd>
+      </div>
     </dl>
   </article>;
 }

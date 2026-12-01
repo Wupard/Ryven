@@ -44,7 +44,7 @@ type Props = {
 
 function NavItems({ items, view, onNavigate }: { items: readonly Destination[]; view: ViewState; onNavigate: Props['onNavigate'] }) {
   return <>{items.map(([key, icon, label]) => <button key={label} className={view === key ? 'active' : ''}
-    aria-current={view === key ? 'page' : undefined} onClick={() => onNavigate(key)}><Icon name={icon} />{label}</button>)}</>;
+    aria-current={view === key ? 'page' : undefined} onClick={() => onNavigate(key)}><Icon name={icon} /><span>{label}</span></button>)}</>;
 }
 
 function Home({ store, onNavigate, keyDate }: { store: FitnessStore; onNavigate: Props['onNavigate']; keyDate: string }) {
@@ -182,10 +182,10 @@ export function FitnessShell({ user, view, onNavigate, store }: Props & { store:
         </button>
       </header>
       {view === 'dashboard' && <Home store={store} keyDate={keyDate} onNavigate={navigate} />}
-      {!ready && <p className="fitness-status" role="status">{store.status === 'loading' ? 'Kayıtlar yükleniyor…' : store.status === 'offline' ? 'Çevrimdışısın. Kayıt eklemek için bağlantını kontrol et.' : 'Kayıtlar alınamadı.'}</p>}
+      {!ready && view !== 'workout' && <p className="fitness-status" role="status">{store.status === 'loading' ? 'Kayıtlar yükleniyor…' : store.status === 'offline' ? 'Çevrimdışısın. Kayıt eklemek için bağlantını kontrol et.' : 'Kayıtlar alınamadı.'}</p>}
       <Feedback className="fitness-status" message={store.error} />
       {ready && view === 'nutrition' && <Nutrition store={store} onBack={() => navigate('dashboard')} />}
-      {ready && view === 'workout' && <Workout store={store} date={keyDate} onBack={() => navigate('dashboard')} />}
+      {view === 'workout' && <Workout store={store} date={keyDate} onBack={() => navigate('dashboard')} />}
       {ready && view === 'posture' && <Posture store={store} date={keyDate} />}
       {ready && view === 'progress' && <Progress store={store} date={keyDate} />}
       {view === 'profile' && <AccountProfile user={profile} store={store} />}

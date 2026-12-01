@@ -88,7 +88,7 @@ export function MobileNavigation({ shortcuts, destinations, active, open, onOpen
       {shortcuts}
       <button ref={more} className={open || active ? 'active' : ''} type="button" aria-expanded={open}
         aria-haspopup="dialog" aria-controls="mobile-tools-panel" onClick={event => onOpen(event.currentTarget)}>
-        <Folder aria-hidden="true" />Diğer
+        <Folder aria-hidden="true" /><span>Diğer</span>
       </button>
     </nav>
     <dialog ref={sheet} id="mobile-tools-panel" className="mobile-sheet" aria-labelledby="mobile-tools-heading"
