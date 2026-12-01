@@ -12,20 +12,12 @@ export function Workout({ store, date, onBack }: {
   const [tab, setTab] = useState(0);
   const [editing, setEditing] = useState(false);
   const [planDay, setPlanDay] = useState(() => planDayIndex(date));
-  const [clearing, setClearing] = useState(false);
   const ready = store.status === 'ready';
   const statusMessage = {
     loading: 'Antrenman kayıtların yükleniyor…',
     offline: 'Çevrimdışısın. Programı inceleyebilirsin. Kayıt eklemek için bağlantını kontrol et.',
     error: 'Antrenman kayıtları alınamadı. Tekrar denemek için sayfayı yenile.',
   };
-  const completed = Object.entries(store.data.days ?? {}).flatMap(([day, entry]) => [
-    ...(entry.workouts ?? []).map(workout => ({
-      id: workout.id, title: workout.name, date: day, details: workout.minutes ? `${workout.minutes} dk` : '',
-    })),
-    ...(entry.workout?.completed ? [{ id: day, title: 'Antrenman', date: day, details: '' }] : []),
-  ]);
-  const history = [...completed, ...(store.account.historyLog ?? [])].sort((a, b) => b.date.localeCompare(a.date));
   return <section className="page workout-page">
     <div className="sectionhead">
       <button className="round mobileonly" aria-label="Ana Sayfa" onClick={onBack}><Icon name="back" /></button>
@@ -35,25 +27,10 @@ export function Workout({ store, date, onBack }: {
     {!ready && <p className="fitness-status" role="status">{statusMessage[store.status]}</p>}
     <div className="work-tabs"><Tabs labels={['Program', 'Geçmiş', 'İstatistik']} selected={tab} onSelect={setTab} /></div>
     {tab === 0 && <WorkoutProgram selected={planDay} onSelect={setPlanDay} date={date} store={store} />}
-    {tab === 1 && <div className="stack"><LiftHistory days={store.data.days} date={date} plan={accountPlan(store.account.workoutPlan)} /><article className="card">
-      <div className="row between workout-history-head">
-        <Title icon="clock">Antrenman geçmişi</Title>
-        {history.length > 0 && <button type="button" className="secondary danger-action" disabled={!ready || store.saving}
-          onClick={() => setClearing(true)}>Geçmişi temizle</button>}
-      </div>
-      <MotionList rows={history.map(event => <div className="logrow" key={event.id}
-        data-motion-version={`${event.title}|${event.date}|${event.details ?? ''}`}>
-        <span>{event.title} · {event.date}</span>{event.details && <b>{event.details}</b>}
-      </div>)} empty={<p className="empty">Henüz antrenman kaydı yok.</p>} />
-    </article></div>}
+    {tab === 1 && <WorkoutHistory store={store} date={date} />}
     {tab === 2 && <div className="stack"><article className="card">
       <Title icon="dumbbell">1RM</Title><div className="value">{store.account.lastPr?.oneRepMax ?? '—'} <span className="unit">kg</span></div>
     </article><MovementStats store={store} date={date} /></div>}
-    <FormDialog open={clearing} title="Antrenman geçmişi temizlensin mi?" submitLabel="Geçmişi sil"
-      onClose={() => setClearing(false)} saving={store.saving} submitDisabled={!ready} onSave={() => store.updateAccount(clearedWorkoutHistory)}>
-      <p>Antrenman ve kaldırış kayıtları hesabından kalıcı olarak silinecek.</p>
-      <Feedback message={store.error} />
-    </FormDialog>
     <FormDialog open={editing} title="Antrenman ekle" saving={store.saving} submitDisabled={!ready} onClose={() => setEditing(false)} onSave={async form => {
       const name = String(form.get('name')).trim();
       if (!name) return false;
@@ -71,4 +48,33 @@ export function Workout({ store, date, onBack }: {
       <Feedback message={store.error} />
     </FormDialog>
   </section>;
+}
+
+function WorkoutHistory({ store, date }: { store: FitnessStore; date: string }) {
+  const [clearing, setClearing] = useState(false);
+  const ready = store.status === 'ready';
+  const completed = Object.entries(store.data.days ?? {}).flatMap(([day, entry]) => [
+    ...(entry.workouts ?? []).map(workout => ({
+      id: workout.id, title: workout.name, date: day, details: workout.minutes ? `${workout.minutes} dk` : '',
+    })),
+    ...(entry.workout?.completed ? [{ id: day, title: 'Antrenman', date: day, details: '' }] : []),
+  ]);
+  const history = [...completed, ...(store.account.historyLog ?? []).filter(event => typeof event?.date === 'string')].sort((a, b) => b.date.localeCompare(a.date));
+  return <div className="stack"><LiftHistory days={store.data.days} date={date} plan={accountPlan(store.account.workoutPlan)} /><article className="card">
+      <div className="row between workout-history-head">
+        <Title icon="clock">Antrenman geçmişi</Title>
+        {history.length > 0 && <button type="button" className="secondary danger-action" disabled={!ready || store.saving}
+          onClick={() => setClearing(true)}>Geçmişi temizle</button>}
+      </div>
+      <MotionList rows={history.map(event => <div className="logrow" key={event.id}
+        data-motion-version={`${event.title}|${event.date}|${event.details ?? ''}`}>
+        <span>{event.title} · {event.date}</span>{event.details && <b>{event.details}</b>}
+      </div>)} empty={<p className="empty">Henüz antrenman kaydı yok.</p>} />
+    </article>
+    <FormDialog open={clearing} title="Antrenman geçmişi temizlensin mi?" submitLabel="Geçmişi sil"
+      onClose={() => setClearing(false)} saving={store.saving} submitDisabled={!ready} onSave={() => store.updateAccount(clearedWorkoutHistory)}>
+      <p>Antrenman ve kaldırış kayıtları hesabından kalıcı olarak silinecek.</p>
+      <Feedback message={store.error} />
+    </FormDialog>
+  </div>;
 }
