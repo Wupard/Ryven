@@ -8,7 +8,7 @@ export type PlannedExercise = {
   timedOption?: string;
 };
 
-export type PlanDay = { id?: string; day: string; name: string; exercises: PlannedExercise[] };
+export type PlanDay = { id?: string; day: string; name: string; exercises: PlannedExercise[]; restDay?: true };
 
 export const weeklyPlan: readonly PlanDay[] = [
   { day: 'Pazartesi', name: 'Dinlenme', exercises: [] },
@@ -43,7 +43,7 @@ export const weeklyPlan: readonly PlanDay[] = [
   { day: 'Cumartesi', name: 'Pull (Çekiş)', exercises: [
     { group: 'Sırt', options: ['Lat Pulldown'], sets: 3, target: '8–10' },
     { group: 'Sırt', options: ['Low Row Machine'], sets: 3, target: '8–10' },
-    { group: 'Sırt', options: ['Close Grip Machine Row', 'Wide Grip Machine Row'], sets: 2, target: '8–10' },
+    { group: 'Sırt', options: ['Tek Kol DB Row', 'Wide Grip Machine Row'], sets: 2, target: '8–10' },
     { group: 'Arka omuz', options: ['DB Reverse Fly'], sets: 3, target: '12–15' },
     { group: 'Biceps', options: ['Cable Biceps Curl'], sets: 3, target: '8–12' },
     { group: 'Biceps', options: ['Elbow Supported Hammer Curl'], sets: 2, target: '8–10' },
@@ -90,13 +90,27 @@ export function dateFilter(today: string, period: string, exact: string) {
 
 export function accountPlan(plan?: readonly PlanDay[]) {
   if (!Array.isArray(plan)) return weeklyPlan;
+  const saved = weeklyPlan.map((_, index) => {
+    const day = plan[index];
+    return Array.isArray(day?.exercises) ? day.exercises.flatMap(readExercise) : undefined;
+  });
+  // Older saves can contain only Sunday and blank entries for the rest of the week.
+  const sunday = weeklyPlan.length - 1;
+  const sundayOnly = plan[sunday]?.name === weeklyPlan[sunday].name
+    && Boolean(saved[sunday]?.length)
+    && saved.slice(0, sunday).every(exercises => !exercises?.length);
+
   return weeklyPlan.map((fallback, index) => {
-    const day: PlanDay | undefined = plan[index];
-    if (!Array.isArray(day?.exercises)) return fallback;
-    const exercises = day.exercises.flatMap(readExercise);
+    const day = plan[index];
+    const exercises = saved[index];
+    const id = typeof day?.id === 'string' ? day.id : undefined;
+    if (!exercises) return fallback;
+    const restore = fallback.exercises.length > 0 && exercises.length === 0
+      && (day.exercises.length > 0 || (sundayOnly && day.restDay !== true));
+    if (restore) return { ...fallback, id };
     const name = typeof day.name === 'string' && day.name.trim()
       ? day.name : exercises.length ? 'Antrenman' : 'Dinlenme';
-    return { id: typeof day.id === 'string' ? day.id : undefined, day: fallback.day, name, exercises };
+    return { id, day: fallback.day, name, exercises, restDay: day.restDay };
   });
 }
 
