@@ -11,9 +11,10 @@ type SetDraft = { kg: string; count: string };
 type ExerciseDraft = { rows: SetDraft[]; overrides: Set<string> };
 
 function setDraft(set?: LiftSet): SetDraft {
+  const count = set && ('seconds' in set ? set.seconds : set.reps);
   return {
     kg: set?.kg?.toString() ?? '',
-    count: set ? ('seconds' in set ? set.seconds : set.reps).toString() : '',
+    count: count?.toString() ?? '',
   };
 }
 
