@@ -89,5 +89,17 @@ export function dateFilter(today: string, period: string, exact: string) {
 }
 
 export function accountPlan(plan?: readonly PlanDay[]) {
-  return plan ?? weeklyPlan;
+  if (!Array.isArray(plan)) return weeklyPlan;
+  return weeklyPlan.map((fallback, index) => {
+    const day: PlanDay | undefined = plan[index];
+    if (!Array.isArray(day?.exercises)) return fallback;
+    const exercises = day.exercises.map(exercise => ({
+      ...exercise,
+      target: typeof exercise.target === 'number' ? String(exercise.target)
+        : typeof exercise.target === 'string' ? exercise.target : undefined,
+    }));
+    const name = typeof day.name === 'string' && day.name.trim()
+      ? day.name : exercises.length ? 'Antrenman' : 'Dinlenme';
+    return { ...day, day: fallback.day, name, exercises };
+  });
 }

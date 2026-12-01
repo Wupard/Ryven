@@ -10,11 +10,17 @@ export function movementKey(lift: Pick<Lift, 'group' | 'name'>) {
   return JSON.stringify([lift.group, lift.name]);
 }
 
+export function recordedSets(lift?: Lift): LiftSet[] {
+  return lift && Array.isArray(lift.sets)
+    ? lift.sets.filter(set => set && typeof set === 'object')
+    : [];
+}
+
 export function liftSessions(days: Record<string, Day> = {}, through: string) {
   return Object.entries(days).filter(([date]) => date <= through)
     .sort(([a], [b]) => a.localeCompare(b))
     .flatMap(([date, day]) => (day.workouts ?? []).flatMap(workout =>
-      (workout.lifts ?? []).map(lift => ({ date, lift, workout }))));
+      (workout.lifts ?? []).filter(Boolean).map(lift => ({ date, lift, workout }))));
 }
 
 export function estimatedMax(set: LiftSet) {

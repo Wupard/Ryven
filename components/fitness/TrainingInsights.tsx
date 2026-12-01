@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { FitnessStore } from './data';
-import { bestSet, estimatedMax, liftSessions, metric, movementKey, setLabel, shiftDate } from './trainingMetrics';
+import { bestSet, estimatedMax, liftSessions, metric, movementKey, recordedSets, setLabel, shiftDate } from './trainingMetrics';
 import { Icon, Title } from './ui';
 import { accountPlan, planDayIndex } from './workoutPlan';
 
@@ -11,10 +11,11 @@ export function MovementStats({ store, date }: { store: FitnessStore; date: stri
   const movements = new Map(sessions.map(({ lift }) => [movementKey(lift), lift]));
   const key = movements.has(selected) ? selected : movements.keys().next().value;
   const points = sessions.filter(({ lift }) => movementKey(lift) === key).slice(-8).map(({ date, lift, workout }, index) => {
-    const weighted = lift.sets.flatMap(set => set.kg === undefined ? [] : [set.kg]);
-    const estimates = lift.sets.flatMap(set => estimatedMax(set) ?? []);
+    const sets = recordedSets(lift);
+    const weighted = sets.flatMap(set => set.kg === undefined ? [] : [set.kg]);
+    const estimates = sets.flatMap(set => estimatedMax(set) ?? []);
     return {
-      id: index, date, workout: workout.name, best: bestSet(lift.sets),
+      id: index, date, workout: workout.name, best: bestSet(sets),
       weight: weighted.length ? Math.max(...weighted) : undefined,
       max: estimates.length ? Number(Math.max(...estimates).toFixed(1)) : undefined,
     };
@@ -51,7 +52,7 @@ export function WeeklySummary({ store, date }: { store: FitnessStore; date: stri
   const prior = new Map<string, number>();
   const current = new Map<string, { name: string; max: number }>();
   for (const session of liftSessions(days, date)) {
-    const estimates = session.lift.sets.flatMap(set => estimatedMax(set) ?? []);
+    const estimates = recordedSets(session.lift).flatMap(set => estimatedMax(set) ?? []);
     if (!estimates.length) continue;
     const key = movementKey(session.lift);
     const max = Math.max(...estimates);
