@@ -5,21 +5,50 @@ import { MotionList } from './MotionList';
 import { Feedback, Field, FormDialog, Icon, Tabs, Title } from './ui';
 import { LiftHistory, WorkoutProgram } from './WorkoutProgram';
 import { accountPlan, planDayIndex } from './workoutPlan';
+import { recordedWorkouts } from './trainingMetrics';
 
-class WorkoutContent extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+class WorkoutContent extends React.Component<
+  { children: React.ReactNode; fallback?: React.ReactNode },
+  { error: Error | null }
+> {
+  state = { error: null } as { error: Error | null };
 
-  static getDerivedStateFromError() {
-    return { failed: true };
+  static getDerivedStateFromError(error: unknown) {
+    return { error: error instanceof Error ? error : new Error('Antrenman içeriği yüklenemedi.') };
   }
 
   render() {
-    if (!this.state.failed) return this.props.children;
+    const { error } = this.state;
+    if (!error) return this.props.children;
     return <article className="card stack">
-      <p role="alert">Bu antrenman bölümü yüklenemedi.</p>
-      <button type="button" className="secondary" onClick={() => this.setState({ failed: false })}>Tekrar dene</button>
+      <p role="alert">{this.props.fallback ? 'Kayıt ekranı yüklenemedi. Programı aşağıdan inceleyebilirsin.' : 'Bu antrenman bölümü yüklenemedi.'}</p>
+      {this.props.fallback}
+      <button type="button" className="secondary" onClick={() => this.setState({ error: null })}>Tekrar dene</button>
+      <details>
+        <summary>Hata ayrıntısı</summary>
+        <code style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
+          {(error.stack || error.message).split('\n').slice(0, 4).join('\n')}
+        </code>
+      </details>
     </article>;
   }
+}
+
+function ProgramPreview({ plan, selected }: { plan: FitnessStore['account']['workoutPlan']; selected: number }) {
+  const [index, setIndex] = useState(selected);
+  const days = accountPlan(plan);
+  const day = days[index] ?? days[0];
+  return <>
+    <label>Program günü<select value={index} onChange={event => setIndex(Number(event.target.value))}>
+      {days.map(({ day }, index) => <option key={day} value={index}>{day}</option>)}
+    </select></label>
+    <h2>{day.name}</h2>
+    {day.exercises.length ? <ul className="insight-list">
+      {day.exercises.map((exercise, index) => <li key={index} className="logrow">
+        <span>{exercise.options.join(' veya ')}</span><b>{exercise.sets} set</b>
+      </li>)}
+    </ul> : <p className="empty">Bu gün için antrenman planlanmadı.</p>}
+  </>;
 }
 
 export function Workout({ store, date, onBack }: {
@@ -42,7 +71,7 @@ export function Workout({ store, date, onBack }: {
     </div>
     {!ready && <p className="fitness-status" role="status">{statusMessage[store.status]}</p>}
     <div className="work-tabs"><Tabs labels={['Program', 'Geçmiş', 'İstatistik']} selected={tab} onSelect={setTab} /></div>
-    <WorkoutContent key={tab}>
+    <WorkoutContent key={tab} fallback={tab === 0 && <ProgramPreview plan={store.account.workoutPlan} selected={planDay} />}>
       {tab === 0 && <WorkoutProgram selected={planDay} onSelect={setPlanDay} date={date} store={store} />}
       {tab === 1 && <WorkoutHistory store={store} date={date} />}
       {tab === 2 && <div className="stack"><article className="card">
@@ -72,8 +101,9 @@ function WorkoutHistory({ store, date }: { store: FitnessStore; date: string }) 
   const [clearing, setClearing] = useState(false);
   const ready = store.status === 'ready';
   const completed = Object.entries(store.data.days ?? {}).flatMap(([day, entry]) => [
-    ...(entry.workouts ?? []).map(workout => ({
-      id: workout.id, title: workout.name, date: day, details: workout.minutes ? `${workout.minutes} dk` : '',
+    ...recordedWorkouts(entry).map(workout => ({
+      id: workout.id, title: typeof workout.name === 'string' ? workout.name : 'Antrenman', date: day,
+      details: typeof workout.minutes === 'number' && workout.minutes ? `${workout.minutes} dk` : '',
     })),
     ...(entry.workout?.completed ? [{ id: day, title: 'Antrenman', date: day, details: '' }] : []),
   ]);

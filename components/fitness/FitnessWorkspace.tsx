@@ -15,6 +15,7 @@ import { Toast } from '../ui/Toast';
 import { Calculators } from '../Calculators';
 import { Feedback, Icon, Title } from './ui';
 import { accountPlan, planDayIndex } from './workoutPlan';
+import { recordedWorkouts } from './trainingMetrics';
 import { MobileNavigation } from './MobileNavigation';
 import './design.css';
 
@@ -51,7 +52,8 @@ function Home({ store, onNavigate, keyDate }: { store: FitnessStore; onNavigate:
   const [editing, setEditing] = useState<MetricKey>();
   const days = store.data.days ?? {};
   const today = days[keyDate] ?? {};
-  const workouts = today.workouts ?? [];
+  const workouts = recordedWorkouts(today);
+  const lastWorkoutName = workouts[workouts.length - 1]?.name;
   const plan = accountPlan(store.account.workoutPlan)[planDayIndex(keyDate)];
   const recent = Array.from({ length: 30 }, (_, index) => dayKey(offsetDate(index - 29)));
   const active = new Set(recent.filter(key => {
@@ -67,7 +69,7 @@ function Home({ store, onNavigate, keyDate }: { store: FitnessStore; onNavigate:
       <div className="grid-top">
         <article className="card hero workout-home">
           <Title icon="dumbbell">Antrenman</Title>
-          <h2>{workouts.length ? workouts[workouts.length - 1]?.name : plan.name}</h2>
+          <h2>{typeof lastWorkoutName === 'string' ? lastWorkoutName : plan.name}</h2>
           <p className="muted">{workouts.length ? `${workouts.length} antrenman kaydı` : plan.exercises.length ? `${plan.exercises.length} hareket · Haftalık program` : 'Haftalık programda dinlenme günü.'}</p>
           <button type="button" className="workout-launch" onClick={() => onNavigate('workout')}>
             <span className="workout-launch-icon"><Icon name="play" size={17} /></span>
