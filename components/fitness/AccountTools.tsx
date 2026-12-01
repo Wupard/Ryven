@@ -18,7 +18,8 @@ export function AccountProfile({ user, store }: { user: User; store: FitnessStor
   const days = Object.entries(store.data.days ?? {});
   const workoutDays = days.filter(([, day]) => day.workouts?.length || day.workout?.completed);
   const workoutCount = workoutDays.reduce((sum, [, day]) => sum + (day.workouts?.length ?? 0) + Number(!!day.workout?.completed), 0);
-  const lastWorkout = workoutDays.map(([date]) => date).sort().at(-1);
+  const workoutDates = workoutDays.map(([date]) => date).sort();
+  const lastWorkout = workoutDates[workoutDates.length - 1];
 
   return <ToolPage title="Profil">
     <div className="stack">

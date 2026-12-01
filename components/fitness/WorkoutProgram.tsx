@@ -152,9 +152,14 @@ function ProgramDay({ store, program, date, onSet }: {
 
 function findProgramWorkout(workouts: WorkoutEntry[] = [], program: PlanDay) {
   const id = program.id ?? program.day;
-  return workouts.find(entry => entry.programId === id)
-    ?? workouts.find(entry => !entry.programId && entry.programDay === id)
-    ?? workouts.filter(entry => !entry.programId && !entry.programDay && entry.name === program.name && entry.lifts?.length).at(-1);
+  const identified = workouts.find(entry => entry.programId === id)
+    ?? workouts.find(entry => !entry.programId && entry.programDay === id);
+  if (identified) return identified;
+
+  for (let index = workouts.length - 1; index >= 0; index--) {
+    const entry = workouts[index];
+    if (!entry.programId && !entry.programDay && entry.name === program.name && entry.lifts?.length) return entry;
+  }
 }
 
 function ExtraExerciseDialog({ lift, store, onClose, onSave }: {

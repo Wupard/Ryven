@@ -37,8 +37,9 @@ function Series({ entries, metric, spark }: { entries: Entry[]; metric: Metric; 
   const span = Math.max(max - min, 1);
   const step = Math.max(.5, Math.ceil(span / 1.25) / 2);
   const axisTop = Math.ceil((max + step / 2) / step) * step;
+  const last = points[points.length - 1];
   const start = Date.parse(points[0]?.date ?? '');
-  const end = Date.parse(points.at(-1)?.date ?? '');
+  const end = Date.parse(last?.date ?? '');
   const color = metric.key === 'muscle' ? '#d3b7ef' : '#a4e3cb';
   const x1 = spark ? 0 : 42;
   const x2 = spark ? 225 : 695;
@@ -55,7 +56,6 @@ function Series({ entries, metric, spark }: { entries: Entry[]; metric: Metric; 
     const middle = (x + px) / 2;
     return `C${middle} ${py} ${middle} ${y} ${x} ${y}`;
   }).join(' ');
-  const last = points.at(-1);
   const graph = <svg className={spark ? 'spark' : 'chart'} viewBox={spark ? '0 0 225 60' : '42 0 653 130'}
     preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient id={id} x2="0" y2="1"><stop stopColor={color} stopOpacity=".25" /><stop offset="1" stopColor={color} stopOpacity=".02" /></linearGradient></defs>
@@ -97,8 +97,8 @@ export function Metrics({ entries, onOpen, onEdit }: {
 }) {
   return <div className="metrics">{metrics.slice(0, 3).map(metric => {
     const values = entries.map(entry => entry[metric.key]).filter(value => value !== undefined);
-    const latest = values.at(-1);
-    const previous = values.at(-2);
+    const latest = values[values.length - 1];
+    const previous = values[values.length - 2];
     const delta = latest !== undefined && previous !== undefined ? latest - previous : undefined;
     const reading = <>
       <Title icon={metric.icon}>{metric.label}</Title>
