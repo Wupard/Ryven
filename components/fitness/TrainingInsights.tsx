@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { FitnessStore } from './data';
-import { bestSet, estimatedMax, liftSessions, metric, movementKey, recordedSets, setLabel, shiftDate } from './trainingMetrics';
+import { bestSet, estimatedMax, liftSessions, metric, movementKey, recordedNumber, recordedSets, setLabel, shiftDate } from './trainingMetrics';
 import { Icon, Title } from './ui';
 import { accountPlan, planDayIndex } from './workoutPlan';
 
@@ -12,7 +12,7 @@ export function MovementStats({ store, date }: { store: FitnessStore; date: stri
   const key = movements.has(selected) ? selected : movements.keys().next().value;
   const points = sessions.filter(({ lift }) => movementKey(lift) === key).slice(-8).map(({ date, lift, workout }, index) => {
     const sets = recordedSets(lift);
-    const weighted = sets.flatMap(set => set.kg === undefined ? [] : [set.kg]);
+    const weighted = sets.flatMap(set => recordedNumber(set.kg) ?? []);
     const estimates = sets.flatMap(set => estimatedMax(set) ?? []);
     return {
       id: index, date, workout: workout.name, best: bestSet(sets),

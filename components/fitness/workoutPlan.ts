@@ -93,13 +93,26 @@ export function accountPlan(plan?: readonly PlanDay[]) {
   return weeklyPlan.map((fallback, index) => {
     const day: PlanDay | undefined = plan[index];
     if (!Array.isArray(day?.exercises)) return fallback;
-    const exercises = day.exercises.map(exercise => ({
-      ...exercise,
-      target: typeof exercise.target === 'number' ? String(exercise.target)
-        : typeof exercise.target === 'string' ? exercise.target : undefined,
-    }));
+    const exercises = day.exercises.flatMap(readExercise);
     const name = typeof day.name === 'string' && day.name.trim()
       ? day.name : exercises.length ? 'Antrenman' : 'Dinlenme';
-    return { ...day, day: fallback.day, name, exercises };
+    return { id: typeof day.id === 'string' ? day.id : undefined, day: fallback.day, name, exercises };
   });
+}
+
+function readExercise(exercise: Partial<PlannedExercise> | null): PlannedExercise[] {
+  if (!exercise) return [];
+  const { group, target, timedOption } = exercise;
+  const rawOptions = exercise.options;
+  const names = Array.isArray(rawOptions) ? rawOptions : [rawOptions];
+  const options = [...new Set(names.filter(name => typeof name === 'string' && name.trim()))];
+  if (typeof group !== 'string' || !group.trim() || options.length === 0) return [];
+  const sets = typeof exercise.sets === 'string' ? Number(exercise.sets) : exercise.sets;
+  return [{
+    group,
+    options,
+    sets: typeof sets === 'number' && Number.isInteger(sets) && sets >= 1 && sets <= 20 ? sets : 3,
+    target: typeof target === 'number' || typeof target === 'string' ? String(target) : undefined,
+    timedOption: typeof timedOption === 'string' && options.includes(timedOption) ? timedOption : undefined,
+  }];
 }
