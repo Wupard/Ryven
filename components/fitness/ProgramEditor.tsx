@@ -37,7 +37,7 @@ export function ProgramEditor({ store, selected, onClose }: {
     setTarget(index);
   }
 
-  return <FormDialog open title="Haftalık programı düzenle" onClose={onClose} saving={store.saving}
+  return <FormDialog open title="Haftalık programı düzenle" onClose={onClose} saving={store.saving} submitDisabled={store.status !== 'ready'}
     onSave={async () => {
       const plan: PlanDay[] = [];
       for (const day of draft) {

@@ -928,20 +928,24 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 5px;
     border-radius: 35px;
-    font-size: 10px;
-    color: #c1c2cb;
-    line-height: 1.15;
+    font-size: 12px;
+    font-weight: 550;
+    color: var(--muted);
+    line-height: 1.25;
+    text-align: center;
+    white-space: nowrap;
   }
   .wfit-design .bottomnav button.active {
     background: radial-gradient(ellipse at 45% 0%,#646773,#353741 65%);
     box-shadow: inset 0 1px 1px #ffffff40;
-    color: white;
+    color: var(--mint);
+    font-weight: 700;
   }
   .wfit-design .bottomnav svg {
-    width: 23px;
-    height: 23px;
+    width: 22px;
+    height: 22px;
   }
   .wfit-design .pagegrid {
     grid-template-columns: 1fr;
@@ -1001,7 +1005,7 @@
     width: 115px;
     height: 115px;
   }
-  .wfit-design .bottomnav button { font-size: 9px; }
+  .wfit-design .bottomnav button { font-size: 11px; }
   .wfit-design .metric { padding: 12px; }
   .wfit-design .value { font-size: 24px; }
 }
@@ -1473,8 +1477,8 @@
 
 .wfit-design[data-theme='light'] :is(.sidebar, .bottomnav, .dialog) { background: var(--glass); color: var(--text); }
 .wfit-design[data-theme='light'] :is(.wall, .quote, .hero:before, .posture:before) { opacity: .12; }
-.wfit-design[data-theme='light'] :is(.nav button, .card-title svg, .tabs button, .bottomnav button, .macroline, .search input, .dialog input, .dialog select) { color: var(--text); }
-.wfit-design[data-theme='light'] :is(.nav button.active, .tabs button.active, .bottomnav button.active, .dialog input, .dialog select) { background: #d8dde6; }
+.wfit-design[data-theme='light'] :is(.nav button, .card-title svg, .tabs button, .macroline, .search input, .dialog input, .dialog select) { color: var(--text); }
+.wfit-design[data-theme='light'] :is(.nav button.active, .tabs button.active, .dialog input, .dialog select) { background: #d8dde6; }
 .wfit-design[data-theme='light'] .nav svg, .wfit-design[data-theme='light'] .nav button.active svg { color: var(--text); }
 .wfit-design[data-theme='light'] .welcome .date { color: var(--text); }
 .wfit-design[data-theme='light'] .danger-action { color: #8e2d2b; }
@@ -1968,18 +1972,86 @@
   outline: 2px solid currentColor;
   outline-offset: -2px;
 }
-.insight-list, .insight-metrics {
+.insight-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.insight-metrics {
+.wfit-design .weekly-summary {
   display: grid;
-  gap: .85rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 16px;
 }
-.insight-metrics dd {
-  margin: .2rem 0 0;
+.wfit-design .weekly-summary h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.wfit-design .weekly-summary h2 span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--mint);
+  background: color-mix(in srgb, var(--mint) 12%, transparent);
+}
+.weekly-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.weekly-metrics > div {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg) 35%, transparent);
+}
+.weekly-metrics dt {
+  color: var(--muted);
+  font-size: .8rem;
+  line-height: 1.35;
+}
+.weekly-metrics dd {
+  margin: 4px 0 0;
+  font-size: 1.35rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
   overflow-wrap: anywhere;
+}
+.weekly-metrics dd small {
+  font-size: .8rem;
+  font-weight: 600;
+}
+.weekly-metrics .weekly-training, .weekly-metrics .weekly-strength { grid-column: 1 / -1; }
+.weekly-metrics .weekly-training {
+  background: color-mix(in srgb, var(--mint) 8%, var(--card));
+}
+.weekly-training dd {
+  color: var(--mint);
+  font-size: 1.85rem;
+}
+.weekly-training progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin-top: 9px;
+  appearance: none;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--border);
+}
+.weekly-training progress::-webkit-progress-bar { background: transparent; }
+.weekly-training progress::-webkit-progress-value { background: var(--mint); border-radius: 10px; }
+.weekly-training progress::-moz-progress-bar { background: var(--mint); border-radius: 10px; }
+.weekly-strength dd { font-size: .9rem; }
+
+@media (max-width: 760px) {
+  .wfit-design .weekly-summary { order: 5; }
+  .wfit-design[data-theme='light'] .bottomnav button.active {
+    background: color-mix(in srgb, var(--mint) 12%, var(--card));
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
 }

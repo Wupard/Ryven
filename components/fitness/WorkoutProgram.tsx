@@ -17,8 +17,8 @@ function setDraft(set?: LiftSet): SetDraft {
   };
 }
 
-function ExerciseRow({ exercise, lifts, previous, onSave }: {
-  exercise: PlannedExercise; lifts: Lift[]; previous: Lift[]; onSave: (lift: Lift, isNew: boolean) => Promise<boolean>;
+function ExerciseRow({ exercise, lifts, previous, readOnly, onSave }: {
+  exercise: PlannedExercise; lifts: Lift[]; previous: Lift[]; readOnly: boolean; onSave: (lift: Lift, isNew: boolean) => Promise<boolean>;
 }) {
   const panelId = useId();
   const [expanded, setExpanded] = useState(false);
@@ -104,22 +104,22 @@ function ExerciseRow({ exercise, lifts, previous, onSave }: {
         const action = unchanged ? 'set kaydedildi' : saved ? 'seti güncelle' : 'seti kaydet';
         return <form className="program-set-row" key={index} onSubmit={event => {
           event.preventDefault();
-          if (!unchanged && !savingSet) void saveSet(index);
+          if (!readOnly && !unchanged && !savingSet) void saveSet(index);
         }}>
           <span>{index + 1}. set</span>
           <label className="program-set-input">
-            <input type="number" min={0} step="any" inputMode="decimal" value={row.kg} placeholder="—"
+            <input type="number" min={0} step="any" inputMode="decimal" readOnly={readOnly} value={row.kg} placeholder="—"
               aria-label={`${name}, ${index + 1}. set, ağırlık (kg)`}
               onChange={event => updateSet(index, 'kg', event.target.value)} />
             <span aria-hidden="true">kg</span>
           </label>
           <label className="program-set-input">
-            <input type="number" min={1} step={1} inputMode="numeric" value={row.count} placeholder={timed ? '—' : exercise.target?.split('–')[0]}
+            <input type="number" min={1} step={1} inputMode="numeric" readOnly={readOnly} value={row.count} placeholder={timed ? '—' : exercise.target?.split('–')[0]}
               aria-label={`${name}, ${index + 1}. set, ${countLabel}`}
               onChange={event => updateSet(index, 'count', event.target.value)} />
             <span aria-hidden="true">{timed ? 'sn' : 'tekrar'}</span>
           </label>
-          <button className="program-set-confirm" type="submit" data-saved={unchanged} disabled={unchanged || savingSet}
+          <button className="program-set-confirm" type="submit" data-saved={unchanged} disabled={readOnly || unchanged || savingSet}
             aria-label={`${name}, ${index + 1}. ${action}`} title={`${index + 1}. ${action}`}>
             <Icon name="check" size={19} />
           </button>
@@ -164,7 +164,7 @@ function ExtraExerciseDialog({ lift, store, onClose, onSave }: {
   const groupsId = useId();
 
   return <FormDialog open title={lift ? 'Ekstra hareketi düzenle' : 'Ekstra hareket ekle'} onClose={onClose}
-    saving={store.saving} onSave={async form => {
+    saving={store.saving} submitDisabled={store.status !== 'ready'} onSave={async form => {
       const name = String(form.get('name')).trim();
       const group = String(form.get('group')).trim();
       if (!name || !group) {
@@ -216,6 +216,7 @@ function ExtraExerciseDialog({ lift, store, onClose, onSave }: {
 function ProgramSets({ store, program, date, onSet }: {
   store: FitnessStore; program: PlanDay; date: string; onSet?: () => void;
 }) {
+  const readOnly = store.status !== 'ready';
   const history = useMemo(() => liftSessions(store.data.days, shiftDate(date, -1)).reverse(), [store.data.days, date]);
   const [pending, setPending] = useState<Array<(day: Day) => Day>>([]);
   const day = pending.reduce((current, change) => change(current), store.data.days?.[date] ?? {});
@@ -234,7 +235,7 @@ function ProgramSets({ store, program, date, onSet }: {
   const invalidDuration = !Number.isInteger(duration) || duration < 0 || duration > 1440;
 
   async function saveLift(lift: Lift, isNew = false) {
-    if (invalidDuration) return false;
+    if (readOnly || invalidDuration) return false;
     const id = crypto.randomUUID();
     const change = (day: Day): Day => {
       const workouts = day.workouts ?? [];
@@ -273,7 +274,7 @@ function ProgramSets({ store, program, date, onSet }: {
   return <>
     <div className="program-log-toolbar">
       <label>Süre (dk, isteğe bağlı)
-        <input type="number" min={0} max={1440} value={minutes} disabled={store.saving} placeholder="—"
+        <input type="number" min={0} max={1440} value={minutes} disabled={readOnly || store.saving} placeholder="—"
           aria-invalid={invalidDuration} onChange={event => setEditedMinutes(event.target.value)} />
       </label>
       {program.exercises.length > 0 && <div className="program-progress" role="status" aria-label={`${completed} / ${program.exercises.length} hareket tamamlandı`}
@@ -288,16 +289,16 @@ function ProgramSets({ store, program, date, onSet }: {
         previous={exercise.options.flatMap(name => history.find(({ lift }) =>
           lift.name === name && lift.group === exercise.group && lift.sets.some(set =>
             ('seconds' in set) === (name === exercise.timedOption)))?.lift ?? [])}
-        onSave={saveLift} />,
+        readOnly={readOnly} onSave={saveLift} />,
     )}{extraLifts.map(lift => <li key={lift.customId} className="program-exercise">
       <button className="program-exercise-toggle extra-exercise" type="button" aria-haspopup="dialog"
-        disabled={store.saving || invalidDuration} onClick={() => setExtra(lift)}>
+        disabled={readOnly || store.saving || invalidDuration} onClick={() => setExtra(lift)}>
         <span className="program-exercise-name"><strong>{lift.name}</strong><small>{lift.group} · Ekstra hareket</small></span>
         <span className="program-target">{lift.sets.length} set</span><Icon name="edit" size={17} />
       </button>
     </li>)}</ul>}
     <button type="button" className="secondary extra-exercise-add" aria-haspopup="dialog"
-      disabled={store.saving || invalidDuration} onClick={() => setExtra('new')}>
+      disabled={readOnly || store.saving || invalidDuration} onClick={() => setExtra('new')}>
       <Icon name="plus" size={18} /> Ekstra hareket ekle
     </button>
     {extra && <ExtraExerciseDialog lift={extra === 'new' ? undefined : extra} store={store}
