@@ -2003,9 +2003,23 @@
 }
 .feature-timer {
   position: sticky;
-  top: 0;
+  top: env(safe-area-inset-top, 0px);
   z-index: 2;
   justify-content: space-between;
+  border-color: var(--mint);
+  box-shadow: 0 6px 18px #0004;
+}
+.rest-timer-reading {
+  display: grid;
+  gap: 2px;
+}
+.rest-timer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rest-timer-actions button {
+  min-height: 44px;
 }
 .feature-timer [role="timer"] {
   font-size: 1.4rem;
