@@ -6,6 +6,7 @@ import { Icon, Title } from './ui';
 import { accountPlan, planDayIndex } from './workoutPlan';
 
 export function MovementStats({ store, date }: { store: FitnessStore; date: string }) {
+  const [series, setSeries] = useState<"weight" | "max">("weight");
   const [selected, setSelected] = useState('');
   const sessions = liftSessions(store.data.days, date);
   const movements = new Map(sessions.map(({ lift }) => [movementKey(lift), lift]));
@@ -20,23 +21,46 @@ export function MovementStats({ store, date }: { store: FitnessStore; date: stri
       max: estimates.length ? Number(Math.max(...estimates).toFixed(1)) : undefined,
     };
   });
-  return <article className="card stack">
+  const latest = points[points.length - 1];
+  const chartPoints = points.filter(point => point[series] !== undefined);
+  const seriesLabel = series === 'weight' ? 'En yüksek ağırlık' : 'Tahmini 1RM';
+  const kg = (value?: number) => value === undefined ? '—' : `${metric(value)} kg`;
+  const shortDate = (value: string) => value.split('-').slice(1).reverse().join('.');
+  return <article className="card stack movement-stats">
     <Title icon="dumbbell">Hareket istatistikleri</Title>
-    {key ? <>
-      <label>Hareket<select value={key} onChange={event => setSelected(event.target.value)}>
+    {key && latest ? <>
+      <label className="movement-picker">Hareket<select value={key} onChange={event => setSelected(event.target.value)}>
         {[...movements].map(([id, lift]) => <option key={id} value={id}>{lift.name} · {lift.group}</option>)}
       </select></label>
-      <p className="muted">Son {points.length} seans · Tahmini 1RM, 1–12 tekrarlı ağırlıklı setlerden hesaplanır.</p>
-      {points.some(point => point.weight !== undefined) && <ResponsiveContainer width="100%" height={230}>
-        <LineChart data={points}><CartesianGrid strokeOpacity={0.2} /><XAxis dataKey="date" tickFormatter={value => value.slice(5)} />
-          <YAxis width={45} unit=" kg" /><Tooltip labelFormatter={value => String(value)} />
-          <Line dataKey="weight" name="En yüksek ağırlık" stroke="#69d9ae" />
-          <Line dataKey="max" name="Tahmini 1RM" stroke="#e9b777" />
-        </LineChart>
-      </ResponsiveContainer>}
-      <ul className="insight-list">{points.slice().reverse().map(point => <li key={point.id} className="logrow">
-        <span>{point.date} · {point.workout}</span><b>{point.best ? setLabel(point.best) : '—'}</b>
-      </li>)}</ul>
+      <dl className="movement-metrics" aria-label="Son seans özeti">
+        <div><dt>Son seans ağırlığı</dt><dd>{kg(latest.weight)}</dd></div>
+        <div><dt>Tahmini 1RM</dt><dd>{kg(latest.max)}</dd></div>
+      </dl>
+      <section className="movement-trend stack">
+        <h3>Kuvvet değişimi</h3>
+        <div className="movement-series" role="group" aria-label="Grafik ölçütü">
+          <button type="button" aria-pressed={series === 'weight'} onClick={() => setSeries('weight')}>Ağırlık</button>
+          <button type="button" aria-pressed={series === 'max'} onClick={() => setSeries('max')}>Tahmini 1RM</button>
+        </div>
+        {chartPoints.length > 1 ? <ResponsiveContainer width="100%" height={184} minWidth={0}>
+          <LineChart data={points} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
+            <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5" />
+            <XAxis dataKey="date" tickFormatter={shortDate} tick={{ fill: 'var(--muted)', fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={16} />
+            <YAxis width={46} unit=" kg" tickCount={4} tick={{ fill: 'var(--muted)', fontSize: 11 }} axisLine={false} tickLine={false} />
+            <Tooltip contentStyle={{ background: 'var(--card)', borderColor: 'var(--border)', borderRadius: 12 }}
+              labelStyle={{ color: 'var(--text)' }} formatter={value => [kg(Number(value)), seriesLabel]} />
+            <Line type="linear" dataKey={series} stroke="var(--mint)" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+          </LineChart>
+        </ResponsiveContainer> : <p className="muted">{chartPoints.length ? 'Grafik için bir seans daha kaydet.' : 'Bu ölçüt için kayıt yok.'}</p>}
+        {series === 'max' && <p className="muted">1RM, 1–12 tekrarlı ağırlıklı setlerden tahmin edilir.</p>}
+      </section>
+      <section className="movement-sessions">
+        <div className="row between"><h3>Son seanslar</h3><span className="muted">{points.length} seans</span></div>
+        <ul>{points.slice().reverse().map(point => <li key={point.id}>
+          <div><time dateTime={point.date}>{shortDate(point.date)}.{point.date.slice(0, 4)}</time><small>{point.workout}</small></div>
+          <strong>{point.best ? setLabel(point.best) : '—'}</strong>
+        </li>)}</ul>
+      </section>
     </> : <p className="empty">İstatistikleri görmek için bir hareket kaydet.</p>}
   </article>;
 }

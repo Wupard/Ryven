@@ -96,9 +96,7 @@ export function Workout({ store, date, onBack }: {
       {tab === 0 && <WorkoutProgram selected={planDay} onSelect={setPlanDay} date={date} store={store}
         onStartRest={seconds => setRestDeadline(seconds ? Date.now() + seconds * 1000 : undefined)} />}
       {tab === 1 && <WorkoutHistory store={store} date={date} />}
-      {tab === 2 && <div className="stack"><article className="card">
-        <Title icon="dumbbell">1RM</Title><div className="value">{store.account.lastPr?.oneRepMax ?? '—'} <span className="unit">kg</span></div>
-      </article><MovementStats store={store} date={date} /></div>}
+      {tab === 2 && <MovementStats store={store} date={date} />}
     </WorkoutContent>
     <FormDialog open={editing} title="Antrenman ekle" saving={store.saving} submitDisabled={!ready} onClose={() => setEditing(false)} onSave={async form => {
       const name = String(form.get('name')).trim();
