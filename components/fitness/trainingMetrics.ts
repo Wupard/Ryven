@@ -32,8 +32,8 @@ export function recordedNumber(value: unknown): number | undefined {
   return Number.isFinite(number) ? number : undefined;
 }
 
-export function liftSessions(days: Record<string, Day> = {}, through: string) {
-  return Object.entries(days).filter(([date]) => date <= through)
+export function liftSessions(days: Record<string, Day> = {}, through: string, from = '') {
+  return Object.entries(days).filter(([date]) => date >= from && date <= through)
     .sort(([a], [b]) => a.localeCompare(b))
     .flatMap(([date, day]) => recordedWorkouts(day).flatMap(workout =>
       recordedLifts(workout).map(lift => ({ date, lift, workout }))));

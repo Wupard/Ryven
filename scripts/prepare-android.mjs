@@ -30,7 +30,7 @@ for (const [density, size] of Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xx
     const iconSize = icon.endsWith('_foreground') ? Math.round(size * 2.25) : size;
     // Adaptive icons are masked by the launcher. Enlarge the centered artwork
     // without stretching it or changing the legacy icon resources.
-    const artworkSize = icon.endsWith('_foreground') ? Math.round(size * 1.4) : iconSize;
+    const artworkSize = icon.endsWith('_foreground') ? Math.round(size * 1.48) : iconSize;
     await sharp('public/ryven-icon-512.png')
       .resize(artworkSize, artworkSize)
       .extend({

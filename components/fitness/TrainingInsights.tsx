@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import React, { lazy, Suspense, useState } from 'react';
 import { FitnessStore, LiftSet } from './data';
 import { bestSet, estimatedMax, liftSessions, metric, movementKey, recordedNumber, recordedSets, setCountLabel, setLabel, shiftDate } from './trainingMetrics';
 import { Icon, Title } from './ui';
 import { accountPlan, planDayIndex } from './workoutPlan';
+
+const MovementTrendChart = lazy(() => import('./MovementTrendChart'));
 
 export function SetBreakdown({ sets }: { sets: LiftSet[] }) {
   if (!sets.length) return <p className="muted">Set kaydı yok.</p>;
@@ -71,16 +72,9 @@ export function MovementStats({ store, date }: { store: FitnessStore; date: stri
           <button type="button" aria-pressed={series === 'weight'} onClick={() => setSeries('weight')}>Ağırlık</button>
           <button type="button" aria-pressed={series === 'max'} onClick={() => setSeries('max')}>Tahmini 1RM</button>
         </div>
-        {chartPoints.length > 1 ? <ResponsiveContainer width="100%" height={184} minWidth={0}>
-          <LineChart data={chartPoints} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
-            <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5" />
-            <XAxis dataKey="date" tickFormatter={shortDate} tick={{ fill: 'var(--muted)', fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={16} />
-            <YAxis width={46} unit=" kg" tickCount={4} tick={{ fill: 'var(--muted)', fontSize: 11 }} axisLine={false} tickLine={false} />
-            <Tooltip contentStyle={{ background: 'var(--card)', borderColor: 'var(--border)', borderRadius: 12 }}
-              labelStyle={{ color: 'var(--text)' }} formatter={value => [kg(Number(value)), seriesLabel]} />
-            <Line type="linear" dataKey={series} stroke="var(--mint)" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
-          </LineChart>
-        </ResponsiveContainer> : <p className="muted">{chartPoints.length ? 'Grafik için bir seans daha kaydet.' : 'Bu ölçüt için kayıt yok.'}</p>}
+        {chartPoints.length > 1 ? <Suspense fallback={<p className="muted" role="status">Grafik yükleniyor…</p>}>
+          <MovementTrendChart points={chartPoints} series={series} label={seriesLabel} />
+        </Suspense> : <p className="muted">{chartPoints.length ? 'Grafik için bir seans daha kaydet.' : 'Bu ölçüt için kayıt yok.'}</p>}
         {series === 'max' && <p className="muted">1RM, 1–12 tekrarlı ağırlıklı setlerden tahmin edilir.</p>}
       </section>
       <section className="movement-sessions">
@@ -103,21 +97,23 @@ export function MovementStats({ store, date }: { store: FitnessStore; date: stri
 export function WeeklySummary({ store, date }: { store: FitnessStore; date: string }) {
   const days = store.data.days ?? {};
   const monday = shiftDate(date, -planDayIndex(date));
-  const recent = Object.entries(days).filter(([key]) => key >= shiftDate(date, -6) && key <= date);
+  const priorMonday = shiftDate(monday, -7);
+  const weekStart = shiftDate(date, -6);
+  const recent = Object.entries(days).filter(([key]) => key >= weekStart && key <= date);
   const workoutDays = recent.filter(([key, day]) => key >= monday && (day.workout?.completed || day.workouts?.length)).length;
   const planned = accountPlan(store.account.workoutPlan).filter(day => day.exercises.length).length;
   const weights = recent.flatMap(([, day]) => day.measurement?.weight ?? []);
   const waist = recent.sort(([a], [b]) => a.localeCompare(b)).flatMap(([, day]) => day.measurement?.waist ?? []);
   const prior = new Map<string, number>();
   const current = new Map<string, { name: string; max: number }>();
-  for (const session of liftSessions(days, date)) {
+  for (const session of liftSessions(days, date, priorMonday)) {
     const estimates = recordedSets(session.lift).flatMap(set => estimatedMax(set) ?? []);
     if (!estimates.length) continue;
     const key = movementKey(session.lift);
     const max = Math.max(...estimates);
     if (session.date >= monday) {
       if (max > (current.get(key)?.max ?? 0)) current.set(key, { name: session.lift.name, max });
-    } else if (session.date >= shiftDate(monday, -7)) {
+    } else {
       prior.set(key, Math.max(max, prior.get(key) ?? 0));
     }
   }

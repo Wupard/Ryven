@@ -2,9 +2,14 @@
 import React from 'react';
 // @ts-ignore
 import ReactDOM from 'react-dom/client';
+import { Capacitor } from '@capacitor/core';
 import './wfit.css';
 import App from './App';
 import { registerSW } from 'virtual:pwa-register';
+
+if (Capacitor.getPlatform() === 'android') {
+  document.documentElement.dataset.ryvenAndroid = '';
+}
 
 if (import.meta.env.MODE !== 'android' && 'serviceWorker' in navigator) {
   registerSW({ immediate: true });

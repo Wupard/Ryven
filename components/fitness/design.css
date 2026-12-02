@@ -1355,6 +1355,43 @@
 .wfit-design .account-options .tabs { width: max-content; max-width: 100%; }
 .wfit-design .tool-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .wfit-design .tool-actions a { color: var(--mint); text-decoration: underline; }
+
+.wfit-design .apk-guide { max-width: 700px; }
+.wfit-design .apk-guide-heading { display: flex; align-items: center; gap: 14px; }
+.wfit-design .apk-guide-heading img { flex-shrink: 0; }
+.apk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.wfit-design .apk-actions a { color: var(--mint); }
+.wfit-design .apk-actions .primary { width: auto; padding-inline: 18px; color: #101115; text-decoration: none; }
+.wfit-design .apk-steps { display: grid; gap: 14px; margin: 0; padding-inline-start: 1.5em; list-style: decimal; }
+.wfit-design .apk-steps li > svg { float: inline-start; margin: 1px 10px 0 0; color: var(--mint); }
+.wfit-design .apk-steps li > div { overflow: hidden; }
+
+.android-update-dialog {
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 22px;
+  margin: auto;
+  background: #202228;
+  color: #f3f3f5;
+  border: 1px solid #ffffff30;
+  border-radius: 22px;
+  font: 15px/1.45 system-ui, sans-serif;
+}
+.android-update-dialog::backdrop { background: #0009; }
+.android-update-dialog h2 { font-size: 20px; font-weight: 700; }
+.android-update-dialog p { margin-block: 8px 18px; color: #c1c3cd; }
+.android-update-dialog :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 16px;
+  border: 1px solid #ffffff30;
+  border-radius: 100px;
+  font: inherit;
+}
+.android-update-dialog .primary { background: #a4e3cb; color: #101115; font-weight: 700; }
+.android-update-dialog :is(a, button):focus-visible { outline: 2px solid #a4e3cb; outline-offset: 3px; }
 .wfit-design .account-status { margin-top: 12px; color: var(--mint); }
 .wfit-design .danger-action { color: #ffc1be; border-color: #ff9b9b55; }
 .wfit-design .note-content { white-space: pre-wrap; }
@@ -2314,3 +2351,13 @@
   }
   .wfit-design .mobile-pin-notice { margin: 0 4px 8px; color: var(--muted); font-size: .85rem; }
 }
+
+/* Keep fixed surfaces inexpensive to composite while scrolling in Android WebView. */
+[data-ryven-android] .wfit-design :is(.sidebar, .bottomnav, .dialog),
+[data-ryven-android] .wfit-design .dialog::backdrop {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-ryven-android] .wfit-design .bottomnav { background: #252b37; }
+[data-ryven-android] .wfit-design[data-theme='light'] .bottomnav { background: #eef2f3; }
+[data-ryven-android] .wfit-design :is(.page, .chart-motion) { animation: none; }

@@ -17,6 +17,7 @@ import { Feedback, Icon, Title } from './ui';
 import { accountPlan, planDayIndex } from './workoutPlan';
 import { recordedWorkouts } from './trainingMetrics';
 import { MobileNavigation, type Destination } from './MobileNavigation';
+import { AndroidDownload } from './AndroidDownload';
 import './design.css';
 
 const navigation = [
@@ -30,6 +31,7 @@ const navigation = [
 const tools = [
   ['profile', 'user', 'Profil'],
   ['settings', 'settings', 'Ayarlar'],
+  ['app', 'download', 'Uygulama'],
   ['calculator', 'dumbbell', 'Hesaplayıcılar'],
   ['notes', 'layers', 'Notlar'],
   ['about', 'info', 'Hakkında'],
@@ -184,7 +186,7 @@ export function FitnessShell({ user, view, onNavigate, store }: Props & { store:
         </button>
       </header>
       {view === 'dashboard' && <Home store={store} keyDate={keyDate} onNavigate={navigate} />}
-      {!ready && view !== 'workout' && <p className="fitness-status" role="status">{store.status === 'loading' ? 'Kayıtlar yükleniyor…' : store.status === 'offline' ? 'Çevrimdışısın. Kayıt eklemek için bağlantını kontrol et.' : 'Kayıtlar alınamadı.'}</p>}
+      {!ready && view !== 'workout' && view !== 'app' && <p className="fitness-status" role="status">{store.status === 'loading' ? 'Kayıtlar yükleniyor…' : store.status === 'offline' ? 'Çevrimdışısın. Kayıt eklemek için bağlantını kontrol et.' : 'Kayıtlar alınamadı.'}</p>}
       <Feedback className="fitness-status" message={store.error} />
       {ready && view === 'nutrition' && <Nutrition store={store} onBack={() => navigate('dashboard')} />}
       {view === 'workout' && <Workout key={JSON.stringify([profile.id, store.account.resetId, keyDate])}
@@ -195,6 +197,7 @@ export function FitnessShell({ user, view, onNavigate, store }: Props & { store:
       {view === 'settings' && <AccountSettings user={profile} settings={settings} store={store} />}
       {view === 'notes' && <Notes store={store} />}
       {view === 'about' && <About language={settings.language} />}
+      {view === 'app' && <AndroidDownload />}
       {view === 'calculator' && <Calculators key={store.account.resetId} language={settings.language}
         onSavePr={pr => {
           const event = { id: crypto.randomUUID(), date: dayKey(), type: 'workout' as const, title: '1RM kaydı', details: `${pr.oneRepMax} kg` };

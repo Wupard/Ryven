@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
+import { Capacitor } from '@capacitor/core';
 import { auth } from './services/firebase';
 import { Login } from './components/Login';
 import { FitnessWorkspace } from './components/fitness/FitnessWorkspace';
+import { AndroidUpdatePrompt } from './components/fitness/AndroidUpdatePrompt';
 import { User } from './types';
 
 export const App = () => {
@@ -19,9 +21,11 @@ export const App = () => {
     setLoading(false);
   }), []);
 
-  if (loading) return <main className="wfit-design" role="status">Yükleniyor…</main>;
-  if (!user) return <Login onLogin={setUser} />;
-  return <FitnessWorkspace key={user.id} user={user} />;
+  return <>
+    {Capacitor.getPlatform() === 'android' && <AndroidUpdatePrompt />}
+    {loading ? <main className="wfit-design" role="status">Yükleniyor…</main>
+      : user ? <FitnessWorkspace key={user.id} user={user} /> : <Login onLogin={setUser} />}
+  </>;
 };
 
 export default App;
