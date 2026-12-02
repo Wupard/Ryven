@@ -4,7 +4,7 @@ import { Feedback, Field, FormDialog, Icon, Title } from './ui';
 import { accountPlan, dateFilter, planDayIndex, planGroups, PlanDay, PlannedExercise } from './workoutPlan';
 
 import { ProgramEditor } from './ProgramEditor';
-import { bestSet, liftSessions, recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setCountLabel, setLabel, shiftDate } from './trainingMetrics';
+import { findRecordedSet, liftSessions, metric, recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setCountLabel, setLabel, shiftDate, weightIncrease } from './trainingMetrics';
 
 type SetDraft = { kg: string; count: string };
 type ExerciseDraft = { rows: SetDraft[]; overrides: Set<string> };
@@ -29,26 +29,26 @@ function ExerciseRow({ exercise, lifts, previous, readOnly, onSave }: {
   const [error, setError] = useState('');
   const [savingSet, setSavingSet] = useState(false);
   const savedSets = recordedSets(lifts.find(lift => lift.name === name));
-  const savedRows = Array.from({ length: exercise.sets }, (_, index) => savedSets.find(set => set.number === index + 1));
+  const savedRows = Array.from({ length: exercise.sets }, (_, index) => findRecordedSet(savedSets, index + 1));
   const timed = name === exercise.timedOption;
   const lastSets = recordedSets(previous.find(lift => lift.name === name)).filter(set => ('seconds' in set) === timed);
   const initialDraft = {
-    rows: savedRows.map((set, index) => setDraft(set ?? lastSets.find(entry => entry.number === index + 1))),
+    rows: savedRows.map((set, index) => setDraft(set)),
     overrides: new Set<string>(),
   };
   const draft = drafts.get(name) ?? initialDraft;
-  const previousBest = bestSet(lastSets);
+  const suggestion = timed ? undefined : weightIncrease(lastSets, exercise.sets, exercise.target ?? '', exercise.weightStepKg ?? 2.5);
   const countLabel = timed ? 'Süre (sn)' : 'Tekrar';
   const title = name !== exercise.options[0] || drafts.has(name) || savedSets.length ? name : exercise.options.join(' veya ');
 
-  function updateSet(index: number, field: keyof SetDraft, value: string) {
+  function updateSet(index: number, field: keyof SetDraft, value: string, propagate = true) {
     setError('');
     setDrafts(previous => {
       const current = previous.get(name) ?? initialDraft;
       const overrides = new Set(current.overrides);
-      if (index > 0) overrides.add(`${index}-${field}`);
+      if (index > 0 || !propagate) overrides.add(`${index}-${field}`);
       const rows = current.rows.map((row, i) =>
-        i === index || (index === 0 && !savedRows[i] && !overrides.has(`${i}-${field}`)) ? { ...row, [field]: value } : row,
+        i === index || (propagate && index === 0 && !savedRows[i] && !overrides.has(`${i}-${field}`)) ? { ...row, [field]: value } : row,
       );
       return new Map(previous).set(name, { rows, overrides });
     });
@@ -98,9 +98,14 @@ function ExerciseRow({ exercise, lifts, previous, readOnly, onSave }: {
           {exercise.options.map(option => <option key={option}>{option}</option>)}
         </select>
       </label>}
-      {previousBest && <p className="muted">Önceki seans · {setLabel(previousBest)}</p>}
+      {suggestion && <aside className="program-weight-suggestion">
+        <strong>Önerilen ağırlık · {metric(suggestion.kg)} kg</strong>
+        <small>Geçen sefer {exercise.sets} setin tamamında {suggestion.upper} tekrar hedefine ulaştın. +{metric(suggestion.step)} kg öneriliyor.</small>
+      </aside>}
       {draft.rows.map((row, index) => {
         const saved = savedRows[index];
+        const previousSet = findRecordedSet(lastSets, index + 1);
+        const previousKg = recordedNumber(previousSet?.kg);
         const original = setDraft(saved);
         const unchanged = !!saved && row.kg === original.kg && row.count === original.count;
         const action = unchanged ? 'set kaydedildi' : saved ? 'seti güncelle' : 'seti kaydet';
@@ -125,6 +130,17 @@ function ExerciseRow({ exercise, lifts, previous, readOnly, onSave }: {
             aria-label={`${name}, ${index + 1}. ${action}`} title={`${index + 1}. ${action}`}>
             <Icon name="check" size={19} />
           </button>
+          {(previousSet || suggestion) && <div className="program-set-reference">
+            {previousSet && <small>Geçen sefer · {setLabel(previousSet)}</small>}
+            {!saved && !readOnly && <>
+              {previousKg !== undefined && previousKg >= 0 && <button type="button" className="secondary"
+                onClick={() => updateSet(index, 'kg', String(previousKg), false)}
+                aria-label={`${index + 1}. sete önceki ağırlığı al`}>Önceki kiloyu al</button>}
+              {suggestion && <button type="button" className="secondary"
+                onClick={() => updateSet(index, 'kg', String(suggestion.kg), false)}
+                aria-label={`${index + 1}. sete önerilen ağırlığı al`}>{metric(suggestion.kg)} kg kullan</button>}
+            </>}
+          </div>}
         </form>;
       })}
       <Feedback className="program-set-error" message={error} />
@@ -257,7 +273,7 @@ function ProgramSets({ store, program, date, onSet }: {
         ? item.customId === lift.customId
         : !item.customId && item.name === lift.name && item.group === lift.group));
       const sets = lift.customId ? lift.sets : [
-        ...recordedSets(previousLift).filter(item => item.number !== lift.sets[0].number),
+        ...recordedSets(previousLift).filter(item => recordedNumber(item.number) !== lift.sets[0].number),
         ...lift.sets,
       ].sort((a, b) => a.number - b.number);
       const nextLift = { ...lift, sets };

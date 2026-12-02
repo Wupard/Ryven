@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { FitnessStore } from './data';
 import { Feedback, FormDialog } from './ui';
-import { accountPlan, PlanDay, weeklyPlan } from './workoutPlan';
+import { accountPlan, PlanDay, validWeightStep, weeklyPlan } from './workoutPlan';
 
 export function ProgramEditor({ store, selected, onClose }: {
   store: FitnessStore; selected: number; onClose: () => void;
@@ -11,7 +11,7 @@ export function ProgramEditor({ store, selected, onClose }: {
   const [draft, setDraft] = useState(() => accountPlan(store.account.workoutPlan)
     .map(day => ({ ...day, id: day.id ?? day.day, exercises: day.exercises.map(exercise => ({
       id: crypto.randomUUID(), group: exercise.group, options: exercise.options.join('\n'),
-      sets: String(exercise.sets), target: exercise.target ?? '', timed: exercise.timedOption ?? '',
+      sets: String(exercise.sets), target: exercise.target ?? '', timed: exercise.timedOption ?? '', weightStep: String(exercise.weightStepKg ?? 2.5),
     })) })));
   const current = draft[target];
 
@@ -48,6 +48,12 @@ export function ProgramEditor({ store, selected, onClose }: {
           const group = exercise.group.trim();
           const sets = Number(exercise.sets);
           const timed = exercise.timed.trim();
+          const weightStepKg = Number(exercise.weightStep);
+          if (!exercise.weightStep.trim() || !validWeightStep(weightStepKg)) {
+            setError(`${day.day} için ağırlık artışını 0–100 kg arasında gir.`);
+            setTarget(plan.length);
+            return false;
+          }
           if (!options.length || !group || !Number.isInteger(sets) || sets < 1 || sets > 20 ||
               (timed && !options.includes(timed))) {
             setError(`${day.day} için hareketi, kas grubunu, 1–20 seti ve varsa süreli hareketin tam adını kontrol et.`);
@@ -63,7 +69,7 @@ export function ProgramEditor({ store, selected, onClose }: {
             }
             names.add(key);
           }
-          exercises.push({ group, options, sets, ...(exercise.target.trim() ? { target: exercise.target.trim() } : {}),
+          exercises.push({ group, options, sets, weightStepKg, ...(exercise.target.trim() ? { target: exercise.target.trim() } : {}),
             ...(timed ? { timedOption: timed } : {}) });
         }
         plan.push({
@@ -94,6 +100,10 @@ export function ProgramEditor({ store, selected, onClose }: {
         <label>Tekrar hedefi<input value={exercise.target} maxLength={30} placeholder="8–12"
           onChange={event => updateExercise(exercise.id, { target: event.target.value })} /></label>
       </div>
+      <label>Ağırlık artışı (kg, kapatmak için 0)
+        <input type="number" min={0} max={100} step={0.01} required value={exercise.weightStep}
+          onChange={event => updateExercise(exercise.id, { weightStep: event.target.value })} />
+      </label>
       <label>Süreyle kaydedilen seçenek<input value={exercise.timed} maxLength={100}
         onChange={event => updateExercise(exercise.id, { timed: event.target.value })} /></label>
       <div className="feature-actions">
@@ -103,7 +113,7 @@ export function ProgramEditor({ store, selected, onClose }: {
       </div>
     </fieldset>)}
     <button type="button" className="secondary" onClick={() => edit({ exercises: [...current.exercises, {
-      id: crypto.randomUUID(), group: '', options: '', sets: '3', target: '8–12', timed: '',
+      id: crypto.randomUUID(), group: '', options: '', sets: '3', target: '8–12', timed: '', weightStep: '2.5',
     }] })}>Hareket ekle</button>
     <Feedback message={error || store.error} />
   </FormDialog>;
