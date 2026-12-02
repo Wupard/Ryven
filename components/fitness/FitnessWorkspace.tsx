@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { User, ViewState } from '../../types';
-import { paths } from './icons';
 import { RyvenMark } from '../RyvenMark';
 import { About } from '../About';
 import { dayKey, dateLabel, FitnessStore, offsetDate, totals, useFitness } from './data';
@@ -16,7 +15,7 @@ import { Calculators } from '../Calculators';
 import { Feedback, Icon, Title } from './ui';
 import { accountPlan, planDayIndex } from './workoutPlan';
 import { recordedWorkouts } from './trainingMetrics';
-import { MobileNavigation } from './MobileNavigation';
+import { MobileNavigation, type Destination } from './MobileNavigation';
 import './design.css';
 
 const navigation = [
@@ -35,10 +34,9 @@ const tools = [
   ['about', 'info', 'Hakkında'],
 ] as const;
 
-const mobileShortcuts = navigation.filter(([destination]) => destination !== 'posture');
-const mobileDestinations = [...navigation.filter(([destination]) => destination === 'posture'), ...tools];
+const mobileShortcuts = [navigation[0], navigation[1], navigation[2], navigation[4], navigation[3]] as const;
+const mobileDestinations = [...mobileShortcuts, ...tools];
 
-type Destination = readonly [ViewState, keyof typeof paths, string];
 type Props = {
   user: User; view: ViewState; onNavigate: (view: ViewState) => void;
 };
@@ -180,9 +178,6 @@ export function FitnessShell({ user, view, onNavigate, store }: Props & { store:
         <button className="profile-button" aria-label="Profil" onClick={() => navigate('profile')}>
           <img className="avatar" src={profile.photoUrl || `${import.meta.env.BASE_URL}fitness/avatar.webp`} alt="" />
         </button>
-        <button className="round mobileonly" aria-expanded={mobileTools} aria-label="Diğer Araçlar" aria-haspopup="dialog" aria-controls="mobile-tools-panel" onClick={event => openMobileTools(event.currentTarget)}>
-          <Icon name="more" />
-        </button>
       </header>
       {view === 'dashboard' && <Home store={store} keyDate={keyDate} onNavigate={navigate} />}
       {!ready && view !== 'workout' && <p className="fitness-status" role="status">{store.status === 'loading' ? 'Kayıtlar yükleniyor…' : store.status === 'offline' ? 'Çevrimdışısın. Kayıt eklemek için bağlantını kontrol et.' : 'Kayıtlar alınamadı.'}</p>}
@@ -203,9 +198,7 @@ export function FitnessShell({ user, view, onNavigate, store }: Props & { store:
     </main>
     <Toast appearance="fitness" message="Değişiklikler kaydedildi." revision={store.saveRevision}
       isVisible={store.saveRevision > dismissedSave} onClose={() => setDismissedSave(store.saveRevision)} />
-    <MobileNavigation open={mobileTools} onOpen={openMobileTools} onClose={closeMobileTools}
-      active={mobileDestinations.some(([destination]) => view === destination)}
-      shortcuts={<NavItems items={mobileShortcuts} view={view} onNavigate={navigate} />}
-      destinations={<NavItems items={mobileDestinations} view={view} onNavigate={navigate} />} />
+    <MobileNavigation key={user.id} accountId={user.id} open={mobileTools} onOpen={openMobileTools} onClose={closeMobileTools}
+      view={view} onNavigate={navigate} defaults={mobileShortcuts} destinations={mobileDestinations} />
   </div>;
 }
