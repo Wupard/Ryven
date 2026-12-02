@@ -6,6 +6,7 @@ import { Feedback, Field, FormDialog, Icon, Tabs, Title } from './ui';
 import { LiftHistory, WorkoutProgram } from './WorkoutProgram';
 import { accountPlan, planDayIndex } from './workoutPlan';
 import { recordedWorkouts } from './trainingMetrics';
+import { clock, useCountdown } from './SessionTimer';
 
 class WorkoutContent extends React.Component<
   { children: React.ReactNode; fallback?: React.ReactNode },
@@ -51,10 +52,27 @@ function ProgramPreview({ plan, selected }: { plan: FitnessStore['account']['wor
   </>;
 }
 
+function RestTimer({ deadline, onExtend, onClose }: {
+  deadline: number; onExtend: () => void; onClose: () => void;
+}) {
+  const remaining = useCountdown(deadline) ?? 0;
+  return <aside className="card feature-timer" aria-label="Set arası dinlenme">
+    <div className="rest-timer-reading">
+      <strong role="status">{remaining ? 'Dinlenme' : 'Dinlenme tamamlandı'}</strong>
+      <span role="timer" aria-label="Kalan süre">{clock(remaining)}</span>
+    </div>
+    <div className="rest-timer-actions">
+      <button type="button" className="secondary" onClick={onExtend} aria-label="30 saniye ekle">+30 sn</button>
+      <button type="button" className="secondary" onClick={onClose}>{remaining ? 'Durdur' : 'Kapat'}</button>
+    </div>
+  </aside>;
+}
+
 export function Workout({ store, date, onBack }: {
   store: FitnessStore; date: string; onBack: () => void;
 }) {
   const [tab, setTab] = useState(0);
+  const [restDeadline, setRestDeadline] = useState<number>();
   const [editing, setEditing] = useState(false);
   const [planDay, setPlanDay] = useState(() => planDayIndex(date));
   const ready = store.status === 'ready';
@@ -71,8 +89,12 @@ export function Workout({ store, date, onBack }: {
     </div>
     {!ready && <p className="fitness-status" role="status">{statusMessage[store.status]}</p>}
     <div className="work-tabs"><Tabs labels={['Program', 'Geçmiş', 'İstatistik']} selected={tab} onSelect={setTab} /></div>
+    {restDeadline !== undefined && <RestTimer deadline={restDeadline}
+      onExtend={() => setRestDeadline(current => Math.max(current ?? 0, Date.now()) + 30_000)}
+      onClose={() => setRestDeadline(undefined)} />}
     <WorkoutContent key={tab} fallback={tab === 0 && <ProgramPreview plan={store.account.workoutPlan} selected={planDay} />}>
-      {tab === 0 && <WorkoutProgram selected={planDay} onSelect={setPlanDay} date={date} store={store} />}
+      {tab === 0 && <WorkoutProgram selected={planDay} onSelect={setPlanDay} date={date} store={store}
+        onStartRest={seconds => setRestDeadline(seconds ? Date.now() + seconds * 1000 : undefined)} />}
       {tab === 1 && <WorkoutHistory store={store} date={date} />}
       {tab === 2 && <div className="stack"><article className="card">
         <Title icon="dumbbell">1RM</Title><div className="value">{store.account.lastPr?.oneRepMax ?? '—'} <span className="unit">kg</span></div>

@@ -4,19 +4,12 @@ import { Feedback, Field, FormDialog, Icon, Title } from './ui';
 import { accountPlan, dateFilter, planDayIndex, planGroups, PlanDay, PlannedExercise } from './workoutPlan';
 
 import { ProgramEditor } from './ProgramEditor';
-import { useCountdown } from './SessionTimer';
 import { bestSet, liftSessions, recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setCountLabel, setLabel, shiftDate } from './trainingMetrics';
 
 type SetDraft = { kg: string; count: string };
 type ExerciseDraft = { rows: SetDraft[]; overrides: Set<string> };
 const restOptions = [0, 60, 90, 120, 150, 180, 240, 300];
 const minutesFormat = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
-
-function restTimeLabel(seconds: number) {
-  const minutes = Math.floor(seconds / 60);
-  const remainder = seconds % 60;
-  return remainder ? `${minutes} dk ${remainder} sn` : `${minutes} dk`;
-}
 
 function setDraft(set?: LiftSet): SetDraft {
   const count = set && ('seconds' in set ? set.seconds : set.reps);
@@ -326,16 +319,14 @@ function ProgramSets({ store, program, date, onSet }: {
   </>;
 }
 
-export function WorkoutProgram({ selected, onSelect, date, store }: {
-  selected: number; onSelect: (index: number) => void; date: string; store: FitnessStore;
+export function WorkoutProgram({ selected, onSelect, date, store, onStartRest }: {
+  selected: number; onSelect: (index: number) => void; date: string; store: FitnessStore; onStartRest: (seconds: number) => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const [deadline, setDeadline] = useState<number>();
-  const rest = useCountdown(deadline);
   const plan = accountPlan(store.account.workoutPlan);
   const savedRest = recordedNumber(store.account.restSeconds);
   const restSeconds = savedRest !== undefined && restOptions.includes(savedRest) ? savedRest : 120;
-  const startRest = () => setDeadline(restSeconds ? Date.now() + restSeconds * 1000 : undefined);
+  const startRest = () => onStartRest(restSeconds);
   return <div className="stack">
     <div className="feature-actions">
       <button type="button" className="secondary" disabled={store.status !== 'ready' || store.saving}
@@ -354,10 +345,9 @@ export function WorkoutProgram({ selected, onSelect, date, store }: {
         <Icon name="chevron" size={15} />
       </span>
     </label>
-    {rest !== undefined && <div className="card feature-timer">
-      <strong>{rest ? 'Dinlenme' : 'Dinlenme tamamlandı'}</strong><span role="timer">{restTimeLabel(rest)}</span>
-      <button type="button" className="secondary" onClick={() => setDeadline(undefined)}>{rest ? 'Durdur' : 'Kapat'}</button>
-    </div>}
+    <button type="button" className="secondary" disabled={!restSeconds} onClick={startRest}>
+      Dinlenme sayacını başlat
+    </button>
     <div className="week-picker" aria-label="Program günü">{plan.map(({ day, name }, index) =>
       <button key={day} type="button" aria-pressed={index === selected} onClick={() => onSelect(index)}>
         <span>{day}</span><small>{index === planDayIndex(date) ? 'Bugün' : name.split(' (')[0]}</small>
