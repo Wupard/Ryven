@@ -2126,8 +2126,18 @@
   }
 }
 
+.wfit-design .workout-log-row {
+  align-items: center;
+  gap: 12px;
+  padding-block: 6px;
+}
+.wfit-design .workout-log-row > .danger-action { min-height: 44px; flex: none; }
 .wfit-design .workout-log-button {
-  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
   min-height: 44px;
   text-align: start;
   color: var(--text);
@@ -2290,9 +2300,13 @@
   }
   .wfit-design .mobile-sheet-heading h2 { padding: 0; }
   .wfit-design .mobile-sheet-heading button { min-height: 40px; }
-  .wfit-design .mobile-sheet-links { grid-template-columns: minmax(0, 1fr); }
-  .wfit-design .mobile-sheet-links h3 { margin: 8px 4px 2px; font-size: .85rem; color: var(--muted); }
-  .wfit-design .mobile-sheet-tab { display: flex; gap: 6px; align-items: center; }
+  .wfit-design .mobile-sheet-links h3 {
+    grid-column: 1 / -1;
+    margin: 8px 4px 2px;
+    font-size: .85rem;
+    color: var(--muted);
+  }
+  .wfit-design .mobile-sheet-tab { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .wfit-design .mobile-sheet-tab > :first-child {
     flex: 1;
     user-select: none;

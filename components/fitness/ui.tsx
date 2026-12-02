@@ -36,8 +36,9 @@ export function Feedback({ message, className = '', role = 'alert' }: {
   </p>;
 }
 
-export function FormDialog({ title, children, open, onClose, onSave, saving, submitDisabled, submitLabel = 'Kaydet' }: {
+export function FormDialog({ title, children, open, onClose, onSave, onChange, saving, submitDisabled, submitLabel = 'Kaydet' }: {
   title: string; children: ReactNode; open: boolean; onClose: () => void; onSave: (data: FormData) => Promise<boolean>; saving: boolean; submitDisabled?: boolean; submitLabel?: string;
+  onChange?: React.FormEventHandler<HTMLFormElement>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -63,7 +64,7 @@ export function FormDialog({ title, children, open, onClose, onSave, saving, sub
   return <dialog ref={dialog} className="dialog" aria-labelledby={titleId}
     onCancel={event => { event.preventDefault(); close(); }}>
     <div className="row between"><h2 id={titleId}>{title}</h2><button type="button" onClick={close} aria-label="Kapat">×</button></div>
-    <form ref={form} onSubmit={async event => {
+    <form ref={form} onChange={onChange} onSubmit={async event => {
       event.preventDefault();
       if (saving || submitDisabled || submitting.current) return;
       const submittedSession = session.current;

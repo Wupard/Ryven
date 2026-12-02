@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { doc, onSnapshot, runTransaction } from 'firebase/firestore';
 import { AppSettings, HistoryEvent, PRCalcResult, StickyNote } from '../../types';
 import { auth, db } from '../../services/firebase';
+import { clearWorkoutDrafts, workoutDraftScope } from './workoutDraft';
 
 export type Meal = { id: string; name: string; kcal: number; protein: number; carbs: number; fat: number };
 export type Goals = Omit<Meal, 'id' | 'name'>;
@@ -158,6 +159,7 @@ export function useFitness(userId: string) {
     const saved = await updateAccount(() => emptyRecords(resetId));
     if (saved) {
       try {
+        clearWorkoutDrafts(workoutDraftScope(userId, account.resetId));
         for (const key of ['fitness', 'notes', 'historyLog', 'lastPr', 'messages', 'userParams']) localStorage.removeItem(key);
       } catch {
         // Some browsers restrict access to local storage.
