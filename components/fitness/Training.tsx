@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
-import { clearedWorkoutHistory, FitnessStore } from './data';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { clearedWorkoutHistory, FitnessStore, WorkoutEntry } from './data';
 import { MovementStats } from './TrainingInsights';
 import { MotionList } from './MotionList';
 import { Feedback, Field, FormDialog, Icon, Tabs, Title } from './ui';
 import { LiftHistory, WorkoutProgram } from './WorkoutProgram';
 import { accountPlan, planDayIndex } from './workoutPlan';
-import { recordedWorkouts } from './trainingMetrics';
+import { recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setCountLabel } from './trainingMetrics';
 import { clock, useCountdown } from './SessionTimer';
 
 class WorkoutContent extends React.Component<
@@ -119,12 +119,50 @@ export function Workout({ store, date, onBack }: {
   </section>;
 }
 
+type HistoryEvent = { id: string; title: string; date: string; details?: string; workout?: WorkoutEntry };
+
+function WorkoutLogDetails({ event, onClose }: { event: HistoryEvent; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    const element = dialog.current;
+    if (element && !element.open) element.showModal();
+  }, []);
+
+  const lifts = recordedLifts(event.workout);
+  return <dialog ref={dialog} className="dialog workout-log-dialog" aria-labelledby={titleId} onClose={onClose}>
+    <div className="row between">
+      <h2 id={titleId}>{event.title}</h2>
+      <button type="button" aria-label="Kapat" onClick={() => dialog.current?.close()}>×</button>
+    </div>
+    <p className="muted"><time dateTime={event.date}>{event.date}</time>{event.details && ` · ${event.details}`}</p>
+    <div className="stack">
+      {!lifts.length && <p className="empty">Bu antrenmanda hareket veya set kaydı yok.</p>}
+      {lifts.map((lift, index) => {
+        const sets = recordedSets(lift);
+        return <section className="lift-record" key={index}>
+          <div className="row between"><div><h3>{lift.name}</h3><p className="muted">{lift.group}</p></div></div>
+          {sets.length ? <ul>{sets.map((set, setIndex) => {
+            const kg = recordedNumber(set.kg);
+            return <li key={setIndex}>
+              <span>{recordedNumber(set.number) ?? setIndex + 1}. set</span>
+              <b>{kg === undefined ? '—' : `${kg.toLocaleString('tr-TR')} kg`}</b>
+              <span>{setCountLabel(set)}</span>
+            </li>;
+          })}</ul> : <p className="muted">Set kaydı yok.</p>}
+        </section>;
+      })}
+    </div>
+  </dialog>;
+}
+
 function WorkoutHistory({ store, date }: { store: FitnessStore; date: string }) {
   const [clearing, setClearing] = useState(false);
+  const [selected, setSelected] = useState<HistoryEvent>();
   const ready = store.status === 'ready';
-  const completed = Object.entries(store.data.days ?? {}).flatMap(([day, entry]) => [
+  const completed: HistoryEvent[] = Object.entries(store.data.days ?? {}).flatMap(([day, entry]) => [
     ...recordedWorkouts(entry).map(workout => ({
-      id: workout.id, title: typeof workout.name === 'string' ? workout.name : 'Antrenman', date: day,
+      id: workout.id, workout, title: typeof workout.name === 'string' ? workout.name : 'Antrenman', date: day,
       details: typeof workout.minutes === 'number' && workout.minutes ? `${workout.minutes} dk` : '',
     })),
     ...(entry.workout?.completed ? [{ id: day, title: 'Antrenman', date: day, details: '' }] : []),
@@ -136,11 +174,13 @@ function WorkoutHistory({ store, date }: { store: FitnessStore; date: string }) 
         {history.length > 0 && <button type="button" className="secondary danger-action" disabled={!ready || store.saving}
           onClick={() => setClearing(true)}>Geçmişi temizle</button>}
       </div>
-      <MotionList rows={history.map(event => <div className="logrow" key={event.id}
+      <MotionList rows={history.map((event, index) => <button type="button" className="logrow workout-log-button"
+        key={JSON.stringify([event.date, event.id, index])} aria-haspopup="dialog" onClick={() => setSelected(event)}
         data-motion-version={`${event.title}|${event.date}|${event.details ?? ''}`}>
-        <span>{event.title} · {event.date}</span>{event.details && <b>{event.details}</b>}
-      </div>)} empty={<p className="empty">Henüz antrenman kaydı yok.</p>} />
+        <span>{event.title} · {event.date}</span>{event.details && <b>{event.details}</b>}<Icon name="chevron" size={16} />
+      </button>)} empty={<p className="empty">Henüz antrenman kaydı yok.</p>} />
     </article>
+    {selected && <WorkoutLogDetails event={selected} onClose={() => setSelected(undefined)} />}
     <FormDialog open={clearing} title="Antrenman geçmişi temizlensin mi?" submitLabel="Geçmişi sil"
       onClose={() => setClearing(false)} saving={store.saving} submitDisabled={!ready} onSave={() => store.updateAccount(clearedWorkoutHistory)}>
       <p>Antrenman ve kaldırış kayıtları hesabından kalıcı olarak silinecek.</p>
