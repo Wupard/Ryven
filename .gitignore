@@ -136,3 +136,8 @@ dist-ssr
 dev-dist/
 .env.*
 !.env.example
+
+# Generated Android platform and signing material
+/android/
+*.jks
+*.keystore

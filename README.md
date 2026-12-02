@@ -26,3 +26,16 @@ Ryven ile antrenman programını, beslenmeni ve postür rutinlerini tek yerden t
 ## Telif hakkı
 
 © 2026 Wupard. Ryven kaynak kodu [Apache License 2.0](LICENSE) kapsamında lisanslanmıştır.
+
+### Android uygulaması
+
+Android sürümü Capacitor ile aynı arayüzü paketler. Android’de Google hesabınla giriş yaptığında web sürümüyle aynı Firebase hesabı ve antrenman kayıtları kullanılır. Android’e özel günlük hatırlatma ve güncelleme kontrolü Ayarlar ekranında bulunur.
+
+Kurulabilir sürümler [GitHub Releases](https://github.com/Wupard/Ryven/releases) sayfasında `Ryven.apk` adıyla yayınlanır. Bir güncelleme kurarken eski APK’yı kaldırmadan yeni APK’yı aç.
+
+#### Geliştirme ve yayın
+
+- Node 22+, JDK 21 ve Android SDK 36 ile `npm ci` ve `npm run android:prepare` çalıştır. Üretilen `android/` klasörünü Android Studio’da açabilir veya `cd android && ./gradlew assembleDebug` ile test APK’sı üretebilirsin.
+- Google girişini etkinleştirmek için Firebase `wfit-9de7b` projesine `xyz.wupard.ryven` Android uygulamasını kaydet. Kullanılacak imza sertifikasının SHA-1 ve SHA-256 değerlerini ekle, ardından yapılandırmayı yeniden indir. Yerel Google giriş testi için dosya `android/app/google-services.json` konumuna gelir. Debug ve dağıtım sertifikaları farklıysa her ikisini Firebase’e ekle.
+- İmzalı sürüm için GitHub Actions’da `RYVEN_GOOGLE_SERVICES_JSON`, `RYVEN_ANDROID_KEYSTORE_BASE64`, `RYVEN_ANDROID_KEYSTORE_PASSWORD` ve `RYVEN_ANDROID_KEY_PASSWORD` secret’larını tanımla. Keystore içindeki anahtarın takma adı `ryven` olmalı. Sonraki APK’larda aynı anahtarı kullanmak için keystore’u güvenli biçimde yedekle.
+- `android-v1.0.0` biçiminde artan bir sürüm etiketi gönder. Actions APK’yı üretir, imzayı doğrular ve APK ile SHA-256 özetini Releases bölümüne koyar.

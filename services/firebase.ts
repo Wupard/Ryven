@@ -1,4 +1,5 @@
 // services/firebase.ts
+import { Capacitor } from "@capacitor/core";
 import { initializeApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, sendPasswordResetEmail, signInWithCredential } from "firebase/auth";
 import { getFirestore, doc, setDoc, getDoc } from "firebase/firestore";
@@ -22,6 +23,16 @@ export const db = getFirestore(app);
 // Giriş Fonksiyonu
 export const loginWithGoogle = async () => {
   try {
+    if (Capacitor.getPlatform() === 'android') {
+      if (!Capacitor.isPluginAvailable('FirebaseAuthentication')) {
+        throw new Error('Bu Android derlemesinde Google girişi yapılandırılmadı.');
+      }
+      const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
+      const { credential } = await FirebaseAuthentication.signInWithGoogle();
+      if (!credential?.idToken) throw new Error('Google oturumu doğrulanamadı.');
+      const result = await signInWithCredential(auth, GoogleAuthProvider.credential(credential.idToken));
+      return result.user;
+    }
     const result = await signInWithPopup(auth, googleProvider);
     return result.user;
   } catch (error) {

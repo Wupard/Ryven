@@ -1,3 +1,4 @@
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { auth } from './firebase';
 
 type FoodAnalysis = {
@@ -12,6 +13,14 @@ async function assistant<T>(operation: string, input: object, fallback: T): Prom
   try {
     const token = await auth.currentUser?.getIdToken();
     if (!token) return fallback;
+    if (Capacitor.getPlatform() === 'android') {
+      const response = await CapacitorHttp.post({
+        url: 'https://www.wupard.xyz/Ryven/api/assistant',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        data: { operation, input },
+      });
+      return response.status >= 200 && response.status < 300 ? response.data?.result ?? fallback : fallback;
+    }
     const response = await fetch(`${import.meta.env.BASE_URL}api/assistant`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
