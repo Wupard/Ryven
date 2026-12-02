@@ -28,12 +28,14 @@ writeFileSync(buildPath, build
 for (const [density, size] of Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 })) {
   for (const icon of ['ic_launcher', 'ic_launcher_round', 'ic_launcher_foreground']) {
     const iconSize = icon.endsWith('_foreground') ? Math.round(size * 2.25) : size;
-    const safeSize = icon.endsWith('_foreground') ? size : iconSize;
+    // Adaptive icons are masked by the launcher. Enlarge the centered artwork
+    // without stretching it or changing the legacy icon resources.
+    const artworkSize = icon.endsWith('_foreground') ? Math.round(size * 1.4) : iconSize;
     await sharp('public/ryven-icon-512.png')
-      .resize(safeSize, safeSize)
+      .resize(artworkSize, artworkSize)
       .extend({
-        top: Math.floor((iconSize - safeSize) / 2), bottom: Math.ceil((iconSize - safeSize) / 2),
-        left: Math.floor((iconSize - safeSize) / 2), right: Math.ceil((iconSize - safeSize) / 2),
+        top: Math.floor((iconSize - artworkSize) / 2), bottom: Math.ceil((iconSize - artworkSize) / 2),
+        left: Math.floor((iconSize - artworkSize) / 2), right: Math.ceil((iconSize - artworkSize) / 2),
         background: '#14110f',
       })
       .png().toFile(`android/app/src/main/res/mipmap-${density}/${icon}.png`);
