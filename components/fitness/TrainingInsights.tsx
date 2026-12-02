@@ -7,10 +7,16 @@ import { accountPlan, planDayIndex } from './workoutPlan';
 
 export function MovementStats({ store, date }: { store: FitnessStore; date: string }) {
   const [series, setSeries] = useState<"weight" | "max">("weight");
+  const [selectedGroup, setSelectedGroup] = useState<string>();
   const [selected, setSelected] = useState('');
   const sessions = liftSessions(store.data.days, date);
   const movements = new Map(sessions.map(({ lift }) => [movementKey(lift), lift]));
-  const key = movements.has(selected) ? selected : movements.keys().next().value;
+  const groups = [...new Set([...movements.values()].map(lift => lift.group))]
+    .sort((a, b) => a.localeCompare(b, 'tr'));
+  const group = selectedGroup !== undefined && groups.includes(selectedGroup) ? selectedGroup : groups[0];
+  const filtered = [...movements].filter(([, lift]) => lift.group === group)
+    .sort(([, a], [, b]) => a.name.localeCompare(b.name, 'tr'));
+  const key = filtered.some(([id]) => id === selected) ? selected : filtered[0]?.[0];
   const points = sessions.filter(({ lift }) => movementKey(lift) === key).slice(-8).map(({ date, lift, workout }, index) => {
     const sets = recordedSets(lift);
     const weighted = sets.flatMap(set => recordedNumber(set.kg) ?? []);
@@ -29,8 +35,14 @@ export function MovementStats({ store, date }: { store: FitnessStore; date: stri
   return <article className="card stack movement-stats">
     <Title icon="dumbbell">Hareket istatistikleri</Title>
     {key && latest ? <>
+      <label className="movement-picker">Kas grubu<select value={group} onChange={event => {
+        setSelectedGroup(event.target.value);
+        setSelected('');
+      }}>
+        {groups.map(name => <option key={name} value={name}>{name || 'Diğer'}</option>)}
+      </select></label>
       <label className="movement-picker">Hareket<select value={key} onChange={event => setSelected(event.target.value)}>
-        {[...movements].map(([id, lift]) => <option key={id} value={id}>{lift.name} · {lift.group}</option>)}
+        {filtered.map(([id, lift]) => <option key={id} value={id}>{lift.name}</option>)}
       </select></label>
       <dl className="movement-metrics" aria-label="Son seans özeti">
         <div><dt>Son seans ağırlığı</dt><dd>{kg(latest.weight)}</dd></div>
