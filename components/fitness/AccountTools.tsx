@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { AndroidSettings } from './AndroidSettings';
 import React, { ReactNode, useState } from 'react';
 import { AppSettings, User } from '../../types';
 import { auth, logoutUser, sendPasswordResetEmail } from '../../services/firebase';
@@ -149,6 +151,7 @@ export function AccountSettings({ user, settings, store }: { user: User; setting
         <div><button className="secondary danger-action" disabled={!canWrite} onClick={() => setConfirm(true)}>Tüm kayıtları temizle</button></div>
       </article>
     </div>
+    {Capacitor.getPlatform() === 'android' && <AndroidSettings />}
     <Feedback className="account-status" role="status" message={status} />
     <FormDialog open={confirm} title="Tüm kayıtları temizle?" submitLabel="Kayıtları kalıcı olarak sil"
       onClose={() => setConfirm(false)} saving={store.saving}

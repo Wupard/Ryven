@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { User, ViewState } from '../../types';
 import { RyvenMark } from '../RyvenMark';
 import { About } from '../About';
@@ -97,7 +98,8 @@ function Home({ store, onNavigate, keyDate }: { store: FitnessStore; onNavigate:
 }
 
 function viewFromLocation(): ViewState {
-  const slug = window.location.pathname.slice(import.meta.env.BASE_URL.length).replace(/\/$/, '');
+  const slug = Capacitor.isNativePlatform() ? window.location.hash.slice(1)
+    : window.location.pathname.slice(import.meta.env.BASE_URL.length).replace(/\/$/, '');
   return [...navigation, ...tools].find(([destination]) => destination === slug)?.[0] ?? 'dashboard';
 }
 
@@ -112,7 +114,9 @@ export function FitnessWorkspace({ user }: { user: User }) {
 
   function onNavigate(destination: ViewState) {
     const path = import.meta.env.BASE_URL + (destination === 'dashboard' ? '' : destination);
-    if (window.location.pathname !== path) window.history.pushState(null, '', path);
+    if (Capacitor.isNativePlatform()) {
+      if (destination !== view) window.history.pushState(null, '', `/#${destination}`);
+    } else if (window.location.pathname !== path) window.history.pushState(null, '', path);
     setView(destination);
   }
 

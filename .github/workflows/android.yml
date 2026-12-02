@@ -1,0 +1,106 @@
+name: Ryven Android
+
+on:
+  pull_request:
+    paths:
+      - '**/*.ts'
+      - '**/*.tsx'
+      - 'scripts/prepare-android.mjs'
+      - 'package*.json'
+      - '.github/workflows/android.yml'
+  push:
+    tags:
+      - 'android-v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platforms;android-36 build-tools;36.0.0
+      - run: npm ci
+      - run: npm run check
+      - name: Prepare Android sources
+        env:
+          RYVEN_GOOGLE_SERVICES_JSON: ${{ github.ref_type == 'tag' && secrets.RYVEN_GOOGLE_SERVICES_JSON || '' }}
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test -n "$RYVEN_GOOGLE_SERVICES_JSON"
+            export RYVEN_ANDROID_VERSION="${GITHUB_REF_NAME#android-v}"
+          fi
+          npm run android:prepare
+      - name: Build test APK
+        if: github.ref_type != 'tag'
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Save test APK
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ryven-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Build release APK
+        if: github.ref_type == 'tag'
+        working-directory: android
+        run: ./gradlew --no-daemon assembleRelease
+      - name: Sign and verify release APK
+        if: github.ref_type == 'tag'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RYVEN_ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RYVEN_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.RYVEN_ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          test -n "$KEYSTORE_BASE64" && test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_PASSWORD" || exit 1
+          umask 077
+          keystore="$(mktemp)"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$signer" sign --ks "$keystore" --ks-key-alias ryven \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out Ryven.apk android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$signer" verify --print-certs Ryven.apk
+          sha256sum Ryven.apk > Ryven.apk.sha256
+      - name: Save signed APK
+        if: github.ref_type == 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ryven-android-release
+          path: |
+            Ryven.apk
+            Ryven.apk.sha256
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ryven-android-release
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" Ryven.apk Ryven.apk.sha256 \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            --title "Ryven Android ${GITHUB_REF_NAME#android-v}"
