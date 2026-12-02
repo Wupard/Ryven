@@ -2143,3 +2143,59 @@
 .wfit-design .workout-log-dialog > .muted { margin-bottom: 14px; }
 .wfit-design .workout-log-dialog h2,
 .wfit-design .workout-log-dialog h3 { overflow-wrap: anywhere; }
+
+.wfit-design .movement-stats { min-width: 0; }
+.wfit-design .movement-picker { display: grid; gap: 6px; }
+.wfit-design .movement-picker select {
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+}
+.wfit-design .movement-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.wfit-design .movement-metrics > div,
+.wfit-design .movement-trend {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.wfit-design .movement-metrics dt { color: var(--muted); font-size: .8rem; }
+.wfit-design .movement-metrics dd {
+  margin: 6px 0 0;
+  color: var(--mint);
+  font-size: clamp(1.25rem, 5vw, 1.8rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.wfit-design .movement-series { display: flex; gap: 6px; }
+.wfit-design .movement-series button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+}
+.wfit-design .movement-series button[aria-pressed='true'] {
+  color: var(--mint);
+  border-color: var(--mint);
+}
+.wfit-design .movement-sessions ul { list-style: none; padding: 0; margin: 8px 0 0; }
+.wfit-design .movement-sessions li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.wfit-design .movement-sessions small { display: block; color: var(--muted); overflow-wrap: anywhere; }
+.wfit-design .movement-sessions li strong { flex: 0 0 auto; text-align: end; }
