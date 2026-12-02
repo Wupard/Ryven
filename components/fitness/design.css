@@ -905,21 +905,25 @@
   }
   .wfit-design .bottomnav {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--tab-count, 5), minmax(0, 1fr));
+    grid-template-rows: 15px minmax(0, 1fr);
     position: fixed;
     z-index: 30;
     bottom: calc(12px + env(safe-area-inset-bottom));
     left: max(10px,calc((100vw - 580px)/2));
     right: max(10px,calc((100vw - 580px)/2));
     height: 78px;
-    background: linear-gradient(145deg,#343740d9,#14161de6);
-    backdrop-filter: blur(24px) saturate(140%);
+    background: linear-gradient(145deg, #41495970, #171c2578);
+    -webkit-backdrop-filter: blur(16px) saturate(155%);
+    backdrop-filter: blur(16px) saturate(155%);
     border: 1px solid #ffffff28;
     border-radius: 42px;
-    padding: 6px;
+    padding: 0 6px 5px;
     gap: 2px;
     touch-action: pinch-zoom;
-    box-shadow: 0 8px 25px #0009,inset 0 1px 0 #ffffff15;
+    user-select: none;
+    -webkit-touch-callout: none;
+    box-shadow: 0 8px 25px #0005, inset 0 1px 0 #ffffff36;
   }
   .wfit-design .bottomnav button {
     min-width: 0;
@@ -938,7 +942,7 @@
     white-space: nowrap;
   }
   .wfit-design .bottomnav button.active {
-    background: radial-gradient(ellipse at 45% 0%,#646773,#353741 65%);
+    background: radial-gradient(ellipse at 45% 0%, #ffffff36, #ffffff0a 78%);
     box-shadow: inset 0 1px 1px #ffffff40;
     color: var(--mint);
     font-weight: 700;
@@ -1475,7 +1479,7 @@
   color-scheme: light;
 }
 
-.wfit-design[data-theme='light'] :is(.sidebar, .bottomnav, .dialog) { background: var(--glass); color: var(--text); }
+.wfit-design[data-theme='light'] :is(.sidebar, .dialog) { background: var(--glass); color: var(--text); }
 .wfit-design[data-theme='light'] :is(.wall, .quote, .hero:before, .posture:before) { opacity: .12; }
 .wfit-design[data-theme='light'] :is(.nav button, .card-title svg, .tabs button, .macroline, .search input, .dialog input, .dialog select) { color: var(--text); }
 .wfit-design[data-theme='light'] :is(.nav button.active, .tabs button.active, .dialog input, .dialog select) { background: #d8dde6; }
@@ -2232,4 +2236,67 @@
   gap: 6px;
   padding: 8px 0;
   border-top: 1px solid var(--border);
+}
+
+@media (max-width: 760px) {
+  .wfit-design[data-theme='light'] .bottomnav {
+    background: linear-gradient(145deg, #ffffffa0, #dde9e875);
+    border-color: #ffffffa8;
+    box-shadow: 0 8px 25px #142d3326, inset 0 1px 0 #ffffffa0;
+  }
+  .wfit-design .bottomnav-tab { min-width: 0; }
+  .wfit-design .bottomnav-tab button { width: 100%; height: 100%; }
+  .wfit-design .bottomnav-tab button span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wfit-design .bottomnav button.bottomnav-handle {
+    grid-column: 1 / -1;
+    padding: 0;
+    cursor: grab;
+  }
+  .wfit-design .bottomnav-handle span {
+    width: 32px;
+    height: 4px;
+    border-radius: 8px;
+    background: var(--muted);
+    opacity: .75;
+    pointer-events: none;
+  }
+  .wfit-design .bottomnav[data-empty='true'] { height: 40px; grid-template-rows: 1fr; }
+  .wfit-design .mobile-pin-popover {
+    position: fixed;
+    z-index: 31;
+    bottom: calc(98px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 6px;
+    width: max-content;
+    max-width: calc(100vw - 20px);
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card);
+  }
+  .wfit-design .mobile-pin-popover button { min-height: 44px; font-size: .8rem; }
+  .wfit-design .mobile-sheet-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 4px 8px;
+  }
+  .wfit-design .mobile-sheet-heading h2 { padding: 0; }
+  .wfit-design .mobile-sheet-heading button { min-height: 40px; }
+  .wfit-design .mobile-sheet-links { grid-template-columns: minmax(0, 1fr); }
+  .wfit-design .mobile-sheet-links h3 { margin: 8px 4px 2px; font-size: .85rem; color: var(--muted); }
+  .wfit-design .mobile-sheet-tab { display: flex; gap: 6px; align-items: center; }
+  .wfit-design .mobile-sheet-tab > :first-child {
+    flex: 1;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .wfit-design .mobile-pin-notice { margin: 0 4px 8px; color: var(--muted); font-size: .85rem; }
 }
