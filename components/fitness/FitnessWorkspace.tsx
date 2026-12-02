@@ -187,7 +187,8 @@ export function FitnessShell({ user, view, onNavigate, store }: Props & { store:
       {!ready && view !== 'workout' && <p className="fitness-status" role="status">{store.status === 'loading' ? 'Kayıtlar yükleniyor…' : store.status === 'offline' ? 'Çevrimdışısın. Kayıt eklemek için bağlantını kontrol et.' : 'Kayıtlar alınamadı.'}</p>}
       <Feedback className="fitness-status" message={store.error} />
       {ready && view === 'nutrition' && <Nutrition store={store} onBack={() => navigate('dashboard')} />}
-      {view === 'workout' && <Workout store={store} date={keyDate} onBack={() => navigate('dashboard')} />}
+      {view === 'workout' && <Workout key={JSON.stringify([profile.id, store.account.resetId, keyDate])}
+        accountId={profile.id} store={store} date={keyDate} onBack={() => navigate('dashboard')} />}
       {ready && view === 'posture' && <Posture store={store} date={keyDate} />}
       {ready && view === 'progress' && <Progress store={store} date={keyDate} />}
       {view === 'profile' && <AccountProfile user={profile} store={store} />}

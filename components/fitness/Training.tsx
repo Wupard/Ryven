@@ -7,6 +7,7 @@ import { LiftHistory, WorkoutProgram } from './WorkoutProgram';
 import { accountPlan, planDayIndex } from './workoutPlan';
 import { recordedLifts, recordedSets, recordedWorkouts } from './trainingMetrics';
 import { clock, useCountdown } from './SessionTimer';
+import { useWorkoutDraft, workoutDraftScope, WorkoutFormDraft } from './workoutDraft';
 
 class WorkoutContent extends React.Component<
   { children: React.ReactNode; fallback?: React.ReactNode },
@@ -68,13 +69,16 @@ function RestTimer({ deadline, onExtend, onClose }: {
   </aside>;
 }
 
-export function Workout({ store, date, onBack }: {
-  store: FitnessStore; date: string; onBack: () => void;
+export function Workout({ accountId, store, date, onBack }: {
+  accountId: string; store: FitnessStore; date: string; onBack: () => void;
 }) {
   const [tab, setTab] = useState(0);
   const [restDeadline, setRestDeadline] = useState<number>();
   const [editing, setEditing] = useState(false);
-  const [planDay, setPlanDay] = useState(() => planDayIndex(date));
+  const draftScope = workoutDraftScope(accountId, store.account.resetId);
+  const [selectedDay, updateSelectedDay] = useWorkoutDraft<number>(`${draftScope}:day:${date}`);
+  const [manualDraft, updateManualDraft] = useWorkoutDraft<WorkoutFormDraft>(`${draftScope}:manual`);
+  const planDay = selectedDay ?? planDayIndex(date);
   const ready = store.status === 'ready';
   const statusMessage = {
     loading: 'Antrenman kayıtların yükleniyor…',
@@ -93,31 +97,74 @@ export function Workout({ store, date, onBack }: {
       onExtend={() => setRestDeadline(current => Math.max(current ?? 0, Date.now()) + 30_000)}
       onClose={() => setRestDeadline(undefined)} />}
     <WorkoutContent key={tab} fallback={tab === 0 && <ProgramPreview plan={store.account.workoutPlan} selected={planDay} />}>
-      {tab === 0 && <WorkoutProgram selected={planDay} onSelect={setPlanDay} date={date} store={store}
+      {tab === 0 && <WorkoutProgram selected={planDay} onSelect={day => updateSelectedDay(() => day)}
+        date={date} store={store} draftScope={draftScope}
         onStartRest={seconds => setRestDeadline(seconds ? Date.now() + seconds * 1000 : undefined)} />}
       {tab === 1 && <WorkoutHistory store={store} date={date} />}
       {tab === 2 && <MovementStats store={store} date={date} />}
     </WorkoutContent>
-    <FormDialog open={editing} title="Antrenman ekle" saving={store.saving} submitDisabled={!ready} onClose={() => setEditing(false)} onSave={async form => {
+    <FormDialog open={editing} title="Antrenman ekle" saving={store.saving} submitDisabled={!ready} onClose={() => setEditing(false)}
+      onChange={event => {
+        if (!(event.target instanceof HTMLInputElement)) return;
+        const { name, value } = event.target;
+        updateManualDraft(previous => ({ ...previous, fields: { ...previous?.fields, [name]: value } }));
+      }} onSave={async form => {
       const name = String(form.get('name')).trim();
       if (!name) return false;
       const minutes = Number(form.get('minutes'));
-      const id = crypto.randomUUID();
-      const saved = await store.updateDay(String(form.get('date')), previous => ({
-        ...previous, workouts: [...previous.workouts ?? [], { id, name, ...(minutes ? { minutes } : {}) }],
-      }));
-      if (saved) setTab(1);
+      const id = manualDraft?.id ?? crypto.randomUUID();
+      const submitted = { ...manualDraft, id };
+      updateManualDraft(() => submitted);
+      const saved = await store.updateDay(String(form.get('date')), previous => {
+        const workouts = previous.workouts ?? [];
+        if (workouts.some(workout => workout?.id === id)) return previous;
+        return { ...previous, workouts: [...workouts, { id, name, ...(minutes ? { minutes } : {}) }] };
+      });
+      if (saved) {
+        updateManualDraft(current => {
+          if (current?.id !== id) return current;
+          return JSON.stringify(current) === JSON.stringify(submitted) ? undefined : { ...current, id: undefined };
+        });
+        setTab(1);
+      }
       return saved;
     }}>
-      <Field label="Antrenman adı" name="name" text />
-      <label>Tarih<input name="date" type="date" defaultValue={date} max={date} required /></label>
-      <Field label="Süre (dakika)" name="minutes" optional max={1440} />
+      <Field label="Antrenman adı" name="name" value={manualDraft?.fields?.name} text />
+      <label>Tarih<input name="date" type="date" defaultValue={manualDraft?.fields?.date ?? date} max={date} required /></label>
+      <Field label="Süre (dakika)" name="minutes" value={manualDraft?.fields?.minutes} optional max={1440} />
       <Feedback message={store.error} />
     </FormDialog>
   </section>;
 }
 
-type HistoryEvent = { id: string; title: string; date: string; details?: string; workout?: WorkoutEntry };
+type HistoryEvent = {
+  id: string; title: string; date: string; details?: string; workout?: WorkoutEntry;
+  source: 'workouts' | 'workout' | 'historyLog';
+};
+
+function deleteHistoryEvent(store: FitnessStore, event: HistoryEvent) {
+  if (event.source === 'historyLog') {
+    return store.updateAccount(account => ({
+      historyLog: (account.historyLog ?? []).filter(item => item?.id !== event.id || item?.date !== event.date),
+    }));
+  }
+
+  return store.write(fitness => {
+    const day = fitness.days?.[event.date];
+    if (!day) return fitness;
+    const { workout, ...otherRecords } = day;
+    if (event.source === 'workout') {
+      if (!workout?.completed) return fitness;
+      return { ...fitness, days: { ...fitness.days, [event.date]: otherRecords } };
+    }
+
+    if (!Array.isArray(day.workouts)) return fitness;
+    const index = day.workouts.findIndex(item => item && item.id === event.id);
+    if (index === -1) return fitness;
+    const workouts = [...day.workouts.slice(0, index), ...day.workouts.slice(index + 1)];
+    return { ...fitness, days: { ...fitness.days, [event.date]: { ...day, workouts } } };
+  });
+}
 
 function WorkoutLogDetails({ event, onClose }: { event: HistoryEvent; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -150,36 +197,49 @@ function WorkoutLogDetails({ event, onClose }: { event: HistoryEvent; onClose: (
 function WorkoutHistory({ store, date }: { store: FitnessStore; date: string }) {
   const [clearing, setClearing] = useState(false);
   const [selected, setSelected] = useState<HistoryEvent>();
+  const [deleting, setDeleting] = useState<HistoryEvent>();
   const ready = store.status === 'ready';
   const completed: HistoryEvent[] = Object.entries(store.data.days ?? {}).flatMap(([day, entry]) => [
     ...recordedWorkouts(entry).map(workout => ({
       id: workout.id, workout, title: typeof workout.name === 'string' ? workout.name : 'Antrenman', date: day,
+      source: 'workouts' as const,
       details: typeof workout.minutes === 'number' && workout.minutes ? `${workout.minutes} dk` : '',
     })),
-    ...(entry.workout?.completed ? [{ id: day, title: 'Antrenman', date: day, details: '' }] : []),
+    ...(entry.workout?.completed ? [{ id: day, title: 'Antrenman', date: day, source: 'workout' as const }] : []),
   ]);
-  const history: HistoryEvent[] = [...completed, ...(store.account.historyLog ?? []).filter(event => typeof event?.date === 'string')].sort((a, b) => b.date.localeCompare(a.date));
+  const accountEvents: HistoryEvent[] = (store.account.historyLog ?? []).filter(event => typeof event?.date === 'string')
+    .map(event => ({ ...event, source: 'historyLog' }));
+  const history = [...completed, ...accountEvents].sort((a, b) => b.date.localeCompare(a.date));
   return <div className="stack"><LiftHistory days={store.data.days} date={date} plan={accountPlan(store.account.workoutPlan)} /><article className="card">
       <div className="row between workout-history-head">
         <Title icon="clock">Antrenman geçmişi</Title>
         {history.length > 0 && <button type="button" className="secondary danger-action" disabled={!ready || store.saving}
           onClick={() => setClearing(true)}>Geçmişi temizle</button>}
       </div>
-      <MotionList rows={history.map((event, index) => {
+      <MotionList rows={history.map(event => {
         const lifts = recordedLifts(event.workout);
         const sets = lifts.reduce((count, lift) => count + recordedSets(lift).length, 0);
-        return <button type="button" className="logrow workout-log-button"
-          key={JSON.stringify([event.date, event.id, index])} aria-haspopup="dialog" onClick={() => setSelected(event)}
+        return <div className="logrow workout-log-row" key={JSON.stringify([event.source, event.date, event.id])}
           data-motion-version={`${event.title}|${event.date}|${event.details ?? ''}|${lifts.length}|${sets}`}>
-          <span><strong>{event.title}</strong><small>
-            <time dateTime={event.date}>{event.date.split('-').reverse().join('.')}</time>
-            {event.details && ` · ${event.details}`}{lifts.length > 0 && ` · ${lifts.length} hareket · ${sets} set`}
-          </small></span>
-          <Icon name="chevron" size={16} />
-        </button>;
+          <button type="button" className="workout-log-button" aria-haspopup="dialog" onClick={() => setSelected(event)}>
+            <span><strong>{event.title}</strong><small>
+              <time dateTime={event.date}>{event.date.split('-').reverse().join('.')}</time>
+              {event.details && ` · ${event.details}`}{lifts.length > 0 && ` · ${lifts.length} hareket · ${sets} set`}
+            </small></span>
+            <Icon name="chevron" size={16} />
+          </button>
+          <button type="button" className="secondary danger-action" aria-haspopup="dialog" disabled={!ready || store.saving}
+            aria-label={`${event.title} kaydını sil`} onClick={() => setDeleting(event)}>Sil</button>
+        </div>;
       })} empty={<p className="empty">Henüz antrenman kaydı yok.</p>} />
     </article>
     {selected && <WorkoutLogDetails event={selected} onClose={() => setSelected(undefined)} />}
+    <FormDialog open={Boolean(deleting)} title="Antrenman kaydı silinsin mi?" submitLabel="Kaydı sil"
+      onClose={() => setDeleting(undefined)} saving={store.saving} submitDisabled={!ready}
+      onSave={() => deleting ? deleteHistoryEvent(store, deleting) : Promise.resolve(false)}>
+      {deleting && <p><strong>{deleting.title}</strong> · <time dateTime={deleting.date}>{deleting.date.split('-').reverse().join('.')}</time></p>}
+      <Feedback message={store.error} />
+    </FormDialog>
     <FormDialog open={clearing} title="Antrenman geçmişi temizlensin mi?" submitLabel="Geçmişi sil"
       onClose={() => setClearing(false)} saving={store.saving} submitDisabled={!ready} onSave={() => store.updateAccount(clearedWorkoutHistory)}>
       <p>Antrenman ve kaldırış kayıtları hesabından kalıcı olarak silinecek.</p>
