@@ -6,7 +6,13 @@ export type PlannedExercise = {
   sets: number;
   target?: string;
   timedOption?: string;
+  weightStepKg?: number;
 };
+
+export function validWeightStep(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100
+    && Number(value.toFixed(2)) === value;
+}
 
 export type PlanDay = { id?: string; day: string; name: string; exercises: PlannedExercise[]; restDay?: true };
 
@@ -125,6 +131,7 @@ function readExercise(exercise: Partial<PlannedExercise> | null): PlannedExercis
   return [{
     group,
     options,
+    weightStepKg: validWeightStep(exercise.weightStepKg) ? exercise.weightStepKg : undefined,
     sets: typeof sets === 'number' && Number.isInteger(sets) && sets >= 1 && sets <= 20 ? sets : 3,
     target: typeof target === 'number' || typeof target === 'string' ? String(target) : undefined,
     timedOption: typeof timedOption === 'string' && options.includes(timedOption) ? timedOption : undefined,

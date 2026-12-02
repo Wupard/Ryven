@@ -39,6 +39,29 @@ export function liftSessions(days: Record<string, Day> = {}, through: string) {
       recordedLifts(workout).map(lift => ({ date, lift, workout }))));
 }
 
+export function findRecordedSet(sets: LiftSet[], number: number) {
+  return sets.find(set => recordedNumber(set.number) === number);
+}
+
+export function weightIncrease(sets: LiftSet[], plannedSets: number, target: string, step: number) {
+  const match = /^(\d+)(?:\s*[-–—]\s*(\d+))?$/.exec(target.trim());
+  if (!match || step <= 0) return undefined;
+  const lower = Number(match[1]);
+  const upper = Number(match[2] ?? match[1]);
+  if (lower < 1 || upper < lower || !Number.isSafeInteger(upper)) return undefined;
+
+  const firstWeight = recordedNumber(findRecordedSet(sets, 1)?.kg);
+  if (firstWeight === undefined || firstWeight <= 0) return undefined;
+  for (let number = 1; number <= plannedSets; number++) {
+    const set = findRecordedSet(sets, number);
+    if (!set || !('reps' in set) || recordedNumber(set.kg) !== firstWeight) return undefined;
+    const reps = recordedNumber(set.reps);
+    if (reps === undefined || !Number.isInteger(reps) || reps < upper) return undefined;
+  }
+  const kg = Number((firstWeight + step).toFixed(2));
+  if (Number.isFinite(kg) && kg > firstWeight) return { kg, upper, step };
+}
+
 export function estimatedMax(set: LiftSet) {
   const reps = 'reps' in set ? recordedNumber(set.reps) : undefined;
   const kg = recordedNumber(set.kg);
@@ -56,7 +79,7 @@ export function bestSet(sets: LiftSet[]) {
   }, undefined);
 }
 
-const format = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
+const format = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 });
 export const metric = (value: number) => format.format(value);
 export function setCountLabel(set: LiftSet) {
   const timed = 'seconds' in set;

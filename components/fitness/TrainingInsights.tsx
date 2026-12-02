@@ -1,9 +1,21 @@
 import React, { useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { FitnessStore } from './data';
-import { bestSet, estimatedMax, liftSessions, metric, movementKey, recordedNumber, recordedSets, setLabel, shiftDate } from './trainingMetrics';
+import { FitnessStore, LiftSet } from './data';
+import { bestSet, estimatedMax, liftSessions, metric, movementKey, recordedNumber, recordedSets, setCountLabel, setLabel, shiftDate } from './trainingMetrics';
 import { Icon, Title } from './ui';
 import { accountPlan, planDayIndex } from './workoutPlan';
+
+export function SetBreakdown({ sets }: { sets: LiftSet[] }) {
+  if (!sets.length) return <p className="muted">Set kaydı yok.</p>;
+  return <ul className="set-breakdown">{sets.map((set, index) => {
+    const kg = recordedNumber(set.kg);
+    return <li key={index}>
+      <span>{recordedNumber(set.number) ?? index + 1}. set</span>
+      <b>{kg === undefined ? '—' : `${metric(kg)} kg`}</b>
+      <span>{setCountLabel(set)}</span>
+    </li>;
+  })}</ul>;
+}
 
 export function MovementStats({ store, date }: { store: FitnessStore; date: string }) {
   const [series, setSeries] = useState<"weight" | "max">("weight");
@@ -17,12 +29,14 @@ export function MovementStats({ store, date }: { store: FitnessStore; date: stri
   const filtered = [...movements].filter(([, lift]) => lift.group === group)
     .sort(([, a], [, b]) => a.name.localeCompare(b.name, 'tr'));
   const key = filtered.some(([id]) => id === selected) ? selected : filtered[0]?.[0];
-  const points = sessions.filter(({ lift }) => movementKey(lift) === key).slice(-8).map(({ date, lift, workout }, index) => {
+  const movementSessions = sessions.filter(({ lift }) => movementKey(lift) === key);
+  const record = bestSet(movementSessions.flatMap(({ lift }) => recordedSets(lift)));
+  const points = movementSessions.slice(-8).map(({ date, lift, workout }, index) => {
     const sets = recordedSets(lift);
     const weighted = sets.flatMap(set => recordedNumber(set.kg) ?? []);
     const estimates = sets.flatMap(set => estimatedMax(set) ?? []);
     return {
-      id: index, date, workout: workout.name, best: bestSet(sets),
+      id: index, date, workout: workout.name, best: bestSet(sets), sets,
       weight: weighted.length ? Math.max(...weighted) : undefined,
       max: estimates.length ? Number(Math.max(...estimates).toFixed(1)) : undefined,
     };
@@ -48,6 +62,9 @@ export function MovementStats({ store, date }: { store: FitnessStore; date: stri
         <div><dt>Son seans ağırlığı</dt><dd>{kg(latest.weight)}</dd></div>
         <div><dt>Tahmini 1RM</dt><dd>{kg(latest.max)}</dd></div>
       </dl>
+      {record && <div className="movement-record">
+        <span>Tüm zamanların en iyi seti</span><strong>{setLabel(record)}</strong>
+      </div>}
       <section className="movement-trend stack">
         <h3>Kuvvet değişimi</h3>
         <div className="movement-series" role="group" aria-label="Grafik ölçütü">
@@ -55,7 +72,7 @@ export function MovementStats({ store, date }: { store: FitnessStore; date: stri
           <button type="button" aria-pressed={series === 'max'} onClick={() => setSeries('max')}>Tahmini 1RM</button>
         </div>
         {chartPoints.length > 1 ? <ResponsiveContainer width="100%" height={184} minWidth={0}>
-          <LineChart data={points} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
+          <LineChart data={chartPoints} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5" />
             <XAxis dataKey="date" tickFormatter={shortDate} tick={{ fill: 'var(--muted)', fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={16} />
             <YAxis width={46} unit=" kg" tickCount={4} tick={{ fill: 'var(--muted)', fontSize: 11 }} axisLine={false} tickLine={false} />
@@ -68,9 +85,15 @@ export function MovementStats({ store, date }: { store: FitnessStore; date: stri
       </section>
       <section className="movement-sessions">
         <div className="row between"><h3>Son seanslar</h3><span className="muted">{points.length} seans</span></div>
-        <ul>{points.slice().reverse().map(point => <li key={point.id}>
-          <div><time dateTime={point.date}>{shortDate(point.date)}.{point.date.slice(0, 4)}</time><small>{point.workout}</small></div>
-          <strong>{point.best ? setLabel(point.best) : '—'}</strong>
+        <ul className="movement-session-list" key={key}>{points.slice().reverse().map(point => <li key={point.id}>
+          <details>
+            <summary>
+              <span><time dateTime={point.date}>{shortDate(point.date)}.{point.date.slice(0, 4)}</time><small>{point.workout}</small></span>
+              <strong>{point.best ? setLabel(point.best) : '—'}</strong>
+              <Icon name="chevron" size={16} />
+            </summary>
+            <SetBreakdown sets={point.sets} />
+          </details>
         </li>)}</ul>
       </section>
     </> : <p className="empty">İstatistikleri görmek için bir hareket kaydet.</p>}

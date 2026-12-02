@@ -1,11 +1,11 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { clearedWorkoutHistory, FitnessStore, WorkoutEntry } from './data';
-import { MovementStats } from './TrainingInsights';
+import { MovementStats, SetBreakdown } from './TrainingInsights';
 import { MotionList } from './MotionList';
 import { Feedback, Field, FormDialog, Icon, Tabs, Title } from './ui';
 import { LiftHistory, WorkoutProgram } from './WorkoutProgram';
 import { accountPlan, planDayIndex } from './workoutPlan';
-import { recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setCountLabel } from './trainingMetrics';
+import { recordedLifts, recordedSets, recordedWorkouts } from './trainingMetrics';
 import { clock, useCountdown } from './SessionTimer';
 
 class WorkoutContent extends React.Component<
@@ -140,14 +140,7 @@ function WorkoutLogDetails({ event, onClose }: { event: HistoryEvent; onClose: (
         const sets = recordedSets(lift);
         return <section className="lift-record" key={index}>
           <div className="row between"><div><h3>{lift.name}</h3><p className="muted">{lift.group}</p></div></div>
-          {sets.length ? <ul>{sets.map((set, setIndex) => {
-            const kg = recordedNumber(set.kg);
-            return <li key={setIndex}>
-              <span>{recordedNumber(set.number) ?? setIndex + 1}. set</span>
-              <b>{kg === undefined ? '—' : `${kg.toLocaleString('tr-TR')} kg`}</b>
-              <span>{setCountLabel(set)}</span>
-            </li>;
-          })}</ul> : <p className="muted">Set kaydı yok.</p>}
+          <SetBreakdown sets={sets} />
         </section>;
       })}
     </div>
@@ -165,18 +158,26 @@ function WorkoutHistory({ store, date }: { store: FitnessStore; date: string }) 
     })),
     ...(entry.workout?.completed ? [{ id: day, title: 'Antrenman', date: day, details: '' }] : []),
   ]);
-  const history = [...completed, ...(store.account.historyLog ?? []).filter(event => typeof event?.date === 'string')].sort((a, b) => b.date.localeCompare(a.date));
+  const history: HistoryEvent[] = [...completed, ...(store.account.historyLog ?? []).filter(event => typeof event?.date === 'string')].sort((a, b) => b.date.localeCompare(a.date));
   return <div className="stack"><LiftHistory days={store.data.days} date={date} plan={accountPlan(store.account.workoutPlan)} /><article className="card">
       <div className="row between workout-history-head">
         <Title icon="clock">Antrenman geçmişi</Title>
         {history.length > 0 && <button type="button" className="secondary danger-action" disabled={!ready || store.saving}
           onClick={() => setClearing(true)}>Geçmişi temizle</button>}
       </div>
-      <MotionList rows={history.map((event, index) => <button type="button" className="logrow workout-log-button"
-        key={JSON.stringify([event.date, event.id, index])} aria-haspopup="dialog" onClick={() => setSelected(event)}
-        data-motion-version={`${event.title}|${event.date}|${event.details ?? ''}`}>
-        <span>{event.title} · {event.date}</span>{event.details && <b>{event.details}</b>}<Icon name="chevron" size={16} />
-      </button>)} empty={<p className="empty">Henüz antrenman kaydı yok.</p>} />
+      <MotionList rows={history.map((event, index) => {
+        const lifts = recordedLifts(event.workout);
+        const sets = lifts.reduce((count, lift) => count + recordedSets(lift).length, 0);
+        return <button type="button" className="logrow workout-log-button"
+          key={JSON.stringify([event.date, event.id, index])} aria-haspopup="dialog" onClick={() => setSelected(event)}
+          data-motion-version={`${event.title}|${event.date}|${event.details ?? ''}|${lifts.length}|${sets}`}>
+          <span><strong>{event.title}</strong><small>
+            <time dateTime={event.date}>{event.date.split('-').reverse().join('.')}</time>
+            {event.details && ` · ${event.details}`}{lifts.length > 0 && ` · ${lifts.length} hareket · ${sets} set`}
+          </small></span>
+          <Icon name="chevron" size={16} />
+        </button>;
+      })} empty={<p className="empty">Henüz antrenman kaydı yok.</p>} />
     </article>
     {selected && <WorkoutLogDetails event={selected} onClose={() => setSelected(undefined)} />}
     <FormDialog open={clearing} title="Antrenman geçmişi temizlensin mi?" submitLabel="Geçmişi sil"
