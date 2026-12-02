@@ -3,7 +3,7 @@ import { App } from '@capacitor/app';
 import { checkAndroidVersion, latestApkUrl } from '../../services/androidRelease';
 import { Icon } from './ui';
 
-export function AndroidUpdatePrompt() {
+export function AndroidUpdatePrompt({ ready }: { ready: boolean }) {
   const [version, setVersion] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -29,9 +29,9 @@ export function AndroidUpdatePrompt() {
     const element = dialog.current;
     if (element && !element.open) element.showModal();
     return () => element?.close();
-  }, [version]);
+  }, [version, ready]);
 
-  if (!version) return null;
+  if (!version || !ready) return null;
 
   function dismiss() {
     dialog.current?.close();
