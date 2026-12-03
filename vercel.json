@@ -10,6 +10,6 @@
     { "src": "^/Ryven/api/notifications$", "dest": "/api/notifications" },
     { "src": "^/Ryven/(sw\\.js|manifest\\.webmanifest)$", "headers": { "Cache-Control": "no-cache" }, "continue": true },
     { "handle": "filesystem" },
-    { "src": "^/Ryven/(?:dashboard|workout|nutrition|posture|progress|profile|settings|calculator|notes|about|app)?/?$", "dest": "/Ryven/index.html" }
+    { "src": "^/Ryven/(?:dashboard|workout|nutrition|posture|progress|profile|settings|calculator|notes|about|app|duyuru)?/?$", "dest": "/Ryven/index.html" }
   ]
 }

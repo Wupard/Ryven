@@ -19,6 +19,8 @@ import { recordedWorkouts } from './trainingMetrics';
 import { MobileNavigation, type Destination } from './MobileNavigation';
 import { AndroidDownload } from './AndroidDownload';
 import { NotificationBell } from './NotificationBell';
+import { AnnouncementComposer } from './AnnouncementComposer';
+import { isAnnouncementAdmin } from '../../services/announcements';
 import './design.css';
 
 const navigation = [
@@ -29,7 +31,7 @@ const navigation = [
   ['progress', 'chart', 'Gelişim'],
 ] as const;
 
-const tools = [
+const commonTools = [
   ['profile', 'user', 'Profil'],
   ['settings', 'settings', 'Ayarlar'],
   ['app', 'download', 'Uygulama'],
@@ -38,8 +40,8 @@ const tools = [
   ['about', 'info', 'Hakkında'],
 ] as const;
 
+const announcementTool = ['duyuru', 'bell', 'Duyuru Gönder'] as const;
 const mobileShortcuts = [navigation[0], navigation[1], navigation[2], navigation[4], navigation[3]] as const;
-const mobileDestinations = [...mobileShortcuts, ...tools];
 
 type Props = {
   user: User; view: ViewState; onNavigate: (view: ViewState) => void;
@@ -103,7 +105,7 @@ function Home({ store, onNavigate, keyDate }: { store: FitnessStore; onNavigate:
 function viewFromLocation(): ViewState {
   const slug = Capacitor.isNativePlatform() ? window.location.hash.slice(1)
     : window.location.pathname.slice(import.meta.env.BASE_URL.length).replace(/\/$/, '');
-  return [...navigation, ...tools].find(([destination]) => destination === slug)?.[0] ?? 'dashboard';
+  return [...navigation, ...commonTools, announcementTool].find(([destination]) => destination === slug)?.[0] ?? 'dashboard';
 }
 
 export function FitnessWorkspace({ user }: { user: User }) {
@@ -126,7 +128,11 @@ export function FitnessWorkspace({ user }: { user: User }) {
   return <FitnessShell user={user} view={view} onNavigate={onNavigate} store={store} />;
 }
 
-export function FitnessShell({ user, view, onNavigate, store }: Props & { store: FitnessStore }) {
+export function FitnessShell({ user, view: requestedView, onNavigate, store }: Props & { store: FitnessStore }) {
+  const admin = isAnnouncementAdmin(user);
+  const view = requestedView === 'duyuru' && !admin ? 'dashboard' : requestedView;
+  const tools = admin ? [...commonTools, announcementTool] : commonTools;
+  const mobileDestinations = [...mobileShortcuts, ...tools];
   const [expanded, setExpanded] = useState(false);
   const [notifications, setNotifications] = useState(false);
   const [{ value: search, query }, setSearch] = useState({ value: '', query: '' });
@@ -200,6 +206,7 @@ export function FitnessShell({ user, view, onNavigate, store }: Props & { store:
       {view === 'notes' && <Notes store={store} />}
       {view === 'about' && <About language={settings.language} />}
       {view === 'app' && <AndroidDownload />}
+      {view === 'duyuru' && <AnnouncementComposer accountId={user.id} />}
       {view === 'calculator' && <Calculators key={store.account.resetId} language={settings.language}
         onSavePr={pr => {
           const event = { id: crypto.randomUUID(), date: dayKey(), type: 'workout' as const, title: '1RM kaydı', details: `${pr.oneRepMax} kg` };

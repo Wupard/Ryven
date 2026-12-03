@@ -2394,3 +2394,16 @@
 .wfit-design .notification-list p { white-space: pre-line; }
 .wfit-design .notification-list time { font-size: 12px; }
 .wfit-design .notification-list a:focus-visible { outline: 2px solid var(--mint); outline-offset: -2px; }
+
+.wfit-design .announcement-composer { max-width: 640px; }
+.wfit-design .announcement-composer textarea {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--text);
+  background: var(--field-bg);
+  font: inherit;
+  resize: vertical;
+}
+.wfit-design .announcement-composer .primary { width: fit-content; padding-inline: 20px; }

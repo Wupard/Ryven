@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
 
 export type Announcement = {
   id: string;
@@ -13,6 +14,25 @@ export const AnnouncementNotifications = registerPlugin<{
   getStatus(): Promise<{ enabled: boolean }>;
   setEnabled(options: { enabled: boolean }): Promise<{ enabled: boolean }>;
 }>('AnnouncementNotifications');
+
+export function isAnnouncementAdmin(user: { email: string | null; emailVerified?: boolean }) {
+  return user.emailVerified === true && user.email?.toLowerCase() === 'wupard@gmail.com';
+}
+
+const permissionKey = 'ryven:announcement-permission-requested';
+let initialPermissionCheck: Promise<void> | undefined;
+
+export function requestInitialAnnouncementPermission() {
+  return initialPermissionCheck ??= (async () => {
+    try { if (localStorage.getItem(permissionKey)) return; } catch { /* Use the in-session check. */ }
+    const permission = await LocalNotifications.checkPermissions();
+    if (permission.display !== 'prompt') return;
+
+    const choice = await LocalNotifications.requestPermissions();
+    try { localStorage.setItem(permissionKey, 'true'); } catch { /* Use the in-session check. */ }
+    if (choice.display === 'granted') await AnnouncementNotifications.setEnabled({ enabled: true });
+  })();
+}
 
 const feedPath = 'Ryven/api/notifications';
 const feedUrl = Capacitor.isNativePlatform()
