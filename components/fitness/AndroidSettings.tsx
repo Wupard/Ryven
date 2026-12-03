@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { checkAndroidVersion, latestApkUrl } from '../../services/androidRelease';
+import { AnnouncementSettings } from './AnnouncementSettings';
 import { Title } from './ui';
 
 const reminderId = 41;
@@ -79,6 +80,7 @@ export function AndroidSettings() {
   }
 
   return <>
+    <AnnouncementSettings />
     <article className="card stack">
       <Title icon="bell">Günlük hatırlatma</Title>
       <label>Saat<input type="time" value={time} required disabled={saving} onChange={event => setTime(event.target.value)} /></label>

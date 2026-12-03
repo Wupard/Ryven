@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 
 const version = process.env.RYVEN_ANDROID_VERSION ?? '0.1.0';
@@ -21,9 +21,16 @@ if (!variables.includes('rgcfaIncludeGoogle')) {
 
 const buildPath = 'android/app/build.gradle';
 const build = readFileSync(buildPath, 'utf8');
+const workManager = '    implementation "androidx.work:work-runtime:2.11.2"';
 writeFileSync(buildPath, build
   .replace(/^        versionCode \d+$/m, `        versionCode ${code}`)
-  .replace(/^        versionName "[^"]+"$/m, `        versionName "${version}"`));
+  .replace(/^        versionName "[^"]+"$/m, `        versionName "${version}"`)
+  .replace(/^dependencies \{\n(?:    implementation "androidx\.work:work-runtime:[^"]+"\n)?/m,
+    `dependencies {\n${workManager}\n`));
+
+for (const source of ['AnnouncementNotificationsPlugin.java', 'AnnouncementWorker.java']) {
+  copyFileSync(`native/android/${source}`, `android/app/src/main/java/xyz/wupard/ryven/${source}`);
+}
 
 for (const [density, size] of Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 })) {
   for (const icon of ['ic_launcher', 'ic_launcher_round', 'ic_launcher_foreground']) {
@@ -58,12 +65,10 @@ if (firebaseConfig) {
 
 execFileSync(process.execPath, ['node_modules/@capacitor/cli/bin/capacitor', 'sync', 'android'], { stdio: 'inherit' });
 
-// The Android plugin initializes Firebase at launch, so omit it from test builds
-// without a registered Firebase Android client.
-if (!existsSync(firebaseConfigPath)) {
-  const pluginPath = 'android/app/src/main/assets/capacitor.plugins.json';
-  const plugins = JSON.parse(readFileSync(pluginPath, 'utf8'));
-  writeFileSync(pluginPath, JSON.stringify(plugins.filter(
-    plugin => plugin.pkg !== '@capacitor-firebase/authentication',
-  ), null, 2));
-}
+const pluginPath = 'android/app/src/main/assets/capacitor.plugins.json';
+const plugins = JSON.parse(readFileSync(pluginPath, 'utf8'));
+// Firebase Auth initializes at launch and needs a registered Android client.
+const availablePlugins = existsSync(firebaseConfigPath) ? plugins
+  : plugins.filter(plugin => plugin.pkg !== '@capacitor-firebase/authentication');
+availablePlugins.push({ pkg: 'ryven', classpath: 'xyz.wupard.ryven.AnnouncementNotificationsPlugin' });
+writeFileSync(pluginPath, JSON.stringify(availablePlugins, null, 2));

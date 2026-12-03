@@ -18,6 +18,7 @@ import { accountPlan, planDayIndex } from './workoutPlan';
 import { recordedWorkouts } from './trainingMetrics';
 import { MobileNavigation, type Destination } from './MobileNavigation';
 import { AndroidDownload } from './AndroidDownload';
+import { NotificationBell } from './NotificationBell';
 import './design.css';
 
 const navigation = [
@@ -135,6 +136,7 @@ export function FitnessShell({ user, view, onNavigate, store }: Props & { store:
 
   function changeSearch(value: string) {
     setSearch(previous => ({ value, query: value.trim() || previous.query }));
+    if (value.trim()) setNotifications(false);
   }
 
   function openMobileTools(trigger: HTMLButtonElement) {
@@ -177,10 +179,10 @@ export function FitnessShell({ user, view, onNavigate, store }: Props & { store:
             {!!query && !matches.length && <span>Sonuç bulunamadı.</span>}
           </nav>
         </div>
-        <button className="round" aria-label="Bildirimler" aria-expanded={notifications} onClick={() => setNotifications(!notifications)}>
-          <Icon name="bell" />
-        </button>
-        <div className="card notifications" role="status" hidden={!notifications} inert={!notifications}>Yeni bildirimin yok.</div>
+        <NotificationBell key={user.id} accountId={user.id} open={notifications} onToggle={() => {
+          if (!notifications) changeSearch('');
+          setNotifications(!notifications);
+        }} />
         <button className="profile-button" aria-label="Profil" onClick={() => navigate('profile')}>
           <img className="avatar" src={profile.photoUrl || `${import.meta.env.BASE_URL}fitness/avatar.webp`} alt="" />
         </button>
