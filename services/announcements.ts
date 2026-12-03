@@ -13,6 +13,8 @@ export type Announcement = {
 export const AnnouncementNotifications = registerPlugin<{
   getStatus(): Promise<{ enabled: boolean }>;
   setEnabled(options: { enabled: boolean }): Promise<{ enabled: boolean }>;
+  refresh(): Promise<void>;
+  sendTest(): Promise<{ shown: boolean }>;
 }>('AnnouncementNotifications');
 
 export function isAnnouncementAdmin(user: { email: string | null; emailVerified?: boolean }) {

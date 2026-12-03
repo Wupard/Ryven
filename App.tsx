@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { Capacitor } from '@capacitor/core';
+import { App as NativeApp } from '@capacitor/app';
 import { auth } from './services/firebase';
 import { Login } from './components/Login';
 import { RyvenMark } from './components/RyvenMark';
 import { FitnessWorkspace } from './components/fitness/FitnessWorkspace';
 import { AndroidUpdatePrompt } from './components/fitness/AndroidUpdatePrompt';
-import { requestInitialAnnouncementPermission } from './services/announcements';
+import { AnnouncementNotifications, requestInitialAnnouncementPermission } from './services/announcements';
 import { User } from './types';
 
 export const App = () => {
@@ -32,6 +33,14 @@ export const App = () => {
     });
     return () => { active = false; };
   }, [android, showIntro]);
+
+  useEffect(() => {
+    if (!android || !permissionChecked) return;
+    const refresh = () => { void AnnouncementNotifications.refresh().catch(() => {}); };
+    refresh();
+    const resume = NativeApp.addListener('resume', refresh);
+    return () => { void resume.then(listener => listener.remove()).catch(() => {}); };
+  }, [android, permissionChecked]);
 
   useEffect(() => onAuthStateChanged(auth, current => {
     setUser(current ? {

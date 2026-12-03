@@ -57,30 +57,33 @@ public final class AnnouncementWorker extends Worker {
 
         try {
             JSONArray notices = fetchNotices();
-            long installed = PackageInfoCompat.getLongVersionCode(
-                context.getPackageManager().getPackageInfo(context.getPackageName(), 0));
-            synchronized (SETTINGS_LOCK) {
-                if (isStopped() || prefs.getLong("enabledSince", 0) != enabledSince || !notificationsAllowed(context)) {
-                    return Result.success();
-                }
-                var seen = new LinkedHashSet<String>();
-                var saved = new JSONArray(prefs.getString("seen", "[]"));
-                for (int i = 0; i < saved.length(); i++) seen.add(saved.getString(i));
-
-                for (int i = notices.length() - 1; i >= 0; i--) {
-                    var notice = notices.getJSONObject(i);
-                    var id = notice.getString("id");
-                    if (notice.getLong("publishedAt") <= enabledSince || seen.contains(id)
-                        || (notice.has("versionCode") && notice.getLong("versionCode") <= installed)) continue;
-                    if (showNotification(context, notice)) seen.add(id);
-                }
-                while (seen.size() > 128) seen.remove(seen.iterator().next());
-                prefs.edit().putString("seen", new JSONArray(seen).toString()).apply();
-            }
+            if (!isStopped()) postNotices(context, enabledSince, notices);
             return Result.success();
         } catch (Exception error) {
             android.util.Log.w("RyvenAnnouncements", "Could not refresh announcements", error);
             return Result.retry();
+        }
+    }
+
+    static void postNotices(Context context, long enabledSince, JSONArray notices) throws Exception {
+        var prefs = preferences(context);
+        long installed = PackageInfoCompat.getLongVersionCode(
+            context.getPackageManager().getPackageInfo(context.getPackageName(), 0));
+        synchronized (SETTINGS_LOCK) {
+            if (enabledSince == 0 || prefs.getLong("enabledSince", 0) != enabledSince || !notificationsAllowed(context)) return;
+            var seen = new LinkedHashSet<String>();
+            var saved = new JSONArray(prefs.getString("seen", "[]"));
+            for (int i = 0; i < saved.length(); i++) seen.add(saved.getString(i));
+
+            for (int i = notices.length() - 1; i >= 0; i--) {
+                var notice = notices.getJSONObject(i);
+                var id = notice.getString("id");
+                if (notice.getLong("publishedAt") <= enabledSince || seen.contains(id)
+                    || (notice.has("versionCode") && notice.getLong("versionCode") <= installed)) continue;
+                if (showNotification(context, notice)) seen.add(id);
+            }
+            while (seen.size() > 128) seen.remove(seen.iterator().next());
+            prefs.edit().putString("seen", new JSONArray(seen).toString()).apply();
         }
     }
 
@@ -104,23 +107,34 @@ public final class AnnouncementWorker extends Worker {
         }
     }
 
-    private boolean showNotification(Context context, JSONObject notice) throws Exception {
+    private static boolean showNotification(Context context, JSONObject notice) throws Exception {
         String address = notice.getString("url");
         if (!NOTICE_URL.matcher(address).matches()) return false;
 
-        var view = new Intent(Intent.ACTION_VIEW, Uri.parse(address));
+        postNotification(context, notice.getString("id"), notice.getString("title"), notice.getString("body"),
+            new Intent(Intent.ACTION_VIEW, Uri.parse(address)));
+        return true;
+    }
+
+    static boolean postTestNotification(Context context) {
+        if (!notificationsAllowed(context)) return false;
+        postNotification(context, "ryven-local-test", "Ryven bildirim testi",
+            "Bu telefon Ryven’in Android bildirimlerini gösterebiliyor.",
+            new Intent(context, MainActivity.class));
+        return true;
+    }
+
+    private static void postNotification(Context context, String id, String title, String body, Intent view) {
         var action = PendingIntent.getActivity(context, 0, view, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        var body = notice.getString("body");
         var notification = new NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle(notice.getString("title"))
+            .setContentTitle(title)
             .setContentText(body)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(action)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
             .build();
-        context.getSystemService(NotificationManager.class).notify(notice.getString("id"), 72, notification);
-        return true;
+        context.getSystemService(NotificationManager.class).notify(id, 72, notification);
     }
 }
