@@ -22,7 +22,8 @@ Ryven ile antrenman programını, beslenmeni ve postür rutinlerini tek yerden t
 ## Telefonuna ekle
 
 [Ryven’i](https://wupard.xyz/Ryven/) telefonunun tarayıcısında aç. Tarayıcı menüsünden **Ana ekrana ekle** veya **Uygulamayı yükle** seçeneğini kullan.
-
+Eğer istersen uygulamayı daha iyi kullanmak için apk olarak indirebilirsin bunun için
+https://github.com/Wupard/Ryven/releases
 ## Telif hakkı
 
 © 2026 Wupard. Ryven kaynak kodu [Apache License 2.0](LICENSE) kapsamında lisanslanmıştır.
