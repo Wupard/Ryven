@@ -3,8 +3,10 @@ package xyz.wupard.ryven;
 import android.content.Context;
 import androidx.work.BackoffPolicy;
 import androidx.work.Constraints;
+import androidx.work.ExistingWorkPolicy;
 import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.NetworkType;
+import androidx.work.OneTimeWorkRequest;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 import com.getcapacitor.JSObject;
@@ -17,6 +19,7 @@ import java.util.concurrent.TimeUnit;
 @CapacitorPlugin(name = "AnnouncementNotifications")
 public final class AnnouncementNotificationsPlugin extends Plugin {
     private static final String WORK = "ryven-announcements";
+    private static final String REFRESH = "ryven-announcements-refresh";
 
     @PluginMethod
     public void getStatus(PluginCall call) {
@@ -33,6 +36,8 @@ public final class AnnouncementNotificationsPlugin extends Plugin {
             if (!enable) {
                 prefs.edit().clear().apply();
                 work.cancelUniqueWork(WORK);
+                work.cancelUniqueWork(REFRESH);
+                AnnouncementMessagingService.syncSubscription(context, false);
                 resolve(call, false);
                 return;
             }
@@ -48,8 +53,34 @@ public final class AnnouncementNotificationsPlugin extends Plugin {
                     .setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                     .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 5, TimeUnit.MINUTES)
                     .build());
+            refreshAnnouncements(context);
             resolve(call, true);
         }
+    }
+
+    @PluginMethod
+    public void refresh(PluginCall call) {
+        refreshAnnouncements(getContext());
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void sendTest(PluginCall call) {
+        try {
+            call.resolve(new JSObject().put("shown", AnnouncementWorker.postTestNotification(getContext())));
+        } catch (SecurityException error) {
+            call.resolve(new JSObject().put("shown", false));
+        }
+    }
+
+    private void refreshAnnouncements(Context context) {
+        boolean enabled = AnnouncementWorker.preferences(context).getLong("enabledSince", 0) != 0;
+        AnnouncementMessagingService.syncSubscription(context, enabled);
+        if (!enabled || !AnnouncementWorker.notificationsAllowed(context)) return;
+        WorkManager.getInstance(context).enqueueUniqueWork(REFRESH, ExistingWorkPolicy.KEEP,
+            new OneTimeWorkRequest.Builder(AnnouncementWorker.class)
+                .setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build());
     }
 
     private void resolve(PluginCall call, boolean enabled) {

@@ -44,5 +44,13 @@ Kurulabilir sürümler [GitHub Releases](https://github.com/Wupard/Ryven/release
 ### Ryven duyuruları
 
 - **Yeni Android sürümü** yayımlandığında `Ryven.apk` içeren son sürüm, web ve Android’de zil menüsüne otomatik olarak eklenir.
-- **Yönetici duyurusu** göndermek için doğrulanmış yönetici hesabınla giriş yapıp **Diğer → Duyuru Gönder** ekranını aç. Başlık ve mesajı yazıp **GitHub’da yayımla** düğmesine dokun. GitHub’da `Wupard` hesabınla yayımlamayı tamamladığında duyuru herkese açık olarak zil menüsüne gelir. Kaydı kapatmak onu zil menüsünden kaldırır.
-- Android 13 ve üzerinde uygulama açılışta sistemden bildirim izni ister. İzin verirsen duyurular etkinleşir. Daha sonra **Ayarlar → Duyuru bildirimleri** bölümünden tercihini değiştirebilirsin. Android, ağ ve pil durumuna göre arka plan denetimlerini 15 dakika veya daha uzun aralıklarla zamanlayabilir.
+- **Yönetici duyurusu** göndermek için doğrulanmış yönetici hesabıyla **Diğer → Duyuru Gönder** ekranını aç. **Mevcut duyurular** bölümünde, `Wupard/Ryven` deposuyla ve **Issues → Read and write** izniyle sınırlandırılmış bir [GitHub erişim anahtarı](https://github.com/settings/personal-access-tokens/new) kullanarak bağlan. Bu bağlantıyla duyuru oluşturabilir, düzenleyebilir veya silebilirsin. Anahtar sayfa kapanınca bellekten silinir. GitHub’da yayımlama seçeneği de kullanılabilir.
+- Android’de duyurular telefonun bildirim tepsisinde gösterilir. **Ayarlar → Test bildirimi gönder** bu telefonun izin ve kanal ayarlarını kontrol eder. Cihaz yeniden ön plana geldiğinde son duyurular denetlenir. Android arka plan yedeğini ağ ve pil durumuna göre zamanlar.
+
+#### Firebase Cloud Messaging kurulumu
+
+1. `wfit-9de7b` projesinde **Firebase Cloud Messaging API (HTTP v1)** etkin olmalı. Yalnızca bu projede FCM gönderme izni olan servis hesabının JSON anahtarını Vercel `ryven` projesine Production için **Sensitive** `RYVEN_FCM_SERVICE_ACCOUNT_JSON` değişkeni olarak ekle. Android’in mevcut Firebase uygulama yapılandırması kullanılmaya devam eder.
+2. Rastgele ve güçlü bir webhook sırrını aynı Vercel projesine Production için **Sensitive** `RYVEN_GITHUB_WEBHOOK_SECRET` olarak ekle ve üretim dağıtımını yeniden oluştur.
+3. `Wupard/Ryven` deposunda **Settings → Webhooks** altında `https://www.wupard.xyz/Ryven/api/announcement-events` adresine `application/json` tipinde, aynı sırrı kullanan bir webhook ekle. **Issues** ve **Releases** olaylarını seç. İzin veren Android cihazlar, yeni `duyuru` etiketli yönetici mesajlarını ve yayımlanan APK sürümlerini alır.
+
+Düzenlemek veya silmek, daha önce cihazlara ulaşmış Android bildirimlerini geri çekmez. Duyuru listesi önbellek yenilendiğinde güncellenir.

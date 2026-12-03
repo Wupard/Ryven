@@ -47,13 +47,23 @@ export function AnnouncementSettings() {
     }
   }
 
+  async function testNotification() {
+    setMessage('');
+    try {
+      const { shown } = await AnnouncementNotifications.sendTest();
+      setMessage(shown ? 'Telefonuna test bildirimi gönderildi.' : 'Android ayarlarından Ryven Duyurular kanalını aç.');
+    } catch {
+      setMessage('Test bildirimi gönderilemedi.');
+    }
+  }
+
   return <article className="card stack">
     <Title icon="bell">Duyuru bildirimleri</Title>
-    <p className="muted">Yeni Android sürümleri ve Ryven duyuruları telefonuna bildirim olarak gelir. Bildirim zamanı Android’in pil ve ağ ayarlarına bağlıdır.</p>
-    <div><button type="button" className="secondary" aria-pressed={enabled}
+    <p className="muted">Yeni Android sürümleri ve Ryven duyuruları telefonunun bildirim tepsisinde görünür.</p>
+    <div className="tool-actions"><button type="button" className="secondary" aria-pressed={enabled}
       disabled={enabled === undefined || saving} onClick={() => void change(!enabled)}>
       {enabled ? 'Duyuru bildirimlerini kapat' : 'Duyuru bildirimlerini aç'}
-    </button></div>
+    </button><button type="button" className="secondary" onClick={() => void testNotification()}>Test bildirimi gönder</button></div>
     {message && <p className="muted" role="status">{message}</p>}
   </article>;
 }

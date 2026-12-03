@@ -21,15 +21,30 @@ if (!variables.includes('rgcfaIncludeGoogle')) {
 
 const buildPath = 'android/app/build.gradle';
 const build = readFileSync(buildPath, 'utf8');
-const workManager = '    implementation "androidx.work:work-runtime:2.11.2"';
+const notificationDependencies = [
+  '    implementation "androidx.work:work-runtime:2.11.2"',
+  '    implementation "com.google.firebase:firebase-messaging:25.0.2"',
+].join('\n');
 writeFileSync(buildPath, build
   .replace(/^        versionCode \d+$/m, `        versionCode ${code}`)
   .replace(/^        versionName "[^"]+"$/m, `        versionName "${version}"`)
-  .replace(/^dependencies \{\n(?:    implementation "androidx\.work:work-runtime:[^"]+"\n)?/m,
-    `dependencies {\n${workManager}\n`));
+  .replace(/^    implementation "(?:androidx\.work:work-runtime|com\.google\.firebase:firebase-messaging):[^"]+"\n/gm, '')
+  .replace(/^dependencies \{\n/m, `dependencies {\n${notificationDependencies}\n`));
 
-for (const source of ['AnnouncementNotificationsPlugin.java', 'AnnouncementWorker.java']) {
+for (const source of ['AnnouncementNotificationsPlugin.java', 'AnnouncementWorker.java', 'AnnouncementMessagingService.java']) {
   copyFileSync(`native/android/${source}`, `android/app/src/main/java/xyz/wupard/ryven/${source}`);
+}
+
+const manifestPath = 'android/app/src/main/AndroidManifest.xml';
+const manifest = readFileSync(manifestPath, 'utf8');
+if (!manifest.includes('.AnnouncementMessagingService')) {
+  writeFileSync(manifestPath, manifest.replace('    </application>', `
+        <service android:name=".AnnouncementMessagingService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+    </application>`));
 }
 
 for (const [density, size] of Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 })) {

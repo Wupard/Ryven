@@ -2407,3 +2407,6 @@
   resize: vertical;
 }
 .wfit-design .announcement-composer .primary { width: fit-content; padding-inline: 20px; }
+
+.wfit-design .announcement-issue { padding-block: 12px; overflow-wrap: anywhere; }
+.wfit-design .announcement-issue p { white-space: pre-line; }
