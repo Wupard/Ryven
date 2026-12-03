@@ -40,3 +40,9 @@ Kurulabilir sürümler [GitHub Releases](https://github.com/Wupard/Ryven/release
 - Google girişini etkinleştirmek için Firebase `wfit-9de7b` projesine `xyz.wupard.ryven` Android uygulamasını kaydet. Kullanılacak imza sertifikasının SHA-1 ve SHA-256 değerlerini ekle, ardından yapılandırmayı yeniden indir. Yerel Google giriş testi için dosya `android/app/google-services.json` konumuna gelir. Debug ve dağıtım sertifikaları farklıysa her ikisini Firebase’e ekle.
 - İmzalı sürüm için GitHub Actions’da `RYVEN_GOOGLE_SERVICES_JSON`, `RYVEN_ANDROID_KEYSTORE_BASE64`, `RYVEN_ANDROID_KEYSTORE_PASSWORD` ve `RYVEN_ANDROID_KEY_PASSWORD` secret’larını tanımla. Keystore içindeki anahtarın takma adı `ryven` olmalı. Sonraki APK’larda aynı anahtarı kullanmak için keystore’u güvenli biçimde yedekle.
 - `android-v1.0.0` biçiminde artan bir sürüm etiketi gönder. Actions APK’yı üretir, imzayı doğrular ve APK ile SHA-256 özetini Releases bölümüne koyar.
+
+### Ryven duyuruları
+
+- **Yeni Android sürümü** yayımlandığında `Ryven.apk` içeren son sürüm, web ve Android’de zil menüsüne otomatik olarak eklenir.
+- **Yönetici duyurusu** göndermek için GitHub’da `Wupard` hesabıyla [Ryven duyurusu oluştur](https://github.com/Wupard/Ryven/issues/new?template=duyuru.md). Başlık ve düz metin açıklamayı yaz, `duyuru` etiketini doğrula ve kaydı aç. Duyuru herkese açıktır. Kaydı kapatmak onu zil menüsünden kaldırır. Bildirim akışı yalnızca depo sahibinin açık, etiketlenmiş kayıtlarını kullanır.
+- Android’de **Ayarlar → Duyuru bildirimlerini aç** seçeneği etkinse telefon arka planda yeni duyuruları denetler. Android, ağ ve pil durumuna göre denetimleri 15 dakika veya daha uzun aralıklarla zamanlayabilir.
