@@ -44,5 +44,5 @@ Kurulabilir sürümler [GitHub Releases](https://github.com/Wupard/Ryven/release
 ### Ryven duyuruları
 
 - **Yeni Android sürümü** yayımlandığında `Ryven.apk` içeren son sürüm, web ve Android’de zil menüsüne otomatik olarak eklenir.
-- **Yönetici duyurusu** göndermek için GitHub’da `Wupard` hesabıyla [Ryven duyurusu oluştur](https://github.com/Wupard/Ryven/issues/new?template=duyuru.md). Başlık ve düz metin açıklamayı yaz, `duyuru` etiketini doğrula ve kaydı aç. Duyuru herkese açıktır. Kaydı kapatmak onu zil menüsünden kaldırır. Bildirim akışı yalnızca depo sahibinin açık, etiketlenmiş kayıtlarını kullanır.
+- **Yönetici duyurusu** göndermek için GitHub’da `Wupard` hesabıyla [Ryven duyurusu oluştur](https://github.com/Wupard/Ryven/issues/new?labels=duyuru). Başlık ve düz metin açıklamayı yaz, `duyuru` etiketini doğrula ve kaydı aç. Duyuru herkese açıktır. Kaydı kapatmak onu zil menüsünden kaldırır. Bildirim akışı yalnızca depo sahibinin açık, etiketlenmiş kayıtlarını kullanır.
 - Android’de **Ayarlar → Duyuru bildirimlerini aç** seçeneği etkinse telefon arka planda yeni duyuruları denetler. Android, ağ ve pil durumuna göre denetimleri 15 dakika veya daha uzun aralıklarla zamanlayabilir.
