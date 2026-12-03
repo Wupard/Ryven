@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => {
         injectRegister: false,
         workbox: {
           cacheId: 'ryven',
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,webp}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,webp,woff2}'],
           navigateFallbackAllowlist: [/^\/Ryven\/(?:[a-z]+\/?)?(?:\?|$)/]
         },
         manifest: {

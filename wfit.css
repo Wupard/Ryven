@@ -1,4 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap');
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/outfit';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 /* Reset & Base Styles */
 *,
@@ -25,8 +30,8 @@
   --border-color: rgba(139, 92, 246, 0.12);
   --border-strong: rgba(139, 92, 246, 0.3);
 
-  --font-heading: 'Outfit', 'Inter', sans-serif;
-  --font-body: 'Inter', sans-serif;
+  --font-heading: 'Outfit Variable', 'Inter Variable', sans-serif;
+  --font-body: 'Inter Variable', sans-serif;
   --font-mono: 'JetBrains Mono', 'IBM Plex Mono', monospace;
 
   --radius-main: 16px;
@@ -345,4 +350,33 @@ textarea:focus {
 }
 @media (prefers-reduced-motion: no-preference) {
   .login-page button:enabled:active { scale: .97; }
+}
+
+.android-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: #14110f;
+  animation: android-intro-exit 560ms ease-out both;
+}
+
+.android-intro img {
+  animation: android-intro-mark 360ms var(--motion-ease) both;
+}
+
+@keyframes android-intro-mark {
+  from { opacity: .25; transform: scale(.86); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes android-intro-exit {
+  0%, 66% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .android-intro, .android-intro img { animation: none; }
+  .android-intro { display: none; }
 }

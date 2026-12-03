@@ -9,6 +9,6 @@
     { "src": "^/Ryven/api/assistant$", "dest": "/api/assistant" },
     { "src": "^/Ryven/(sw\\.js|manifest\\.webmanifest)$", "headers": { "Cache-Control": "no-cache" }, "continue": true },
     { "handle": "filesystem" },
-    { "src": "^/Ryven/(?:dashboard|workout|nutrition|posture|progress|profile|settings|calculator|notes|about)?/?$", "dest": "/Ryven/index.html" }
+    { "src": "^/Ryven/(?:dashboard|workout|nutrition|posture|progress|profile|settings|calculator|notes|about|app)?/?$", "dest": "/Ryven/index.html" }
   ]
 }

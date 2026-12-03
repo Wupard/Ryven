@@ -1,12 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { App } from '@capacitor/app';
-import { CapacitorHttp } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { checkAndroidVersion, latestApkUrl } from '../../services/androidRelease';
 import { Title } from './ui';
 
 const reminderId = 41;
-const releases = 'https://github.com/Wupard/Ryven/releases';
-const releaseApi = 'https://api.github.com/repos/Wupard/Ryven/releases/latest';
 
 export function AndroidSettings() {
   const [time, setTime] = useState('18:00');
@@ -67,22 +64,13 @@ export function AndroidSettings() {
     setUpdate(false);
     setVersionStatus('');
     try {
-      const [installed, latest] = await Promise.all([
-        App.getInfo(),
-        CapacitorHttp.get({ url: releaseApi, headers: { Accept: 'application/vnd.github+json' }, readTimeout: 8000, connectTimeout: 8000 }),
-      ]);
-      if (latest.status === 404) {
+      const { available, installed, update: version } = await checkAndroidVersion();
+      if (!available) {
         setVersionStatus('Henüz indirilebilir sürüm yok.');
         return;
       }
-      const version = /^android-v(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(latest.data?.tag_name);
-      if (latest.status !== 200 || !version || !latest.data?.assets?.some((asset: { name?: string }) => asset.name === 'Ryven.apk')) {
-        throw new Error('Invalid Android release');
-      }
-      const [, major, minor, patch] = version.map(Number);
-      const newer = major * 1_000_000 + minor * 1_000 + patch > Number(installed.build);
-      setUpdate(newer);
-      setVersionStatus(newer ? `Ryven ${major}.${minor}.${patch} indirilebilir.` : `Ryven ${installed.version} güncel.`);
+      setUpdate(Boolean(version));
+      setVersionStatus(version ? `Ryven ${version} indirilebilir.` : `Ryven ${installed} güncel.`);
     } catch {
       setVersionStatus('Sürüm kontrolü yapılamadı. Tekrar dene.');
     } finally {
@@ -106,7 +94,7 @@ export function AndroidSettings() {
         {checking ? 'Kontrol ediliyor…' : 'Güncellemeleri kontrol et'}
       </button></div>
       {versionStatus && <p className="muted" role="status">{versionStatus}</p>}
-      {update && <a href={`${releases}/latest/download/Ryven.apk`}>Yeni APK’yı indir</a>}
+      {update && <a href={latestApkUrl}>Yeni APK’yı indir</a>}
     </article>
   </>;
 }
