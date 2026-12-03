@@ -14,6 +14,7 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  emailVerified?: boolean;
   photoUrl?: string;
 }
 
@@ -100,7 +101,7 @@ export interface HistoryEvent {
   details?: string;
 }
 
-export type ViewState = 'dashboard' | 'calculator' | 'settings' | 'profile' | 'about' | 'test' | 'workout' | 'nutrition' | 'posture' | 'progress' | 'notes' | 'app';
+export type ViewState = 'dashboard' | 'calculator' | 'settings' | 'profile' | 'about' | 'test' | 'workout' | 'nutrition' | 'posture' | 'progress' | 'notes' | 'app' | 'duyuru';
 
 
 export interface ExerciseLogEntry {

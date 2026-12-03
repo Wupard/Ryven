@@ -6,6 +6,7 @@ import { Login } from './components/Login';
 import { RyvenMark } from './components/RyvenMark';
 import { FitnessWorkspace } from './components/fitness/FitnessWorkspace';
 import { AndroidUpdatePrompt } from './components/fitness/AndroidUpdatePrompt';
+import { requestInitialAnnouncementPermission } from './services/announcements';
 import { User } from './types';
 
 export const App = () => {
@@ -14,6 +15,7 @@ export const App = () => {
   const [loading, setLoading] = useState(true);
   const [showIntro, setShowIntro] = useState(() =>
     android && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [permissionChecked, setPermissionChecked] = useState(false);
 
   useEffect(() => {
     if (!showIntro) return;
@@ -22,21 +24,34 @@ export const App = () => {
     return () => window.clearTimeout(timeout);
   }, [showIntro]);
 
+  useEffect(() => {
+    if (!android || showIntro) return;
+    let active = true;
+    void requestInitialAnnouncementPermission().catch(() => {}).finally(() => {
+      if (active) setPermissionChecked(true);
+    });
+    return () => { active = false; };
+  }, [android, showIntro]);
+
   useEffect(() => onAuthStateChanged(auth, current => {
     setUser(current ? {
       id: current.uid,
       name: current.displayName || 'Ryven',
       email: current.email ?? '',
+      emailVerified: current.emailVerified,
       photoUrl: current.photoURL ?? undefined,
     } : null);
     setLoading(false);
   }), []);
 
   return <>
-    {android && <AndroidUpdatePrompt ready={!showIntro} />}
+    {android && <AndroidUpdatePrompt ready={!showIntro && permissionChecked} />}
     <div inert={showIntro || undefined}>
       {loading ? <main className="wfit-design" role="status">Yükleniyor…</main>
-        : user ? <FitnessWorkspace key={user.id} user={user} /> : <Login onLogin={setUser} />}
+        : user ? <FitnessWorkspace key={user.id} user={user} /> : <Login onLogin={profile => {
+          const current = auth.currentUser;
+          setUser({ ...profile, emailVerified: current !== null && current.uid === profile.id && current.emailVerified });
+        }} />}
     </div>
     {showIntro && <div className="android-intro" aria-hidden="true" onAnimationEnd={event => {
       if (event.target === event.currentTarget) setShowIntro(false);
