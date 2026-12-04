@@ -1,9 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { dateLabel, Day, FitnessStore, Measurement } from './data';
-import { WorkoutHistory } from './Training';
 import { estimatedMax, liftSessions, metric as formatMetric, movementKey, recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setLabel, strengthChange } from './trainingMetrics';
 import './expressiveProgress.css';
-import { MovementStats } from './TrainingInsights';
 import { Feedback, Field, FormDialog, Icon, Tabs, Title } from './ui';
 
 const metrics = [
@@ -273,7 +271,6 @@ export function Progress({ store, date, initialTab = 0, onAppearance }: { store:
     <section ref={historyRef} className="ep-history"><div className="ep-section"><h2>Antrenman geçmişi</h2></div>
       {history.map(({ key, workout, index }) => { const lifts = recordedLifts(workout); return <details key={`${key}-${workout.id}-${index}`} className="ep-tile ep-move ep-history-card"><summary><span className="ep-symbol"><Icon name="clock" size={22} /></span><span className="ep-info"><b>{workout.name || 'Antrenman'}</b><small>{shortDate(key)} · {lifts.length} hareket</small></span><Icon name="chevron" size={18} /></summary><div className="ep-body">{lifts.map((lift, i) => <p className="ep-history-set" key={i}><b>{lift.name}</b><br />{recordedSets(lift).map(setLabel).join(', ') || '—'}</p>)}</div></details>; })}
       {!history.length && <div className="ep-empty"><span className="ep-symbol"><Icon name="chart" size={22} /></span><b>Henüz antrenman yok</b><p> Tamamladığın antrenmanlar burada görünecek.</p></div>}
-      <details className="ep-extra"><summary>Geçmiş yönetimi ve ayrıntılı istatistikler</summary><WorkoutHistory store={store} date={date} /><MovementStats store={store} date={date} /></details>
     </section>
     {editing && <MeasurementDialog store={store} date={date} selection={editing} onClose={() => setEditing(undefined)} />}
   </section>;
