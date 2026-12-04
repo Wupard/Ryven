@@ -40,7 +40,7 @@ export function MobileNavigation({
   const [dragging,setDragging]=useState<ViewState>();
   const [dragTarget,setDragTarget]=useState<'pins'|'list'>();
   const [dragPosition,setDragPosition]=useState({x:0,y:0});
-  const drag=useRef<{item:Destination;pointer:number;active:boolean;x:number;y:number;timer:number}>();
+  const drag=useRef<{item:Destination;pointer:number;active:boolean;x:number;y:number;timer:number}|undefined>(undefined);
   function clearDrag(){if(drag.current)window.clearTimeout(drag.current.timer);drag.current=undefined;setDragging(undefined);setDragTarget(undefined);}
   function zoneAt(x:number,y:number){const element=document.elementFromPoint(x,y);return element?.closest('[data-drop-zone="pins"]')?'pins':element?.closest('[data-drop-zone="list"]')?'list':undefined;}
   const press = useRef<{ timer: number; x: number; y: number }>(undefined);
