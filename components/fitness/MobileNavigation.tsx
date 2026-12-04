@@ -3,7 +3,7 @@ import type { ViewState } from '../../types';
 import type { symbols } from './icons';
 import { NavigationIcon } from './navigationIcons';
 import { maxPinned } from './navigationPreferences';
-import { DialogClose } from './ui';
+import { DismissibleDialog, DialogClose } from './ui';
 import './navigation.css';
 
 export type Destination = readonly [ViewState, keyof typeof symbols, string, string?];
@@ -37,7 +37,6 @@ export function MobileNavigation({
   const swipe = useRef<{ id: number; x: number; y: number }>(undefined);
   const suppressClick = useRef(false);
   const held = useRef(false);
-  const backdrop = useRef(false);
   const [dragging,setDragging]=useState<ViewState>();
   const [dragTarget,setDragTarget]=useState<'pins'|'list'>();
   const [dragPosition,setDragPosition]=useState({x:0,y:0});
@@ -192,10 +191,8 @@ export function MobileNavigation({
       </div>
     </nav>
 
-    <dialog ref={sheet} id={sheetId} className="expressive-sheet" aria-labelledby={titleId}
-      onCancel={event => { event.preventDefault(); onClose(); }}
-      onPointerDown={event => { backdrop.current = event.target === event.currentTarget; }}
-      onClick={event => { if (backdrop.current && event.target === event.currentTarget) onClose(); }}>
+    <DismissibleDialog ref={sheet} id={sheetId} className="expressive-sheet" aria-labelledby={titleId}
+      onDismiss={onClose} onCancel={event => { event.preventDefault(); onClose(); }}>
       <div className="sheethead" {...swipeHandlers('down')}>
         <span className="sheetgrip" />
         <div className="heading">
@@ -237,10 +234,10 @@ export function MobileNavigation({
         </div>
       </div>
       {dragging && <div className="nav-drag-preview" style={{left:dragPosition.x,top:dragPosition.y}} aria-hidden="true"><NavigationIcon id={dragging}/>{destinations.find(item=>item[0]===dragging)?.[2]}</div>}
-    </dialog>
+    </DismissibleDialog>
 
-    <dialog ref={context} className="expressive-sheet context" aria-labelledby={contextTitleId}
-      onCancel={event => { event.preventDefault(); setAction(undefined); }}>
+    <DismissibleDialog ref={context} className="expressive-sheet context" aria-labelledby={contextTitleId}
+      onDismiss={() => setAction(undefined)} onCancel={event => { event.preventDefault(); setAction(undefined); }}>
       <h2 id={contextTitleId}>{action?.[2]}</h2>
       <button type="button" onClick={() => {
         context.current?.close();
@@ -248,6 +245,6 @@ export function MobileNavigation({
         setAction(undefined);
       }}>{action && pins.includes(action[0]) ? 'Sabitlemeyi kaldır' : 'Alt bara sabitle'}</button>
       <button type="button" onClick={() => setAction(undefined)}>Vazgeç</button>
-    </dialog>
+    </DismissibleDialog>
   </div>;
 }

@@ -1,14 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { checkAndroidVersion, latestApkUrl } from '../../services/androidRelease';
 import { AnnouncementSettings } from './AnnouncementSettings';
-import { Title } from './ui';
+import { Icon, Title } from './ui';
 
 const reminderId = 41;
 
 export function AndroidSettings() {
   const [time, setTime] = useState('18:00');
-  const [enabled, setEnabled] = useState(false);
+  const [scheduledTime, setScheduledTime] = useState<string>();
+  const [loadingReminder, setLoadingReminder] = useState(true);
+  const reminderTitle = useId();
   const [reminderStatus, setReminderStatus] = useState('');
   const [versionStatus, setVersionStatus] = useState('');
   const [update, setUpdate] = useState(false);
@@ -22,10 +24,15 @@ export function AndroidSettings() {
       const reminder = notifications.find(({ id }) => id === reminderId);
       const schedule = reminder?.schedule?.on;
       if (schedule?.hour !== undefined && schedule.minute !== undefined) {
-        setEnabled(true);
-        setTime([schedule.hour, schedule.minute].map(value => String(value).padStart(2, '0')).join(':'));
+        const savedTime = [schedule.hour, schedule.minute].map(value => String(value).padStart(2, '0')).join(':');
+        setScheduledTime(savedTime);
+        setTime(savedTime);
       }
-    }).catch(() => { if (active) setReminderStatus('Hatırlatma durumu alınamadı.'); });
+    }).catch(() => {
+      if (active) setReminderStatus('Hatırlatma durumu alınamadı.');
+    }).finally(() => {
+      if (active) setLoadingReminder(false);
+    });
     return () => { active = false; };
   }, []);
 
@@ -35,7 +42,7 @@ export function AndroidSettings() {
     try {
       if (remove) {
         await LocalNotifications.cancel({ notifications: [{ id: reminderId }] });
-        setEnabled(false);
+        setScheduledTime(undefined);
         setReminderStatus('Hatırlatma kapatıldı.');
         return;
       }
@@ -51,7 +58,7 @@ export function AndroidSettings() {
         id: reminderId, title: 'Ryven', body: 'Bugünkü antrenman ve postür planına göz at.',
         schedule: { on: { hour, minute } },
       }] });
-      setEnabled(true);
+      setScheduledTime(time);
       setReminderStatus('Günlük hatırlatma ayarlandı.');
     } catch {
       setReminderStatus('Hatırlatma güncellenemedi. Tekrar dene.');
@@ -81,14 +88,29 @@ export function AndroidSettings() {
 
   return <>
     <AnnouncementSettings />
-    <article className="card stack">
-      <Title icon="bell">Günlük hatırlatma</Title>
-      <label>Saat<input type="time" value={time} required disabled={saving} onChange={event => setTime(event.target.value)} /></label>
-      <div className="tool-actions">
-        <button type="button" className="secondary" disabled={saving || !time} onClick={() => void setReminder(false)}>Hatırlatmayı ayarla</button>
-        {enabled && <button type="button" className="secondary" disabled={saving} onClick={() => void setReminder(true)}>Hatırlatmayı kapat</button>}
+    <article className="card daily-reminder" aria-labelledby={reminderTitle}>
+      <div className="daily-reminder-heading">
+        <span className="daily-reminder-icon"><Icon name="bell" size={23} /></span>
+        <h2 id={reminderTitle}>Günlük hatırlatma</h2>
+        <span className="daily-reminder-state" data-active={Boolean(scheduledTime)}>
+          {loadingReminder ? 'Yükleniyor…' : scheduledTime ? 'Açık' : 'Kapalı'}
+        </span>
       </div>
-      {reminderStatus && <p className="muted" role="status">{reminderStatus}</p>}
+      <p className="muted">Antrenman ve postür planın için her gün bildirim al.</p>
+      <div className="daily-reminder-time">
+        <label>Saat<input type="time" value={time} required disabled={loadingReminder || saving}
+          onChange={event => setTime(event.target.value)} /></label>
+        {scheduledTime && <small>Ayarlanan saat <strong>{scheduledTime}</strong></small>}
+      </div>
+      <div className="daily-reminder-actions">
+        <button type="button" className="primary" disabled={loadingReminder || saving || !time}
+          onClick={() => void setReminder(false)}>
+          {scheduledTime ? time === scheduledTime ? 'Saati kaydet' : 'Saati güncelle' : 'Hatırlatmayı aç'}
+        </button>
+        {scheduledTime && <button type="button" className="secondary" disabled={saving}
+          onClick={() => void setReminder(true)}>Kapat</button>}
+      </div>
+      {reminderStatus && <p className="muted daily-reminder-feedback" role="status">{reminderStatus}</p>}
     </article>
     <article className="card stack">
       <Title icon="info">Uygulama sürümü</Title>

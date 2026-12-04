@@ -43,3 +43,110 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.wfit-design .daily-reminder {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  border: 1px solid var(--nav-outline);
+}
+
+.daily-reminder-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.wfit-design .daily-reminder-heading h2 {
+  flex: 1;
+  min-width: min(100%, 110px);
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 760;
+  line-height: 1.2;
+}
+
+.daily-reminder-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 16px;
+  background: var(--nav-container);
+  color: var(--nav-oncontainer);
+}
+
+.daily-reminder-state {
+  padding: 5px 9px;
+  border-radius: 99px;
+  background: var(--nav-high);
+  color: var(--nav-muted);
+  font-size: .75rem;
+  font-weight: 720;
+}
+
+.daily-reminder-state[data-active="true"] {
+  background: var(--nav-container);
+  color: var(--nav-oncontainer);
+}
+
+.daily-reminder-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--nav-bg);
+}
+
+.wfit-design .daily-reminder-time label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: var(--nav-muted);
+}
+
+.wfit-design .daily-reminder-time input {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--nav-outline);
+  border-radius: 12px;
+  background: var(--nav-surface);
+  color: var(--nav-ink);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-reminder-time small {
+  color: var(--nav-muted);
+}
+
+.daily-reminder-time strong {
+  display: block;
+  color: var(--nav-ink);
+}
+
+.daily-reminder-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.daily-reminder-actions > :only-child {
+  grid-column: 1 / -1;
+}
+
+.wfit-design .daily-reminder-actions button {
+  min-height: 44px;
+  white-space: normal;
+}
+
+.wfit-design .daily-reminder-feedback {
+  font-size: .875rem;
+}

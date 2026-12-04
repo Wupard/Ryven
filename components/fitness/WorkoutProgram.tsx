@@ -1,6 +1,6 @@
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { dateLabel, Day, FitnessStore, Lift, LiftSet, WorkoutEntry } from './data';
-import { DialogClose, Feedback, Icon, Title } from './ui';
+import { DismissibleDialog, DialogClose, Feedback, Icon, Title } from './ui';
 import { accountPlan, completedExercises, dateFilter, planDayIndex, planGroups, PlanDay, PlannedExercise } from './workoutPlan';
 
 import { ProgramEditor } from './ProgramEditor';
@@ -264,7 +264,7 @@ export function QuickWorkoutLog({ store, date, draftScope, onClose }: {
 
   useLayoutEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
 
-  return <dialog className="dialog quick-workout-log" ref={dialog} aria-labelledby={titleId} onClose={onClose}>
+  return <DismissibleDialog className="dialog quick-workout-log" ref={dialog} aria-labelledby={titleId} onClose={onClose}>
     <div className="row between"><h2 id={titleId}>Hızlı set kaydı</h2><DialogClose onClick={() => dialog.current?.close()} /></div>
     {!groups.length && <p>Önce programına bir hareket ekle.</p>}
     <label>Kategori<select aria-label="Kategori" value={group} onChange={event => { setGroup(event.target.value); setSelection(''); }}>
@@ -279,7 +279,7 @@ export function QuickWorkoutLog({ store, date, draftScope, onClose }: {
       <ProgramExercise key={selection} store={store} date={date} draftScope={draftScope}
         program={selected.program} exercise={selected.exercise} alwaysOpen />
     </ul>}
-  </dialog>;
+  </DismissibleDialog>;
 }
 
 const weekdayNames = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];

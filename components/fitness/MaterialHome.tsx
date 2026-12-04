@@ -7,7 +7,7 @@ import { measurements } from './Progress';
 import { WeeklySummary } from './TrainingInsights';
 import { metric, shiftDate, strengthChange, weeklyTraining, workoutCalendar } from './trainingMetrics';
 import { accountPlan, planDayIndex } from './workoutPlan';
-import { Check, DialogClose, Feedback, Icon } from './ui';
+import { DismissibleDialog, Check, DialogClose, Feedback, Icon } from './ui';
 import { QuickWorkoutLog } from './WorkoutProgram';
 import './materialHome.css';
 
@@ -54,7 +54,7 @@ function HomePosture({ store, date }: { store: FitnessStore; date: string }) {
       </button>)}</div>
     <progress max={100} value={percent} aria-label="Günlük postür ilerlemesi" />
     <small>Günlük ilerleme · %{percent}</small>
-    <dialog className="dialog home-routine-dialog" aria-labelledby="home-routine-title" ref={sheet} onClose={() => setPeriod(undefined)}>
+    <DismissibleDialog className="dialog home-routine-dialog" aria-labelledby="home-routine-title" ref={sheet} onClose={() => setPeriod(undefined)}>
       {period && selected && <>
         <div className="row between"><h2 id="home-routine-title">{periods[period]} rutini</h2>
           <DialogClose onClick={() => sheet.current?.close()} /></div>
@@ -78,7 +78,7 @@ function HomePosture({ store, date }: { store: FitnessStore; date: string }) {
         <Feedback message={store.error} />
         <button autoFocus type="button" className="primary" onClick={() => sheet.current?.close()}>Bitti</button>
       </>}
-    </dialog>
+    </DismissibleDialog>
   </section>;
 }
 
