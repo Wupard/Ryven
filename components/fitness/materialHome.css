@@ -284,3 +284,10 @@
 .wfit-design .home-appearance-dialog > .primary {
   margin-top: 16px;
 }
+
+.wfit-design .home-greeting {
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}

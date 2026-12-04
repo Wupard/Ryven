@@ -1,0 +1,477 @@
+.wfit-design[data-page='workout'] .main {
+  background: var(--nav-bg);
+}
+
+.wfit-design .expressive-workout {
+  width: min(100%, 452px);
+  margin-inline: auto;
+  color: var(--nav-ink);
+  font: 14px/normal 'Roboto Flex Variable', Roboto, system-ui, sans-serif;
+}
+
+.wfit-design .expressive-workout small {
+  color: var(--nav-muted);
+  font-size: 12px;
+  font-weight: 480;
+}
+
+.expressive-workout-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.wfit-design .expressive-workout-heading h1 {
+  font-size: 34px;
+  line-height: normal;
+  font-weight: 760;
+  letter-spacing: -1.8px;
+}
+
+.wfit-design .expressive-workout :where(.workout-round, .workout-exercise button) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  flex-shrink: 0;
+  background: var(--nav-outline);
+  border-radius: 50%;
+}
+
+.wfit-design .expressive-workout button:focus-visible {
+  outline: 3px solid var(--nav-primary);
+  outline-offset: 3px;
+}
+
+.workout-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin: 18px 0;
+}
+
+.wfit-design .workout-week button {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  border-radius: 24px;
+  background: var(--nav-surface);
+}
+
+.workout-week b { font-size: 19px; }
+
+.wfit-design .workout-week button[aria-pressed='true'] {
+  background: var(--nav-primary);
+  color: var(--nav-on);
+  border-radius: 14px;
+}
+
+.workout-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 36px 36px 12px 36px;
+  padding: 22px;
+  background: var(--nav-container);
+  color: var(--nav-oncontainer);
+}
+
+.workout-hero::before {
+  position: absolute;
+  content: '';
+  z-index: -1;
+  right: -45px;
+  top: 0;
+  width: 210px;
+  height: 210px;
+  background: var(--nav-primary);
+  opacity: .12;
+  transform: rotate(18deg);
+  clip-path: polygon(50% 0,63% 15%,83% 7%,87% 29%,100% 50%,87% 70%,83% 93%,63% 85%,50% 100%,37% 85%,17% 93%,13% 70%,0 50%,13% 29%,17% 7%,37% 15%);
+  pointer-events: none;
+}
+
+.wfit-design .workout-hero h2 {
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+  font-size: 36px;
+  font-weight: 790;
+  letter-spacing: -1.5px;
+}
+.wfit-design .workout-hero small { color: inherit; }
+.workout-hero p { opacity: .8; }
+
+.program-screen .workout-cta span { margin-right: 9px; }
+
+.workout-flower {
+  position: absolute;
+  z-index: -1;
+  top: -25px;
+  right: -25px;
+  width: 170px;
+  height: 170px;
+  opacity: .12;
+  pointer-events: none;
+}
+
+.wfit-design .expressive-workout .workout-cta {
+  width: 100%;
+  margin-top: 18px;
+  padding: 15px;
+  background: var(--nav-primary);
+  color: var(--nav-on);
+  border-radius: 40px;
+  font-weight: 650;
+}
+
+.workout-sectionhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 24px 0 12px;
+}
+
+.wfit-design .workout-sectionhead h2 { font-size: 23px; }
+
+.workout-exercise {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 0;
+  padding: 17px;
+  border-radius: 26px 12px 26px 12px;
+  background: var(--nav-surface);
+}
+.workout-exercise:nth-child(even) { border-radius: 12px 26px 12px 26px; }
+.workout-exercise-symbol {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  font-size: 20px;
+  background: var(--nav-container);
+  color: var(--nav-oncontainer);
+  border-radius: 50% 50% 18% 50%;
+}
+.workout-exercise:nth-child(3n) .workout-exercise-symbol { border-radius: 12px; transform: rotate(-8deg); }
+.workout-exercise:nth-child(3n+1) .workout-exercise-symbol { border-radius: 50% 50% 12px 12px; }
+.workout-exercise-description { flex: 1; min-width: 0; z-index: 1; overflow-wrap: anywhere; }
+.wfit-design .workout-exercise h3 { margin: 0 0 7px; font-size: 17px; }
+.workout-exercise-number {
+  position: absolute;
+  right: 48px;
+  bottom: -16px;
+  font-size: 78px;
+  font-weight: 900;
+  opacity: .06;
+  pointer-events: none;
+}
+
+.workout-secondary-actions { display: grid; gap: 8px; margin-top: 16px; }
+.workout-secondary-actions summary { cursor: pointer; padding: 8px 0; }
+
+.active-workout-screen .expressive-workout-heading { margin-bottom: 15px; }
+.wfit-design .active-workout-screen .expressive-workout-heading .workout-round {
+  width: 46px;
+  height: 46px;
+  background: var(--nav-surface);
+}
+.active-workout-screen .workout-hero {
+  border-radius: 34px 34px 18px 34px;
+  padding: 20px;
+}
+.wfit-design .active-workout-screen .workout-hero h2 {
+  font-size: 38px;
+  letter-spacing: -1.6px;
+  margin: 17px 0 4px;
+}
+.active-workout-screen .workout-flower {
+  top: -30px;
+  right: -30px;
+  width: 155px;
+  height: 155px;
+  opacity: .1;
+}
+.workout-progress {
+  height: 8px;
+  overflow: hidden;
+  margin: 12px 0 7px;
+  border-radius: 20px;
+  background: var(--nav-outline);
+}
+.workout-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--nav-primary);
+}
+.workout-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wfit-design .expressive-workout .workout-soft { padding: 12px 16px; background: var(--nav-surface); border-radius: 40px; }
+
+.workout-clock-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 7px;
+}
+.workout-tile {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 18px;
+  border-radius: 28px 28px 12px 28px;
+  background: var(--nav-surface);
+}
+.workout-tile:nth-child(even) { border-radius: 12px 32px 32px 32px; }
+.workout-value {
+  font-size: 28px;
+  font-weight: 780;
+  font-variation-settings: 'opsz' 36;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1px;
+  margin: 6px 0;
+}
+.active-workout-screen .workout-sectionhead { margin-top: 25px; }
+.wfit-design .active-workout-screen .workout-sectionhead h2 { font-size: 26px; font-weight: 760; }
+.wfit-design .active-workout-screen .workout-add-set {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  border-radius: 24px;
+  padding: 0 16px;
+  background: var(--nav-container);
+  color: var(--nav-oncontainer);
+  font-weight: 650;
+}
+
+@media (max-width: 760px) {
+  .wfit-design[data-page='workout'] .main {
+    padding-top: max(18px, env(safe-area-inset-top));
+    padding-inline: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wfit-design .expressive-workout button {
+    transition: background .22s, border-radius .35s cubic-bezier(.2, 0, 0, 1), transform .2s;
+  }
+  .workout-progress span { transition: width .45s cubic-bezier(.2, 0, 0, 1); }
+  .workout-exercise, .expressive-workout .workout-hero { animation: workout-enter .35s cubic-bezier(.2, 0, 0, 1) both; }
+
+  @keyframes workout-enter {
+    from { opacity: 0; transform: translateY(8px) scale(.98); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+.wfit-design .active-workout-screen .workout-set-counter {
+  display: block;
+  margin-top: 4px;
+  color: var(--nav-muted);
+  font-size: 12px;
+}
+.wfit-design .active-workout-screen .workout-set-head,
+.wfit-design .active-workout-screen .workout-set-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0,1fr) minmax(0,1fr) 48px;
+  gap: 8px;
+  align-items: center;
+}
+.wfit-design .active-workout-screen .workout-set-head {
+  padding: 0 12px 8px;
+  color: var(--nav-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+.wfit-design .active-workout-screen .workout-set-list {
+  display: grid;
+  gap: 5px;
+}
+.wfit-design .active-workout-screen .workout-set-row {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--nav-surface);
+  border-radius: 12px;
+  padding: 12px;
+  min-height: 76px;
+  border: 1px solid transparent;
+  transition: background .3s,border-radius .4s cubic-bezier(.2,0,0,1.25),border-color .25s;
+}
+.wfit-design .active-workout-screen .workout-set-row:first-child {
+  border-radius: 28px 28px 12px 12px;
+}
+.wfit-design .active-workout-screen .workout-set-row:last-child {
+  border-radius: 12px 12px 28px 28px;
+}
+.wfit-design .active-workout-screen .workout-set-row:only-child {
+  border-radius: 28px;
+}
+.wfit-design .active-workout-screen .workout-set-row:before {
+  content: attr(data-number);
+  position: absolute;
+  right: 44px;
+  top: -15px;
+  font-size: 94px;
+  font-weight: 850;
+  line-height: 1;
+  color: var(--nav-primary);
+  opacity: .045;
+  z-index: -1;
+  pointer-events: none;
+}
+.wfit-design .active-workout-screen .workout-set-row[data-state="current"] {
+  border-color: var(--nav-primary);
+  background: color-mix(in srgb,var(--nav-surface) 88%,var(--nav-primary));
+}
+.wfit-design .active-workout-screen .workout-set-row[data-state="complete"] {
+  background: var(--nav-container);
+  color: var(--nav-oncontainer);
+  border-radius: 25px;
+}
+.wfit-design .active-workout-screen .workout-set-index {
+  font-size: 23px;
+  font-weight: 780;
+  color: var(--nav-muted);
+  text-align: center;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+}
+.wfit-design .active-workout-screen [data-state="current"] .workout-set-index,.wfit-design .active-workout-screen [data-state="complete"] .workout-set-index {
+  color: var(--nav-primary);
+}
+.wfit-design .active-workout-screen .workout-set-field {
+  display: flex;
+  align-items: center;
+  background: var(--nav-bg);
+  border-radius: 17px;
+  min-width: 0;
+  min-height: 49px;
+  padding: 0 8px;
+  gap: 3px;
+  border: 1px solid transparent;
+  transition: border-color .2s;
+}
+.wfit-design .active-workout-screen .workout-set-field:focus-within {
+  border-color: var(--nav-primary);
+}
+.wfit-design .active-workout-screen .workout-set-field input[type=number] {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--nav-ink);
+  padding: 10px 0;
+  width: 100%;
+  min-width: 0;
+  font-size: 23px;
+  font-weight: 730;
+  letter-spacing: -.5px;
+  text-align: center;
+  outline: none;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.wfit-design .active-workout-screen .workout-set-field input::-webkit-inner-spin-button,
+.wfit-design .active-workout-screen .workout-set-field input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.wfit-design .active-workout-screen .workout-set-field span {
+  font-size: 11px;
+  color: var(--nav-muted);
+}
+.wfit-design .active-workout-screen [data-state="complete"] .workout-set-field {
+  background: color-mix(in srgb,var(--nav-container) 65%,var(--nav-bg));
+}
+.wfit-design .active-workout-screen .workout-set-toggle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  cursor: pointer;
+}
+.wfit-design .active-workout-screen .workout-set-toggle input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+.wfit-design .active-workout-screen .workout-set-check {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2px solid var(--nav-muted);
+  color: var(--nav-muted);
+  transition: background .25s,color .25s,border-radius .4s cubic-bezier(.2,0,0,1.4),transform .25s;
+}
+.wfit-design .active-workout-screen .workout-set-check svg {
+  width: 22px;
+  height: 22px;
+  opacity: .65;
+}
+.wfit-design .active-workout-screen .workout-set-toggle input:checked + .workout-set-check {
+  background: var(--nav-primary);
+  color: var(--nav-on);
+  border-color: var(--nav-primary);
+  border-radius: 15px;
+  transform: rotate(-5deg);
+}
+.wfit-design .active-workout-screen .workout-set-toggle input:checked + .workout-set-check svg {
+  opacity: 1;
+  transform: rotate(5deg);
+}
+.wfit-design .active-workout-screen .workout-set-toggle input:focus-visible + .workout-set-check {
+  outline: 3px solid var(--nav-primary);
+  outline-offset: 3px;
+}
+.wfit-design .active-workout-screen .workout-set-toggle:active .workout-set-check {
+  scale: .9;
+}
+.wfit-design .active-workout-screen .workout-set-footer {
+  margin-top: 15px;
+}
+.wfit-design .active-workout-screen .workout-set-footer .workout-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  margin-top: 10px;
+  border-radius: 100px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.wfit-design .active-workout-screen .workout-set-footer .workout-cta:disabled {
+  opacity: .55;
+}
+
+@media (max-width: 360px) {
+.wfit-design .active-workout-screen .workout-set-head,
+.wfit-design .active-workout-screen .workout-set-row {
+  grid-template-columns: 34px minmax(0,1fr) minmax(0,1fr) 44px;
+  gap: 5px;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.wfit-design .active-workout-screen .workout-set-field input[type=number] {
+  font-size: 19px;
+}
+.wfit-design .active-workout-screen .workout-set-field {
+  padding: 0 5px;
+}
+}

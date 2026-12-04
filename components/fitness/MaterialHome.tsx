@@ -80,8 +80,8 @@ function HomePosture({ store, date }: { store: FitnessStore; date: string }) {
   </section>;
 }
 
-export function Home({ store, date, onNavigate, onStart, onHistory }: {
-  store: FitnessStore; date: string; onNavigate: (view: ViewState) => void; onStart: () => void; onHistory: () => void;
+export function Home({ store, date, name, hasActiveSession, onNavigate, onStart, onHistory }: {
+  store: FitnessStore; date: string; name: string; hasActiveSession: boolean; onNavigate: (view: ViewState) => void; onStart: () => void; onHistory: () => void;
 }) {
   const days = store.data.days ?? {};
   const today = days[date] ?? {};
@@ -102,25 +102,26 @@ export function Home({ store, date, onNavigate, onStart, onHistory }: {
   const maxReps = Math.max(1, ...daily.map(day => day.reps ?? 0));
   const strength = strengthChange(days, date);
   const strengthEnd = 16 - Math.max(-13, Math.min(13, (strength.change ?? 0) / 2));
-  const { kcal, protein } = totals(today.meals);
+  const { kcal, protein, carbs, fat } = totals(today.meals);
   const goals = store.data.goals;
   const latestWeight = measurements(days).filter(entry => entry.date <= date && typeof entry.weight === 'number').at(-1);
   const hasMeals = !!today.meals?.length;
   const signed = strength.change === undefined ? '—' : `${strength.change > 0 ? '+' : ''}${metric(strength.change)}%`;
 
   return <section className="page material-home" id="home" aria-label="Ana sayfa">
+    <p className="home-greeting">Merhaba, {name}</p>
     <article className="card hero workout-home">
       <div className="row between"><strong>Bugünkü antrenman</strong>
-        <span className="home-chip">{calendar.at(-1)?.status === 'complete' ? 'Tamamlandı' : hasProgram ? 'Hazır' : 'Dinlenme'}</span>
+        <span className="home-chip">{hasActiveSession ? 'Sürüyor' : calendar.at(-1)?.status === 'complete' ? 'Tamamlandı' : hasProgram ? 'Hazır' : 'Dinlenme'}</span>
       </div>
       <h2>{program.name}</h2>
       {hasProgram
         ? <div className="home-chips"><span className="home-chip">{program.exercises.length} hareket</span>
           <span className="home-chip">{setCount} set</span></div>
         : <p>Bugün programında antrenman yok.</p>}
-      <button type="button" className="primary home-launch" onClick={hasProgram ? onStart : () => onNavigate('workout')}>
-        <Icon name={hasProgram ? 'play' : 'calendar'} size={19} />
-        {hasProgram ? 'Antrenmana başla' : 'Programı aç'}
+      <button type="button" className="primary home-launch" onClick={hasProgram || hasActiveSession ? onStart : () => onNavigate('workout')}>
+        <Icon name={hasProgram || hasActiveSession ? 'play' : 'calendar'} size={19} />
+        {hasActiveSession ? 'Antrenmana devam et' : hasProgram ? 'Antrenmana başla' : 'Programı aç'}
       </button>
     </article>
 
@@ -183,10 +184,15 @@ export function Home({ store, date, onNavigate, onStart, onHistory }: {
     <HomePosture store={store} date={date} />
 
     <section className="home-intake" aria-labelledby="home-intake-heading">
-      <h2 id="home-intake-heading">Günlük takip</h2>
+      <div className="row between">
+        <h2 id="home-intake-heading">Günlük takip</h2>
+        <button type="button" className="home-link" onClick={() => onNavigate('nutrition')}>Diyet <Icon name="chevron" size={15} /></button>
+      </div>
       <div className="home-pair">
         {([{ label: 'Kalori', value: kcal, target: goals?.kcal, unit: 'kcal' },
-          { label: 'Protein', value: protein, target: goals?.protein, unit: 'g' }] as const).map(({ label, value, target, unit }) =>
+          { label: 'Protein', value: protein, target: goals?.protein, unit: 'g' },
+          { label: 'Karbonhidrat', value: carbs, target: goals?.carbs, unit: 'g' },
+          { label: 'Yağ', value: fat, target: goals?.fat, unit: 'g' }] as const).map(({ label, value, target, unit }) =>
           <article key={label} className="card">
             <h3>{label}</h3><strong className="home-reading">{hasMeals ? metric(value) : '—'} <small>{unit}</small></strong>
             {target ? <><progress value={Math.min(value, target)} max={target} aria-label={`Günlük ${label.toLocaleLowerCase('tr')} hedefi`} />

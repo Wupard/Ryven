@@ -59,7 +59,10 @@ export const App = () => {
       {loading ? <main className="wfit-design" role="status">Yükleniyor…</main>
         : user ? <FitnessWorkspace key={user.id} user={user} /> : <Login onLogin={profile => {
           const current = auth.currentUser;
-          setUser({ ...profile, emailVerified: current !== null && current.uid === profile.id && current.emailVerified });
+          // A completed login callback can arrive after sign-out or an account switch.
+          if (current?.uid === profile.id) {
+            setUser({ ...profile, emailVerified: current.emailVerified });
+          }
         }} />}
     </div>
     {showIntro && <div className="android-intro" aria-hidden="true" onAnimationEnd={event => {

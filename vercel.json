@@ -11,6 +11,6 @@
     { "src": "^/Ryven/api/announcement-events$", "dest": "/api/announcement-events" },
     { "src": "^/Ryven/(sw\\.js|manifest\\.webmanifest)$", "headers": { "Cache-Control": "no-cache" }, "continue": true },
     { "handle": "filesystem" },
-    { "src": "^/Ryven/(?:dashboard|workout|nutrition|posture|progress|profile|settings|calculator|notes|about|app|duyuru)?/?$", "dest": "/Ryven/index.html" }
+    { "src": "^/Ryven/(?:dashboard|workout|nutrition|posture|progress|profile|settings|calculator|notes|about|app|duyuru|notifications)?/?$", "dest": "/Ryven/index.html" }
   ]
 }

@@ -77,3 +77,24 @@ test('native color roles require a full hex palette and are selected using the r
   assert.equal(materialColors({ dark: true, night: palette }, 'light'), undefined);
   assert.equal(materialColors({ dark: true, night: { ...palette, primary: 'red' } }, 'dark'), undefined);
 });
+
+test('active workout retains timed sets and stores the finished session only once', async () => {
+  const { appendWorkout, startSession, workoutEntry } = await vite.ssrLoadModule('/components/fitness/activeWorkout.ts');
+  const session = startSession({ day: 'Cuma', name: 'Kuvvet', exercises: [
+    { group: 'Sırt', options: ['Row'], sets: 2 },
+    { group: 'Karın', options: ['Plank'], sets: 1, timedOption: 'Plank' },
+  ] }, day, 4);
+  session.exercises[0].rows[0] = { id: 'row', kg: '42.5', count: '8', done: true };
+  session.exercises[1].rows[0] = { id: 'plank', kg: '', count: '35', done: true };
+  session.finish = session.start + 93_000;
+  const entry = workoutEntry(session);
+  assert.equal(entry.id, session.id);
+  assert.equal(entry.durationSeconds, 93);
+  assert.deepEqual(entry.lifts.map(({ sets }) => sets), [
+    [{ number: 1, kg: 42.5, reps: 8 }],
+    [{ number: 1, seconds: 35 }],
+  ]);
+  const first = appendWorkout({ meals: [] }, entry);
+  assert.equal(appendWorkout(first, entry), first);
+  assert.deepEqual(first.meals, []);
+});

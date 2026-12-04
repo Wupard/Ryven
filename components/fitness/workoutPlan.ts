@@ -7,6 +7,7 @@ export type PlannedExercise = {
   target?: string;
   timedOption?: string;
   weightStepKg?: number;
+  restSeconds?: number;
 };
 
 export function validWeightStep(value: unknown): value is number {
@@ -131,6 +132,8 @@ function readExercise(exercise: Partial<PlannedExercise> | null): PlannedExercis
   return [{
     group,
     options,
+    restSeconds: typeof exercise.restSeconds === 'number' && Number.isInteger(exercise.restSeconds) && exercise.restSeconds >= 0 && exercise.restSeconds <= 3600
+      ? exercise.restSeconds : undefined,
     weightStepKg: validWeightStep(exercise.weightStepKg) ? exercise.weightStepKg : undefined,
     sets: typeof sets === 'number' && Number.isInteger(sets) && sets >= 1 && sets <= 20 ? sets : 3,
     target: typeof target === 'number' || typeof target === 'string' ? String(target) : undefined,

@@ -12,15 +12,17 @@ function readIds(key: string): string[] {
   return [];
 }
 
-export function NotificationBell({ accountId, open, onToggle }: {
+export function NotificationBell({ accountId, open, onToggle, page = false }: {
   accountId: string;
   open: boolean;
-  onToggle: () => void;
+  onToggle?: () => void;
+  page?: boolean;
 }) {
   const panel = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const storage = 'ryven:announcements:read:' + accountId;
   const [seen, setSeen] = useState(() => readIds(storage));
+  useEffect(() => { if (open) setSeen(readIds(storage)); }, [open, storage]);
   const [notices, setNotices] = useState<Announcement[]>();
   const [failed, setFailed] = useState(false);
 
@@ -53,14 +55,14 @@ export function NotificationBell({ accountId, open, onToggle }: {
 
   const unread = notices?.filter(notice => !seen.includes(notice.id)) ?? [];
   return <>
-    <button ref={trigger} type="button" className="round notification-bell" aria-controls={panel} aria-expanded={open}
+    {!page && <button ref={trigger} type="button" className="round notification-bell" aria-controls={panel} aria-expanded={open}
       aria-label={unread.length ? `Bildirimler, ${unread.length} okunmamış` : 'Bildirimler'} onClick={onToggle}>
       <Icon name="bell" />
       {unread.length > 0 && <span aria-hidden="true" />}
-    </button>
-    <section id={panel} className="card notifications" aria-label="Bildirimler" hidden={!open} inert={!open}
+    </button>}
+    <section id={panel} className={page ? 'card notification-page' : 'card notifications'} aria-label="Bildirimler" hidden={!open} inert={!open}
       onKeyDown={event => {
-        if (event.key === 'Escape') {
+        if (event.key === 'Escape' && onToggle) {
           onToggle();
           trigger.current?.focus();
         }
