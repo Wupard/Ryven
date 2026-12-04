@@ -2,8 +2,9 @@ import React, { ReactNode, useId, useLayoutEffect, useRef, useState } from 'reac
 import { symbols } from './icons';
 
 export function Icon({ name, size = 24 }: { name: keyof typeof symbols; size?: number }) {
-  return <span className="material-symbol" style={{ width: size, height: size }} aria-hidden="true"
-    dangerouslySetInnerHTML={{ __html: symbols[name] }} />;
+  const path = symbols[name].replace(/^<svg[^>]*>|<\/svg>\s*$/g, '');
+  return <svg className="material-symbol" width={size} height={size} viewBox="0 -960 960 960" fill="currentColor"
+    aria-hidden="true" dangerouslySetInnerHTML={{ __html: path }} />;
 }
 
 export function Title({ icon, children }: { icon: keyof typeof symbols; children: ReactNode }) {

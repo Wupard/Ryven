@@ -250,7 +250,8 @@
   gap: 4px;
   margin-block: 12px;
 }
-.wfit-design :is(.completion-grid li, .completion-legend li::before) {
+.wfit-design .completion-grid li,
+.wfit-design .completion-legend li::before {
   border-radius: 4px;
   background: var(--day-fill, transparent);
   border: 1px solid var(--day-border, var(--md-outline));
@@ -278,7 +279,6 @@
 .wfit-design .material-home .posture .bar { margin-block: 7px 4px; width: 100%; height: 8px; }
 .wfit-design .material-home .daily { min-height: 0; }
 .wfit-design .material-symbol { vertical-align: middle; display: inline-block; flex-shrink: 0; }
-.wfit-design .material-symbol svg { width: 100%; height: 100%; fill: currentColor; }
 
 @media (max-width: 980px) {
   .wfit-design .material-home { grid-template-columns: minmax(0, 1fr); }
@@ -332,3 +332,9 @@
 }
 .wfit-design .login-surface h1 { font-family: inherit; }
 .wfit-design .login-surface :is(input, button):focus-visible { outline-offset: 1px; }
+
+.wfit-design .checkcircle[data-checked='true'] {
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+  border-color: var(--md-primary);
+}
