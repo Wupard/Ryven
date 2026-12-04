@@ -1,0 +1,113 @@
+.eb-login {
+  --bg-main: var(--nav-bg);
+  --border-color: var(--nav-outline);
+  --text-main: var(--nav-ink);
+  --text-muted: var(--nav-muted);
+  --accent-primary: var(--nav-primary);
+  --accent-glow: color-mix(in srgb, var(--nav-primary) 25%, transparent);
+}
+
+.ryven-login-layout {
+  display: grid;
+  align-items: center;
+  gap: clamp(24px, 5vw, 72px);
+}
+
+.ryven-login-card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: clamp(16px, 4vw, 32px);
+  border: 1px solid var(--nav-outline);
+  border-radius: 32px;
+  background: var(--nav-surface);
+}
+
+.ryven-login-card h2 {
+  margin: 0 0 4px;
+  font-size: 1.45rem;
+  font-weight: 750;
+}
+
+.wfit-design .ryven-email-toggle {
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--nav-outline);
+  border-radius: 100px;
+  color: var(--nav-ink);
+  font-weight: 650;
+}
+
+.wfit-design .ryven-email-toggle:hover,
+.wfit-design .ryven-email-panel .login-selected {
+  background: var(--nav-container);
+  color: var(--nav-oncontainer);
+}
+
+.ryven-email-panel {
+  padding-top: 16px;
+  border-top: 1px solid var(--nav-outline);
+}
+
+.ryven-email-panel input {
+  font-size: 1rem;
+}
+
+.ryven-login-card :is(button, input):focus-visible {
+  outline: 2px solid var(--nav-primary);
+  outline-offset: 2px;
+}
+
+@media (min-width: 840px) {
+  .eb-login .eb-login-main {
+    width: min(100%, 1120px);
+    padding-inline: 40px;
+  }
+
+  .ryven-login-layout {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+
+  .eb-login .eb-login-intro {
+    justify-items: start;
+    text-align: start;
+    padding: clamp(24px, 5vw, 72px);
+    border-radius: 48px 48px 24px 48px;
+    background: var(--nav-container);
+    color: var(--nav-oncontainer);
+  }
+
+  .eb-login .eb-login-intro h1 {
+    text-align: start;
+  }
+
+  .eb-login .eb-login-intro :is(h1 span, p) {
+    color: inherit;
+  }
+
+  .eb-login .eb-login-mark {
+    background: #14110f;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .eb-login .eb-login-main {
+    padding-inline: 16px;
+  }
+
+  .eb-login .eb-login-intro {
+    gap: 16px;
+  }
+
+  .eb-login .eb-login-mark {
+    width: 116px;
+    height: 116px;
+    border-radius: 36px 36px 18px 36px;
+  }
+
+  .eb-login .eb-login-mark img {
+    width: 76px;
+    height: 76px;
+  }
+}
