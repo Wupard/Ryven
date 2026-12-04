@@ -1,3 +1,4 @@
+import './expressiveFinal.css';
 import { Capacitor } from '@capacitor/core';
 import { AndroidSettings } from './AndroidSettings';
 import React, { ReactNode, useState } from 'react';
@@ -14,7 +15,7 @@ export function ToolPage({ title, action, children }: { title: string; action?: 
   return <section className="page tool-page"><div className="sectionhead"><h1>{title}</h1>{action}</div>{children}</section>;
 }
 
-export function AccountProfile({ user, store }: { user: User; store: FitnessStore }) {
+export function AccountProfile({ user, store, onAppearance, onSettings, onAbout }: { user: User; store: FitnessStore; onAppearance: () => void; onSettings: () => void; onAbout: () => void }) {
   const [editor, setEditor] = useState({ open: false, revision: 0 });
   const profile = store.account.profile;
   const canEdit = store.status === 'ready' && !store.saving;
@@ -24,14 +25,14 @@ export function AccountProfile({ user, store }: { user: User; store: FitnessStor
   const workoutDates = workoutDays.map(([date]) => date).sort();
   const lastWorkout = workoutDates[workoutDates.length - 1];
 
-  return <ToolPage title="Profil">
+  return <section className="page eb-screen ef-profile"><header className="eb-heading"><div><small>RYVEN / HESAP</small><h1>Profil ve ayarlar</h1></div><button type="button" className="eb-round" aria-label="Görünüm" onClick={onAppearance}><Icon name="settings"/></button></header>
     <div className="stack">
-      <article className="card profile-hero">
+      <article className="eb-hero profile-hero">
         <div className="account-profile">
           <img className="account-avatar" src={user.photoUrl || `${import.meta.env.BASE_URL}fitness/avatar.webp`} alt="" />
           <div><h2>{user.name}</h2><p className="muted">{user.email}</p></div>
         </div>
-        <button className="secondary" disabled={!canEdit} onClick={() => setEditor(current => ({ open: true, revision: current.revision + 1 }))}>Profili düzenle</button>
+        <div className="ef-metrics"><div><small>Boy</small><b>{profile?.height ?? '—'} cm</b></div><div><small>Hedef ağırlık</small><b>{profile?.goalWeight ?? '—'} kg</b></div></div><p>Başarmak için ilk önce kendinizi bulmanız gerekir.</p><button className="eb-primary" disabled={!canEdit} onClick={() => setEditor(current => ({ open: true, revision: current.revision + 1 }))}>Profili düzenle</button>
       </article>
       <div className="account-grid">
         <article className="card stack">
@@ -51,10 +52,11 @@ export function AccountProfile({ user, store }: { user: User; store: FitnessStor
           <div><dt>Son antrenman</dt><dd>{lastWorkout ? dateLabel(new Date(lastWorkout + 'T12:00:00')) : 'Henüz kayıt yok'}</dd></div>
         </dl>
       </article>
+      <div className="eb-section"><h2>Görünüm ve hesap</h2></div><button type="button" className="ef-setting" onClick={onAppearance}><Icon name="settings"/><span><b>Renkler ve tema</b><small>Görünümü kişiselleştir</small></span>›</button><button type="button" className="ef-setting" onClick={onSettings}><Icon name="user"/><span><b>Hesap ayarları</b><small>Güvenlik, dil ve kayıt yönetimi</small></span>›</button><button type="button" className="ef-setting" onClick={onAbout}><Icon name="info"/><span><b>Ryven hakkında</b><small>Uygulama ve geliştirici</small></span>›</button>
     </div>
     {editor.revision > 0 && <ProfileEditor key={editor.revision} open={editor.open} user={user} store={store}
       onClose={() => setEditor(current => ({ ...current, open: false }))} />}
-  </ToolPage>;
+  </section>;
 }
 
 function ProfileEditor({ user, store, open, onClose }: { open: boolean; user: User; store: FitnessStore; onClose: () => void }) {
@@ -66,6 +68,9 @@ function ProfileEditor({ user, store, open, onClose }: { open: boolean; user: Us
   return <FormDialog open={open} title="Profili düzenle" saving={store.saving} submitDisabled={reading} onClose={onClose} onSave={form =>
     store.updateAccount(() => ({
       profile: {
+        ...profile,
+        ...(form.get('height') ? { height: Number(form.get('height')) } : {}),
+        ...(form.get('goalWeight') ? { goalWeight: Number(form.get('goalWeight')) } : {}),
         bio: String(form.get('bio')).trim(),
         goal: String(form.get('goal')).trim(),
       },
@@ -104,7 +109,7 @@ function ProfileEditor({ user, store, open, onClose }: { open: boolean; user: Us
           onClick={() => setPhoto('')}>Fotoğrafı kaldır</button></div>}
       </div>
     </div>
-    <label>Hakkımda<textarea name="bio" rows={4} maxLength={500} defaultValue={profile?.bio} /></label>
+    <label>Boy (cm)<input name="height" type="number" min={50} max={250} step={0.1} defaultValue={profile?.height}/></label><label>Hedef kilo (kg)<input name="goalWeight" type="number" min={25} max={400} step={0.1} defaultValue={profile?.goalWeight}/></label><label>Hakkımda<textarea name="bio" rows={4} maxLength={500} defaultValue={profile?.bio} /></label>
     <label>Antrenman hedefim<input name="goal" type="text" maxLength={150} defaultValue={profile?.goal} /></label>
     <Feedback message={status || store.error} />
   </FormDialog>;
@@ -188,36 +193,20 @@ export function AccountSettings({ user, settings, store }: { user: User; setting
   </ToolPage>;
 }
 
-export function Notes({ store }: { store: FitnessStore }) {
-  const [editing, setEditing] = useState(false);
-  const [removing, setRemoving] = useState<string>();
-  const notes = store.account.notes ?? [];
-  return <ToolPage title="Notlar" action={<button className="secondary" disabled={store.status !== 'ready'} onClick={() => setEditing(true)}>
-    <Icon name="plus" size={19} /> Not ekle</button>}>
-    <MotionList className="account-grid" rows={notes.map(note => <article className="card stack note-card" key={note.id}>
-      <div className="row between"><h2>{note.title}</h2><button className="secondary" aria-label={note.title + ' notunu sil'}
-        disabled={store.status !== 'ready'} onClick={() => setRemoving(note.id)}>Sil</button></div>
-      <p className="note-content">{note.text}</p><small>{new Date(note.createdAt).toLocaleDateString('tr-TR')}</small>
-    </article>)} />
-    {!notes.length && <article className="card chart-empty">
-      <Icon name="layers" size={28} /><h2>Henüz notun yok</h2>
-      <p>Antrenman gözlemlerini ve hatırlamak istediklerini buraya yazabilirsin.</p>
-    </article>}
-    <FormDialog open={editing} title="Not ekle" saving={store.saving} onClose={() => setEditing(false)} onSave={async form => {
-      const title = String(form.get('title')).trim();
-      const text = String(form.get('note')).trim();
-      if (!title || !text) return false;
-      const note = { id: crypto.randomUUID(), title, text, createdAt: new Date().toISOString(), color: '#a4e3cb' };
-      return store.updateAccount(previous => ({ notes: [note, ...previous.notes ?? []] }));
-    }}>
-      <Field label="Başlık" name="title" text /><label>Not<textarea name="note" rows={4} maxLength={3000} required /></label>
-      <Feedback message={store.error} />
-    </FormDialog>
-    <FormDialog open={!!removing} title="Notu sil?" submitLabel="Notu sil" saving={store.saving}
-      onClose={() => setRemoving(undefined)} onSave={() => store.updateAccount(previous => ({
-        notes: (previous.notes ?? []).filter(note => note.id !== removing),
-      }))}>
-      <p>Seçili not hesabından kaldırılacak.</p><Feedback message={store.error} />
-    </FormDialog>
-  </ToolPage>;
+export function Notes({ store, onAppearance }: { store: FitnessStore; onAppearance: () => void }) {
+ const [editing,setEditing]=useState<string>();
+ const [removing,setRemoving]=useState<string>();
+ const [query,setQuery]=useState('');
+ const [pinned,setPinned]=useState(false);
+ const [tone,setTone]=useState('0');
+ const notes=store.account.notes ?? [];
+ const current=notes.find(note=>note.id===editing);
+ const ready=store.status==='ready'&&!store.saving;
+ const visible=notes.filter(note=>(!pinned||note.pinned)&& (note.title+' '+note.text).toLocaleLowerCase('tr').includes(query.toLocaleLowerCase('tr')));
+ function edit(id:string){setTone(notes.find(note=>note.id===id)?.tone ?? '0');setEditing(id);}
+ function cards(items:typeof notes){return <div className="ef-note-grid">{items.map(note=><article className="ef-note" data-tone={note.tone ?? '0'} key={note.id}><button type="button" className="ef-note-open" onClick={()=>edit(note.id)}><h2>{note.title}</h2><p>{note.text}</p></button><div className="ef-note-foot"><small>{new Date(note.createdAt).toLocaleDateString('tr-TR')}</small><button type="button" disabled={!ready} aria-pressed={!!note.pinned} aria-label={note.pinned?'Sabitlemeyi kaldır':'Notu sabitle'} onClick={()=>void store.updateAccount(previous=>({notes:(previous.notes??[]).map(item=>item.id===note.id?{...item,pinned:!item.pinned}:item)}))}>{note.pinned?'★':'☆'}</button></div></article>)}</div>}
+ return <section className="page eb-screen ef-notes"><header className="eb-heading"><div><small>RYVEN · KİŞİSEL ALAN</small><h1>Notlar.</h1></div><button type="button" className="eb-round" aria-label="Görünüm" onClick={onAppearance}><Icon name="settings"/></button></header><label className="ef-search"><Icon name="search"/><input aria-label="Not ara" placeholder="Notlarında ara..." value={query} onChange={e=>setQuery(e.target.value)}/></label><div className="ef-chips"><button type="button" aria-pressed={!pinned} onClick={()=>setPinned(false)}>Tümü</button><button type="button" aria-pressed={pinned} onClick={()=>setPinned(true)}>Sabitlenenler</button></div>{visible.some(note=>note.pinned)&&<><h2>Sabitlenenler</h2>{cards(visible.filter(note=>note.pinned))}</>}{visible.some(note=>!note.pinned)&&<><h2>Diğer notlar</h2>{cards(visible.filter(note=>!note.pinned))}</>}{!visible.length&&<div className="eb-panel"> {notes.length?'Eşleşen not bulunamadı.':'Henüz notun yok.'}</div>}<button type="button" disabled={!ready} className="ef-fab" onClick={()=>edit('new')}><Icon name="plus"/>Yeni not</button>
+ {editing!==undefined&&<FormDialog open title={current?'Notu düzenle':'Yeni not'} saving={store.saving} onClose={()=>setEditing(undefined)} onSave={form=>{const title=String(form.get('title')).trim(),text=String(form.get('note')).trim();if(!title||!text)return Promise.resolve(false);const note={id:current?.id??crypto.randomUUID(),title,text,createdAt:current?.createdAt??new Date().toISOString(),color:current?.color??'#a4e3cb',pinned:current?.pinned??false,tone};return store.updateAccount(previous=>({notes:current?(previous.notes??[]).map(item=>item.id===current.id?note:item):[note,...previous.notes??[]]}));}}><label>Başlık<input name="title" required maxLength={100} defaultValue={current?.title}/></label><label>Not<textarea name="note" required rows={8} maxLength={3000} defaultValue={current?.text}/></label><small>Kart rengi</small><div className="ef-tones">{['0','1','2'].map(value=><button type="button" key={value} data-tone={value} aria-label={'Renk '+value} aria-pressed={tone===value} onClick={()=>setTone(value)}/>)}</div>{current&&<button type="button" className="secondary" onClick={()=>{setRemoving(current.id);setEditing(undefined);}}>Sil</button>}<Feedback message={store.error}/></FormDialog>}
+ <FormDialog open={!!removing} title="Notu sil?" submitLabel="Notu sil" saving={store.saving} onClose={()=>setRemoving(undefined)} onSave={()=>store.updateAccount(previous=>({notes:(previous.notes??[]).filter(note=>note.id!==removing)}))}><p>Seçili not hesabından kaldırılacak.</p><Feedback message={store.error}/></FormDialog>
+ </section>;
 }

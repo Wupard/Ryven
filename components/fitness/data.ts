@@ -41,7 +41,7 @@ type AccountData = {
   restSeconds?: number;
   routines?: Record<RoutinePeriod, RoutineStep[]>;
   photoUrl?: string;
-  profile?: { bio: string; goal: string };
+  profile?: { bio: string; goal: string; height?: number; goalWeight?: number };
   messages?: SavedMessage[];
   resetId?: string;
 };

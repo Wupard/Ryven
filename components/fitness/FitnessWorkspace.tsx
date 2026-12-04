@@ -183,7 +183,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
         navigate('workout');
         setStartDay(planDayIndex(keyDate));
       }} />}
-      {(view === 'dashboard' || view === 'workout' || view === 'progress' || view === 'app' || view === 'nutrition' || view === 'calculator') && <dialog className="dialog home-appearance-dialog" ref={homeAppearance} aria-labelledby="home-appearance-title">
+      {(view === 'dashboard' || view === 'workout' || view === 'progress' || view === 'app' || view === 'nutrition' || view === 'calculator' || view === 'notes' || view === 'notifications' || view === 'profile' || view === 'posture') && <dialog className="dialog home-appearance-dialog" ref={homeAppearance} aria-labelledby="home-appearance-title">
         <h2 id="home-appearance-title">Görünüm</h2>
         <AppearanceOptions settings={settings} disabled={!ready || store.saving}
           updateSettings={patch => updateAccountSettings(store, patch)} />
@@ -196,14 +196,14 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
       {ready && view === 'nutrition' && <Nutrition store={store} onAppearance={() => homeAppearance.current?.showModal()} onBack={() => navigate('dashboard')} />}
       {view === 'workout' && store.status !== 'loading' && <Workout key={JSON.stringify([profile.id, store.account.resetId, keyDate])}
         accountId={profile.id} store={store} date={keyDate} startDay={startDay} onStarted={consumeStart} onAppearance={() => homeAppearance.current?.showModal()} onBack={() => navigate('dashboard')} />}
-      {ready && view === 'posture' && <Posture store={store} date={keyDate} />}
+      {ready && view === 'posture' && <Posture store={store} date={keyDate} onAppearance={()=>homeAppearance.current?.showModal()} />}
       {ready && view === 'progress' && <Progress store={store} date={keyDate} initialTab={openHistory ? 2 : 0} onAppearance={() => homeAppearance.current?.showModal()} />}
-      {view === 'profile' && <AccountProfile user={profile} store={store} />}
+      {view === 'profile' && <AccountProfile user={profile} store={store} onAppearance={()=>homeAppearance.current?.showModal()} onSettings={()=>navigate('settings')} onAbout={()=>navigate('about')} />}
       {view === 'settings' && <AccountSettings user={profile} settings={settings} store={store} />}
-      {view === 'notes' && store.status !== 'loading' && <Notes store={store} />}
+      {view === 'notes' && store.status !== 'loading' && <Notes store={store} onAppearance={()=>homeAppearance.current?.showModal()} />}
       {view === 'about' && <About language={settings.language} />}
       {view === 'app' && <AndroidDownload onAppearance={() => homeAppearance.current?.showModal()} />}
-      {view === 'notifications' && <NotificationBell accountId={user.id} open page />}
+      {view === 'notifications' && <NotificationBell accountId={user.id} open page onAppearance={()=>homeAppearance.current?.showModal()} />}
       {view === 'duyuru' && <AnnouncementComposer accountId={user.id} />}
       {view === 'calculator' && <Calculators key={store.account.resetId} language={settings.language} onAppearance={() => homeAppearance.current?.showModal()}
         onSavePr={pr => {

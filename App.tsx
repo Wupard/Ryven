@@ -5,6 +5,7 @@ import { App as NativeApp } from '@capacitor/app';
 import { auth } from './services/firebase';
 import { Login } from './components/Login';
 import { LoadingSkeleton } from './components/fitness/LoadingSkeleton';
+import './components/fitness/expressiveFinal.css';
 import { RyvenMark } from './components/RyvenMark';
 import { FitnessWorkspace } from './components/fitness/FitnessWorkspace';
 import { AndroidUpdatePrompt } from './components/fitness/AndroidUpdatePrompt';
@@ -69,7 +70,7 @@ export const App = () => {
     {showIntro && <div className="android-intro" aria-hidden="true" onAnimationEnd={event => {
       if (event.target === event.currentTarget) setShowIntro(false);
     }}>
-      <RyvenMark size={104} />
+      <div className="ef-splash-center"><span className="ef-splash-mark"><RyvenMark size={90}/></span><strong>RYVEN</strong><small>FITNESS &amp; PERSONAL DEVELOPMENT</small><div className="eb-sk-loader"/></div><footer>Designed &amp; Developed by Wupard</footer>
     </div>}
   </>;
 };

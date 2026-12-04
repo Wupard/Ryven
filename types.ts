@@ -120,4 +120,6 @@ export interface StickyNote {
   text: string;
   createdAt: string;
   color: string;
+  pinned?: boolean;
+  tone?: string;
 }
