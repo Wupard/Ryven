@@ -191,7 +191,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
         <button type="button" className="primary" onClick={() => homeAppearance.current?.close()}>Tamam</button>
       </dialog>}
       {store.status === 'loading' && ['dashboard','workout','progress','nutrition','posture','notes'].includes(view) && <LoadingSkeleton screen={view} />}
-      {!ready && store.status !== 'loading' && view !== 'workout' && view !== 'app' && view !== 'notifications' && <p className="fitness-status" role="status">{store.status === 'loading' ? 'Kayıtlar yükleniyor…' : store.status === 'offline' ? 'Çevrimdışısın. Kayıt eklemek için bağlantını kontrol et.' : 'Kayıtlar alınamadı.'}</p>}
+      {!ready && store.status !== 'loading' && view !== 'workout' && view !== 'app' && view !== 'notifications' && <p className="fitness-status" role="status">{store.status === 'offline' ? 'Çevrimdışısın. Kayıt eklemek için bağlantını kontrol et.' : 'Kayıtlar alınamadı.'}</p>}
       <Feedback className="fitness-status" message={store.error} />
       {ready && view === 'nutrition' && <Nutrition store={store} onAppearance={() => homeAppearance.current?.showModal()} onBack={() => navigate('dashboard')} />}
       {view === 'workout' && store.status !== 'loading' && <Workout key={JSON.stringify([profile.id, store.account.resetId, keyDate])}
