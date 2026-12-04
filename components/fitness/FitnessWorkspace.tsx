@@ -182,7 +182,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
         navigate('workout');
         setStartDay(planDayIndex(keyDate));
       }} />}
-      {(view === 'dashboard' || view === 'workout') && <dialog className="dialog home-appearance-dialog" ref={homeAppearance} aria-labelledby="home-appearance-title">
+      {(view === 'dashboard' || view === 'workout' || view === 'progress') && <dialog className="dialog home-appearance-dialog" ref={homeAppearance} aria-labelledby="home-appearance-title">
         <h2 id="home-appearance-title">Görünüm</h2>
         <AppearanceOptions settings={settings} disabled={!ready || store.saving}
           updateSettings={patch => updateAccountSettings(store, patch)} />
@@ -195,7 +195,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
       {view === 'workout' && <Workout key={JSON.stringify([profile.id, store.account.resetId, keyDate])}
         accountId={profile.id} store={store} date={keyDate} startDay={startDay} onStarted={consumeStart} onAppearance={() => homeAppearance.current?.showModal()} onBack={() => navigate('dashboard')} />}
       {ready && view === 'posture' && <Posture store={store} date={keyDate} />}
-      {ready && view === 'progress' && <Progress store={store} date={keyDate} initialTab={openHistory ? 2 : 0} />}
+      {ready && view === 'progress' && <Progress store={store} date={keyDate} initialTab={openHistory ? 2 : 0} onAppearance={() => homeAppearance.current?.showModal()} />}
       {view === 'profile' && <AccountProfile user={profile} store={store} />}
       {view === 'settings' && <AccountSettings user={profile} settings={settings} store={store} />}
       {view === 'notes' && <Notes store={store} />}
