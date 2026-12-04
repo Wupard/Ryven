@@ -1,11 +1,12 @@
-import React, { useEffect, useId, useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { dateLabel, Day, FitnessStore, Lift, LiftSet, WorkoutEntry } from './data';
 import { Feedback, Field, FormDialog, Icon, Title } from './ui';
-import { completedExercises, accountPlan, dateFilter, planDayIndex, planGroups, PlanDay, PlannedExercise } from './workoutPlan';
+import { completedExercises, dateFilter, planDayIndex, planGroups, PlanDay, PlannedExercise } from './workoutPlan';
 
 import { ProgramEditor } from './ProgramEditor';
 import { clock, useElapsed } from './SessionTimer';
 import { findRecordedSet, liftSessions, metric, recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setCountLabel, setLabel, shiftDate, weightIncrease } from './trainingMetrics';
+import { WorkoutFlower, WorkoutHeading } from './ActiveWorkout';
 import { useWorkoutDraft, WorkoutFormDraft } from './workoutDraft';
 
 type SetDraft = { kg: string; count: string };
@@ -178,13 +179,10 @@ function ExerciseRow({ exercise, lifts, previous, readOnly, onSave, draftKey }: 
   </li>;
 }
 
-function ProgramDay({ store, program, date, onSet, draftScope, onStartRequest }: {
-  store: FitnessStore; program: PlanDay; date: string; onSet: () => void; draftScope: string; onStartRequest?: () => void;
+function ProgramDay({ store, program, date, onSet, draftScope }: {
+  store: FitnessStore; program: PlanDay; date: string; onSet: () => void; draftScope: string;
 }) {
   const [selectedDate, updateSelectedDate] = useWorkoutDraft<string>(`${draftScope}:date:${date}`);
-  useEffect(() => {
-    if (onStartRequest) updateSelectedDate(() => undefined);
-  }, [onStartRequest, updateSelectedDate]);
   const logDate = selectedDate ?? date;
   return <article className="card stack program-card">
     <div className="program-heading"><h2>{program.day} <span>·</span> {program.name}</h2></div>
@@ -193,7 +191,6 @@ function ProgramDay({ store, program, date, onSet, draftScope, onStartRequest }:
         <span aria-hidden="true">{logDate ? logDate.split('-').reverse().join('/') : 'gg/aa/yyyy'}</span>
         <Icon name="calendar" size={17} />
         <input type="date" aria-label="Kayıt tarihi" value={logDate} max={date} disabled={store.saving}
-          onClick={event => event.currentTarget.showPicker?.()}
           onChange={event => {
             const value = event.target.value;
             updateSelectedDate(() => value !== date ? value : undefined);
@@ -201,8 +198,7 @@ function ProgramDay({ store, program, date, onSet, draftScope, onStartRequest }:
       </span>
     </label>
     {logDate && logDate <= date && <ProgramSets key={logDate} date={logDate} program={program} store={store}
-      draftScope={`${draftScope}:sets:${logDate}`} onSet={logDate === date ? onSet : undefined}
-      onStartRequest={logDate === date ? onStartRequest : undefined} />}
+      draftScope={`${draftScope}:sets:${logDate}`} onSet={logDate === date ? onSet : undefined} />}
   </article>;
 }
 
@@ -296,8 +292,8 @@ function WorkoutTimer({ start }: { start: number }) {
   return <strong role="timer" aria-label="Geçen süre">{clock(useElapsed(start))}</strong>;
 }
 
-function ProgramSets({ store, program, date, onSet, draftScope, onStartRequest }: {
-  store: FitnessStore; program: PlanDay; date: string; onSet?: () => void; draftScope: string; onStartRequest?: () => void;
+function ProgramSets({ store, program, date, onSet, draftScope }: {
+  store: FitnessStore; program: PlanDay; date: string; onSet?: () => void; draftScope: string;
 }) {
   const history = useMemo(() => liftSessions(store.data.days, shiftDate(date, -1)).reverse(), [store.data.days, date]);
   const day = store.data.days?.[date] ?? {};
@@ -307,12 +303,6 @@ function ProgramSets({ store, program, date, onSet, draftScope, onStartRequest }
   const readOnly = store.status !== 'ready' || malformedRecords;
   const [editedMinutes, updateMinutes] = useWorkoutDraft<string>(`${draftScope}:minutes`);
   const [start, updateStart] = useWorkoutDraft<number>(`${draftScope}:start`);
-  useEffect(() => {
-    if (onStartRequest && onSet && !readOnly && program.exercises.length) {
-      updateStart(previous => previous ?? Date.now());
-      onStartRequest();
-    }
-  }, [onStartRequest, onSet, readOnly, program.exercises.length, updateStart]);
   const [extra, setExtra] = useState<Lift | 'new'>();
   const minutes = editedMinutes ?? recordedNumber(workout?.minutes)?.toString() ?? '';
   const lifts = recordedLifts(workout);
@@ -432,44 +422,84 @@ function ProgramSets({ store, program, date, onSet, draftScope, onStartRequest }
   </>;
 }
 
-export function WorkoutProgram({ selected, onSelect, date, store, onStartRest, draftScope, onStartRequest }: {
+const weekdayNames = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+
+export function WorkoutProgram({ selected, onSelect, date, store, onStartRest, draftScope, onStart,
+  onAppearance, hasSession, tools, plan, restSeconds, canStart }: {
   selected: number; onSelect: (index: number) => void; date: string; store: FitnessStore; onStartRest: (seconds: number) => void;
-  draftScope: string; onStartRequest?: () => void;
+  draftScope: string; onStart: () => void; onAppearance: () => void; hasSession: boolean; tools: React.ReactNode;
+  plan: readonly PlanDay[]; restSeconds: number; canStart: boolean;
 }) {
-  const [editing, setEditing] = useState(false);
-  const plan = accountPlan(store.account.workoutPlan);
-  const savedRest = recordedNumber(store.account.restSeconds);
-  const restSeconds = savedRest !== undefined && restOptions.includes(savedRest) ? savedRest : 120;
+  const [editing, setEditing] = useState<number | 'new' | 'all'>();
+  const program = plan[selected] ?? plan[planDayIndex(date)];
+  const today = planDayIndex(date);
   const startRest = () => onStartRest(restSeconds);
-  return <div className="stack">
-    <div className="week-picker" aria-label="Program günü">{plan.map(({ day, name }, index) =>
-      <button key={day} type="button" aria-pressed={index === selected} onClick={() => onSelect(index)}>
-        <span>{day}</span><small>{index === planDayIndex(date) ? 'Bugün' : name.split(' (')[0]}</small>
-      </button>,
-    )}</div>
-    <div className="feature-actions">
-      <button type="button" className="secondary" disabled={store.status !== 'ready' || store.saving}
-        onClick={() => setEditing(true)}>Programı düzenle</button>
+  const canEdit = store.status === 'ready' && !store.saving;
+  const setCount = program.exercises.reduce((sum, exercise) => sum + exercise.sets, 0);
+
+  return <div className="expressive-workout program-screen">
+    <WorkoutHeading onAppearance={onAppearance} />
+    <div className="workout-week" aria-label="Program günü">
+      {plan.map(({ day, exercises }, index) => <button key={day} type="button" aria-label={day} aria-pressed={index === selected}
+        onClick={() => onSelect(index)}>
+        <span>{weekdayNames[index]}</span><b>{Number(shiftDate(date, index - today).slice(-2))}</b>
+        <span aria-hidden="true">{exercises.length ? '●' : '○'}</span>
+      </button>)}
     </div>
-    <label className="workout-rest-setting">
-      <span className="workout-rest-icon"><Icon name="clock" size={20} /></span>
-      <span className="workout-rest-label">Set arası dinlenme</span>
-      <span className="workout-rest-control">
-        <select value={restSeconds} disabled={store.status !== 'ready' || store.saving}
-          onChange={event => { const restSeconds = Number(event.target.value); void store.updateAccount(() => ({ restSeconds })); }}>
-          {restOptions.map(value => <option key={value} value={value}>
-            {value ? `${minutesFormat.format(value / 60)} dk` : 'Kapalı'}
-          </option>)}
-        </select>
-        <Icon name="chevron" size={15} />
-      </span>
-    </label>
-    <button type="button" className="secondary" disabled={!restSeconds} onClick={startRest}>
-      Dinlenme sayacını başlat
-    </button>
-    <ProgramDay key={JSON.stringify(plan[selected])} store={store} onStartRequest={onStartRequest} program={plan[selected]} date={date} onSet={startRest}
-      draftScope={`${draftScope}:program:${JSON.stringify(plan[selected].id ?? plan[selected].day)}`} />
-    {editing && <ProgramEditor store={store} selected={selected} onClose={() => setEditing(false)} />}
+    <section className="workout-hero" key={program.day}>
+      <WorkoutFlower />
+      <small>{selected === today ? 'Bugünkü program' : `${weekdayNames[selected]} · Program`}</small>
+      <h2>{program.name}</h2>
+      <p>{program.exercises.length} hareket · {setCount} set</p>
+      <button type="button" className="workout-cta" disabled={!hasSession && (!setCount || !canStart)}
+        onClick={onStart}><span aria-hidden="true">▶</span>{hasSession ? 'Antrenmana devam et' : 'Antrenmana başla'}</button>
+    </section>
+    <div className="workout-sectionhead"><h2>Hareketler</h2>
+      <button className="workout-round" type="button" aria-label="Hareket ekle" disabled={!canEdit}
+        onClick={() => setEditing('new')}>＋</button>
+    </div>
+    <div className="workout-exercises" key={selected}>
+      {program.exercises.map((exercise, index) => <article className="workout-exercise" key={JSON.stringify([exercise.group, exercise.options, index])}>
+        <span className="workout-exercise-symbol" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 18 18 6M9 6h9v9" />
+          </svg>
+        </span>
+        <div className="workout-exercise-description">
+          <h3>{exercise.options.join(' veya ')}</h3>
+          <small>{exercise.sets} set{exercise.target ? ` · ${exercise.target} tekrar` : exercise.timedOption ? ' · Süreli' : ''}
+            {' · '}{minutesFormat.format((exercise.restSeconds ?? restSeconds) / 60)} dk</small>
+          <small className="sr-only">Kas grubu: {exercise.group}</small>
+        </div>
+        <span className="workout-exercise-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+        <button type="button" aria-label={`${exercise.options[0]} hareketini düzenle`} disabled={!canEdit}
+          onClick={() => setEditing(index)}>⋯</button>
+      </article>)}
+      {program.exercises.length === 0 && <p>Bu gün için planlanmış hareket yok.</p>}
+    </div>
+    <div className="workout-secondary-actions">
+      {tools}
+      <button type="button" className="secondary" disabled={!canEdit} onClick={() => setEditing('all')}>Programı düzenle</button>
+      <label className="workout-rest-setting">
+        <span className="workout-rest-icon"><Icon name="clock" size={20} /></span>
+        <span className="workout-rest-label">Set arası dinlenme</span>
+        <span className="workout-rest-control">
+          <select value={restSeconds} disabled={!canEdit}
+            onChange={event => { const restSeconds = Number(event.target.value); void store.updateAccount(() => ({ restSeconds })); }}>
+            {[...new Set([...restOptions, restSeconds])].sort((a, b) => a - b).map(value => <option key={value} value={value}>{value ? `${minutesFormat.format(value / 60)} dk` : 'Kapalı'}</option>)}
+          </select>
+          <Icon name="chevron" size={15} />
+        </span>
+      </label>
+      <button type="button" className="secondary" disabled={!restSeconds} onClick={startRest}>Dinlenme sayacını başlat</button>
+      <details>
+        <summary>Tarihli set kaydı ve ekstra hareketler</summary>
+        <ProgramDay key={JSON.stringify(program)} store={store} program={program} date={date} onSet={startRest}
+          draftScope={`${draftScope}:program:${JSON.stringify(program.id ?? program.day)}`} />
+      </details>
+    </div>
+    {editing !== undefined && <ProgramEditor store={store} selected={selected} initialExercise={editing === 'all' ? undefined : editing}
+      onClose={() => setEditing(undefined)} />}
   </div>;
 }
 

@@ -6,6 +6,15 @@ export function workoutDraftScope(accountId: string, resetId?: string) {
   return `ryven:workout-draft:v1:${JSON.stringify([accountId, resetId])}`;
 }
 
+export function readWorkoutDraft<T>(key: string): T | undefined {
+  try {
+    const value = localStorage.getItem(key);
+    return value === null ? undefined : JSON.parse(value) as T;
+  } catch {
+    return undefined;
+  }
+}
+
 export function clearWorkoutDrafts(scope: string) {
   for (let index = localStorage.length - 1; index >= 0; index--) {
     const key = localStorage.key(index);

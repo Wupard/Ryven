@@ -4,9 +4,12 @@ import { MovementStats, SetBreakdown } from './TrainingInsights';
 import { MotionList } from './MotionList';
 import { Feedback, Field, FormDialog, Icon, Tabs, Title } from './ui';
 import { LiftHistory, WorkoutProgram } from './WorkoutProgram';
-import { accountPlan, planDayIndex } from './workoutPlan';
+import { accountPlan, type PlanDay, planDayIndex } from './workoutPlan';
 import { recordedLifts, recordedSets, recordedWorkouts } from './trainingMetrics';
 import { clock, useCountdown } from './SessionTimer';
+import { ActiveWorkout, WorkoutHeading } from './ActiveWorkout';
+import { type ActiveSession, activeSessionKey, appendWorkout, startSession, workoutEntry } from './activeWorkout';
+import './expressiveWorkout.css';
 import { useWorkoutDraft, workoutDraftScope, WorkoutFormDraft } from './workoutDraft';
 
 class WorkoutContent extends React.Component<
@@ -69,40 +72,118 @@ function RestTimer({ deadline, onExtend, onClose }: {
   </aside>;
 }
 
-export function Workout({ accountId, store, date, onBack, startDay, onStarted }: {
-  accountId: string; store: FitnessStore; date: string; onBack: () => void; startDay?: number; onStarted: () => void;
+export function Workout({ accountId, store, date, onBack, startDay, onStarted, onAppearance }: {
+  accountId: string; store: FitnessStore; date: string; onBack: () => void; startDay?: number; onStarted: () => void; onAppearance: () => void;
 }) {
   const [tab, setTab] = useState(0);
   const [editing, setEditing] = useState(false);
   const draftScope = workoutDraftScope(accountId, store.account.resetId);
+  const [cachedPlan, updateCachedPlan] = useWorkoutDraft<{ plan?: PlanDay[]; rest?: number }>(`${draftScope}:plan-cache`);
+  const [session, updateSession] = useWorkoutDraft<ActiveSession>(activeSessionKey(draftScope));
+  const [sessionOpen, setSessionOpen] = useState(Boolean(session));
+  const [sessionError, setSessionError] = useState('');
+  const writeAttempt = useRef<number | undefined>(undefined);
   const [restDeadline, setRestDeadline] = useWorkoutDraft<number>(`${draftScope}:rest:${date}`);
   const [selectedDay, updateSelectedDay] = useWorkoutDraft<number>(`${draftScope}:day:${date}`);
   const [manualDraft, updateManualDraft] = useWorkoutDraft<WorkoutFormDraft>(`${draftScope}:manual`);
   const planDay = Number.isInteger(selectedDay) && selectedDay >= 0 && selectedDay < 7
     ? selectedDay : startDay ?? planDayIndex(date);
-  useEffect(() => {
-    if (startDay !== undefined) updateSelectedDay(() => startDay);
-  }, [startDay, updateSelectedDay]);
   const ready = store.status === 'ready';
+  const savedPlan = store.account.workoutPlan;
+  const savedRest = store.account.restSeconds;
+  const plan = accountPlan(ready ? savedPlan : savedPlan ?? cachedPlan?.plan);
+  const canStart = ready || Boolean(cachedPlan);
+  useEffect(() => {
+    if (ready) updateCachedPlan(() => ({ plan: savedPlan, rest: savedRest }));
+  }, [ready, savedPlan, savedRest, updateCachedPlan]);
+  const restSetting = ready ? savedRest : savedRest ?? cachedPlan?.rest;
+  const defaultRest = typeof restSetting === 'number' && restSetting >= 0 && restSetting <= 3600 ? restSetting : 120;
+
+  function startWorkout(index: number) {
+    const program = plan[index];
+    if (!session && (!canStart || !program?.exercises.length)) return;
+    if (!session) {
+      updateSession(previous => previous ?? startSession(program, date, index));
+      setSessionError('');
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    setSessionOpen(true);
+  }
+
+  useEffect(() => {
+    if (startDay === undefined) return;
+    if (!canStart && !session) {
+      if (store.status !== 'loading') onStarted();
+      return;
+    }
+    updateSelectedDay(() => startDay);
+    startWorkout(startDay);
+    onStarted();
+  }, [startDay, canStart, session, store.status]);
+
+  useEffect(() => {
+    const finish = session?.finish;
+    if (!session || !finish || !ready || writeAttempt.current === finish) return;
+    const entry = workoutEntry(session);
+    if (!entry) return;
+    writeAttempt.current = finish;
+    void store.updateDay(session.date, previous => appendWorkout(previous, entry), { enqueue: true }).then(saved => {
+      if (saved) {
+        updateSession(previous => previous?.id === entry.id ? undefined : previous);
+        setSessionOpen(false);
+        setTab(1);
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      } else {
+        setSessionError('Antrenman cihazda saklandı. Kaydı yeniden deneyebilirsin.');
+      }
+    });
+  }, [session, ready, store.updateDay, updateSession]);
+
+  if (session && sessionOpen) {
+    return <section className="page workout-page">
+      <ActiveWorkout session={session} onAppearance={onAppearance} defaultRest={defaultRest} busy={store.saving}
+        status={sessionError || (session.finish && !ready ? 'Antrenman cihazda saklandı. Bağlantı gelince kaydedilecek.' : '')}
+        update={change => updateSession(previous => previous ? change(previous) : previous)}
+        onProgram={() => {
+          updateSelectedDay(() => session.planIndex);
+          setSessionOpen(false);
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }}
+        onDiscard={() => { updateSession(() => undefined); setSessionOpen(false); }}
+        onFinish={() => updateSession(previous => previous ? { ...previous, finish: previous.finish ?? Date.now(), restUntil: undefined } : undefined)} />
+      {sessionError && <button type="button" className="secondary" disabled={!ready || store.saving} onClick={() => {
+        writeAttempt.current = undefined;
+        setSessionError('');
+        updateSession(previous => previous ? { ...previous } : previous);
+      }}>Kaydı yeniden dene</button>}
+    </section>;
+  }
+
   const statusMessage = {
     loading: 'Antrenman kayıtların yükleniyor…',
-    offline: 'Çevrimdışısın. Programı inceleyebilirsin. Kayıt eklemek için bağlantını kontrol et.',
-    error: 'Antrenman kayıtları alınamadı. Tekrar denemek için sayfayı yenile.',
+    offline: cachedPlan ? 'Çevrimdışısın. Son eşitlenen programı kullanabilirsin.'
+      : 'Çevrimdışısın. Bu cihazda eşitlenmiş bir program yok.',
+    error: 'Antrenman kayıtları alınamadı.',
   };
   return <section className="page workout-page">
-    <div className="sectionhead">
-      <button className="round mobileonly" aria-label="Ana Sayfa" onClick={onBack}><Icon name="back" /></button>
-      <h1>Program</h1>
-      <button className="round" aria-label="Antrenman ekle" disabled={!ready} onClick={() => setEditing(true)}><Icon name="plus" /></button>
-    </div>
-    {!ready && <p className="fitness-status" role="status">{statusMessage[store.status]}</p>}
-    <div className="work-tabs"><Tabs labels={['Program', 'Geçmiş', 'İstatistik']} selected={tab} onSelect={setTab} /></div>
+    {tab !== 0 && <div className="expressive-workout"><WorkoutHeading onAppearance={onAppearance} /></div>}
+    {!ready && <p className="fitness-status" role="status">{statusMessage[store.status]}
+      {store.status === 'error' && <button type="button" className="secondary" onClick={store.reloadAccount}>Tekrar dene</button>}
+    </p>}
+    {tab !== 0 && <div className="work-tabs"><Tabs labels={['Program', 'Geçmiş', 'İstatistik']} selected={tab} onSelect={setTab} /></div>}
     {restDeadline !== undefined && <RestTimer deadline={restDeadline}
       onExtend={() => setRestDeadline(current => Math.max(current ?? 0, Date.now()) + 30_000)}
       onClose={() => setRestDeadline(() => undefined)} />}
     <WorkoutContent key={tab} fallback={tab === 0 && <ProgramPreview plan={store.account.workoutPlan} selected={planDay} />}>
       {tab === 0 && <WorkoutProgram selected={planDay} onSelect={day => updateSelectedDay(() => day)}
-        date={date} store={store} draftScope={draftScope} onStartRequest={startDay === planDay ? onStarted : undefined}
+        date={date} store={store} draftScope={draftScope} onAppearance={onAppearance}
+        plan={plan} restSeconds={defaultRest} canStart={canStart} hasSession={Boolean(session)} onStart={() => startWorkout(planDay)}
+        tools={<div className="feature-actions">
+          <button type="button" className="secondary" onClick={onBack}>Ana sayfa</button>
+          <button type="button" className="secondary" onClick={() => setTab(1)}>Geçmiş</button>
+          <button type="button" className="secondary" onClick={() => setTab(2)}>İstatistik</button>
+          <button type="button" className="secondary" disabled={!ready} onClick={() => setEditing(true)}>Antrenman ekle</button>
+        </div>}
         onStartRest={seconds => setRestDeadline(() => seconds ? Date.now() + seconds * 1000 : undefined)} />}
       {tab === 1 && <WorkoutHistory store={store} date={date} />}
       {tab === 2 && <MovementStats store={store} date={date} />}
