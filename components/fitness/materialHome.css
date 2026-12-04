@@ -1,3 +1,5 @@
+.wfit-design[data-page='home'] { background: var(--bg); }
+
 .wfit-design[data-page='home'] .main {
   max-width: 940px;
 }
@@ -37,6 +39,7 @@
 .wfit-design .material-home .card { padding: 15px; }
 .wfit-design .material-home :is(.home-consistency, .home-weight) :is(h2, h3) { font-size: .95rem; }
 .wfit-design .material-home > .workout-home {
+  order: 0;
   min-height: 0;
   padding: 20px;
   border-radius: 34px 34px 18px 34px;
