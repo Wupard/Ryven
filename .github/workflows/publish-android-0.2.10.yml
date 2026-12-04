@@ -1,0 +1,25 @@
+name: Publish verified Android 0.2.10 APK
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-android-0.2.10.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ryven-android-release
+          run-id: 47386730232
+          github-token: ${{ github.token }}
+      - name: Verify checksum and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c Ryven.apk.sha256
+          gh release create android-v0.2.10 Ryven.apk Ryven.apk.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Ryven Android 0.2.10" --notes "Mobile settings overflow and scrollbar fixes, redesigned workout tools, direct exercise set entry and drag-and-drop navigation shortcuts." --latest
