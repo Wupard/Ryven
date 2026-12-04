@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { App as NativeApp } from '@capacitor/app';
 import { auth } from './services/firebase';
 import { Login } from './components/Login';
+import { LoadingSkeleton } from './components/fitness/LoadingSkeleton';
 import { RyvenMark } from './components/RyvenMark';
 import { FitnessWorkspace } from './components/fitness/FitnessWorkspace';
 import { AndroidUpdatePrompt } from './components/fitness/AndroidUpdatePrompt';
@@ -56,7 +57,7 @@ export const App = () => {
   return <>
     {android && <AndroidUpdatePrompt ready={!showIntro && permissionChecked} />}
     <div inert={showIntro || undefined}>
-      {loading ? <main className="wfit-design" role="status">Yükleniyor…</main>
+      {loading ? <main className="wfit-design eb-startup"><LoadingSkeleton screen="dashboard" /></main>
         : user ? <FitnessWorkspace key={user.id} user={user} /> : <Login onLogin={profile => {
           const current = auth.currentUser;
           // A completed login callback can arrive after sign-out or an account switch.

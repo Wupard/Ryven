@@ -113,7 +113,7 @@ export function MobileNavigation({
         showAction(item);
       },
       onClick(event: React.MouseEvent) {
-        if (held.current && event.detail > 0) return;
+        if (held.current && event.detail > 0) { held.current = false; return; }
         if (editing) toggle(item[0]);
         else onNavigate(item[0]);
       },
@@ -163,6 +163,7 @@ export function MobileNavigation({
 
   const shortcuts = pins.flatMap(id => destinations.filter(([key]) => key === id));
   const remaining = destinations.filter(([id]) => !pins.includes(id));
+  // Preserve the selected shortcuts while opening and closing the sheet.
 
   return <div className="expressive-navigation mobileonly">
     <nav className="expressive-dock" aria-label="Ana navigasyon" {...swipeHandlers('up')}>

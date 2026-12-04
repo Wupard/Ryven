@@ -11,6 +11,7 @@ import {
 } from '../services/firebase';
 import { Toast, ToastType } from './ui/Toast';
 import { RyvenMark } from './RyvenMark';
+import './fitness/expressiveBatch.css';
 import { defaultSettings, useMaterialAppearance } from './fitness/materialAppearance';
 
 // Google Icon SVG
@@ -28,7 +29,9 @@ interface LoginProps {
 }
 
 export const Login: React.FC<LoginProps> = ({ onLogin }) => {
-  const appearance = useMaterialAppearance(defaultSettings);
+  const [theme,setTheme] = useState<'system'|'light'|'dark'>('system');
+  const appearance = useMaterialAppearance({...defaultSettings,theme});
+  const [showEmail,setShowEmail] = useState(false);
   const [mode, setMode] = useState<'login' | 'register' | 'reset'>('login');
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState<{ isVisible: boolean; message: string; type: ToastType; revision: number }>({
@@ -159,7 +162,9 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
 
 
   return (
-    <div className="wfit-design login-page flex items-center justify-center p-4" data-theme={appearance.theme} style={appearance.colors}>
+    <div className="wfit-design eb-login" data-theme={appearance.theme} data-dynamic={appearance.colors ? true : undefined} style={appearance.colors}>
+      <main className="eb-login-main"><header className="eb-row"><b>RYVEN</b><button type="button" className="eb-round" aria-label="Tema değiştir" onClick={()=>setTheme(t=>t==='system'?'light':t==='light'?'dark':'system')}>◐</button></header><section className="eb-login-intro"><div className="eb-login-mark"><RyvenMark size={96} alt="Ryven" /></div><h1>Başarı, kendini <span>bulmakla başlar.</span></h1><p>Antrenman, beslenme ve kişisel gelişim yolculuğuna Ryven ile başla.</p></section><section className="eb-signin"><button type="button" className="eb-google" disabled={loading} onClick={handleGoogleLogin}><span><GoogleIcon /></span>{loading ? 'Giriş yapılıyor…' : 'Google ile giriş yap'}</button><p><Lock size={15} />Google ile giriş yaparak verilerinizi koruyun.</p><button type="button" className="eb-email-toggle" onClick={()=>setShowEmail(v=>!v)}>{showEmail?'E-posta seçeneklerini gizle':'E-posta ile giriş'}</button></section>
+      {showEmail && <div className="eb-login-email">
 
       <div className="max-w-md w-full animate-fade-in-up relative z-10">
         <div className="login-surface overflow-hidden">
@@ -317,6 +322,8 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
         {/* Technical Specs Footer */}
       </div>
 
+      </div>}
+      <footer>Designed &amp; Developed by <b>Wupard</b><br/>© 2026 Ryven</footer></main>
       <Toast
         message={toast.message}
         isVisible={toast.isVisible}

@@ -24,6 +24,7 @@ import { isAnnouncementAdmin } from '../../services/announcements';
 import { useMaterialAppearance } from './materialAppearance';
 import './design.css';
 import './material.css';
+import { LoadingSkeleton } from './LoadingSkeleton';
 import { useNavigationPreferences } from './navigationPreferences';
 
 const navigation = [
@@ -175,35 +176,36 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
           <img className="avatar" src={profile.photoUrl || `${import.meta.env.BASE_URL}fitness/avatar.webp`} alt="" />
         </button>
       </header>
-      {view === 'dashboard' && <Home store={store} date={keyDate} name={profile.name} hasActiveSession={Boolean(activeSession)} onNavigate={navigate} onHistory={() => {
+      {view === 'dashboard' && store.status !== 'loading' && <Home store={store} date={keyDate} name={profile.name} hasActiveSession={Boolean(activeSession)} onNavigate={navigate} onHistory={() => {
         navigate('progress');
         setOpenHistory(true);
       }} onStart={() => {
         navigate('workout');
         setStartDay(planDayIndex(keyDate));
       }} />}
-      {(view === 'dashboard' || view === 'workout' || view === 'progress' || view === 'app') && <dialog className="dialog home-appearance-dialog" ref={homeAppearance} aria-labelledby="home-appearance-title">
+      {(view === 'dashboard' || view === 'workout' || view === 'progress' || view === 'app' || view === 'nutrition' || view === 'calculator') && <dialog className="dialog home-appearance-dialog" ref={homeAppearance} aria-labelledby="home-appearance-title">
         <h2 id="home-appearance-title">Görünüm</h2>
         <AppearanceOptions settings={settings} disabled={!ready || store.saving}
           updateSettings={patch => updateAccountSettings(store, patch)} />
         <Feedback message={store.error} />
         <button type="button" className="primary" onClick={() => homeAppearance.current?.close()}>Tamam</button>
       </dialog>}
-      {!ready && view !== 'workout' && view !== 'app' && view !== 'notifications' && <p className="fitness-status" role="status">{store.status === 'loading' ? 'Kayıtlar yükleniyor…' : store.status === 'offline' ? 'Çevrimdışısın. Kayıt eklemek için bağlantını kontrol et.' : 'Kayıtlar alınamadı.'}</p>}
+      {store.status === 'loading' && ['dashboard','workout','progress','nutrition','posture','notes'].includes(view) && <LoadingSkeleton screen={view} />}
+      {!ready && store.status !== 'loading' && view !== 'workout' && view !== 'app' && view !== 'notifications' && <p className="fitness-status" role="status">{store.status === 'loading' ? 'Kayıtlar yükleniyor…' : store.status === 'offline' ? 'Çevrimdışısın. Kayıt eklemek için bağlantını kontrol et.' : 'Kayıtlar alınamadı.'}</p>}
       <Feedback className="fitness-status" message={store.error} />
-      {ready && view === 'nutrition' && <Nutrition store={store} onBack={() => navigate('dashboard')} />}
-      {view === 'workout' && <Workout key={JSON.stringify([profile.id, store.account.resetId, keyDate])}
+      {ready && view === 'nutrition' && <Nutrition store={store} onAppearance={() => homeAppearance.current?.showModal()} onBack={() => navigate('dashboard')} />}
+      {view === 'workout' && store.status !== 'loading' && <Workout key={JSON.stringify([profile.id, store.account.resetId, keyDate])}
         accountId={profile.id} store={store} date={keyDate} startDay={startDay} onStarted={consumeStart} onAppearance={() => homeAppearance.current?.showModal()} onBack={() => navigate('dashboard')} />}
       {ready && view === 'posture' && <Posture store={store} date={keyDate} />}
       {ready && view === 'progress' && <Progress store={store} date={keyDate} initialTab={openHistory ? 2 : 0} onAppearance={() => homeAppearance.current?.showModal()} />}
       {view === 'profile' && <AccountProfile user={profile} store={store} />}
       {view === 'settings' && <AccountSettings user={profile} settings={settings} store={store} />}
-      {view === 'notes' && <Notes store={store} />}
+      {view === 'notes' && store.status !== 'loading' && <Notes store={store} />}
       {view === 'about' && <About language={settings.language} />}
       {view === 'app' && <AndroidDownload onAppearance={() => homeAppearance.current?.showModal()} />}
       {view === 'notifications' && <NotificationBell accountId={user.id} open page />}
       {view === 'duyuru' && <AnnouncementComposer accountId={user.id} />}
-      {view === 'calculator' && <Calculators key={store.account.resetId} language={settings.language}
+      {view === 'calculator' && <Calculators key={store.account.resetId} language={settings.language} onAppearance={() => homeAppearance.current?.showModal()}
         onSavePr={pr => {
           const event = { id: crypto.randomUUID(), date: dayKey(), type: 'workout' as const, title: '1RM kaydı', details: `${pr.oneRepMax} kg` };
           return store.updateAccount(previous => ({ lastPr: pr, historyLog: [event, ...previous.historyLog ?? []] }));

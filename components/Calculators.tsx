@@ -2,12 +2,14 @@
 import React, { useId, useState } from 'react';
 import { Dumbbell, TrendingUp, Flame, Scale } from 'lucide-react';
 import { PRCalcResult, Language } from '../types';
-import { Feedback, Tabs } from './fitness/ui';
+import { Feedback, Icon } from './fitness/ui';
+import './fitness/expressiveBatch.css';
 import { getTranslation } from '../translations';
 
 interface CalculatorsProps {
   onSavePr?: (pr: PRCalcResult) => Promise<boolean>;
   language: Language;
+  onAppearance?: () => void;
 }
 
 const FloatingInput = ({ label, value, onChange, placeholder, type = "number", suffix, step = "any" }: any) => {
@@ -316,19 +318,32 @@ const MacroCalc = ({ language }: any) => {
   );
 }
 
-export const Calculators: React.FC<CalculatorsProps> = ({ onSavePr, language }) => {
+export const Calculators: React.FC<CalculatorsProps> = ({ onSavePr, language, onAppearance }) => {
   const [activeTab, setActiveTab] = useState(0);
-  const labels = ['tab_1rm', 'tab_lbs_kg', 'tab_bodyfat', 'tab_progress', 'tab_macros'] as const;
-  return <section className="page tool-page calculators">
-    <div className="sectionhead"><h1>{getTranslation(language, 'calculators')}</h1></div>
-    <Tabs labels={labels.map(label => getTranslation(language, label))} selected={activeTab} onSelect={setActiveTab} />
-    <div className="card stack">
-      <h2>{getTranslation(language, labels[activeTab])}</h2>
-      {activeTab === 0 && <PRCalculator language={language} onSave={onSavePr} />}
-      {activeTab === 1 && <UnitConverter language={language} />}
-      {activeTab === 2 && <BodyFatCalc language={language} />}
-      {activeTab === 3 && <StrengthProgress language={language} />}
-      {activeTab === 4 && <MacroCalc language={language} />}
-    </div>
+  const labels = ['1RM','BMI','BMR','TDEE','kg / lb',language === 'tr' ? 'Yağ oranı' : 'Body fat',language === 'tr' ? 'Güç değişimi' : 'Strength',language === 'tr' ? 'Makrolar' : 'Macros'];
+  const desc = ['Tahmini maksimum ağırlık','Vücut kitle indeksi','Bazal metabolizma','Günlük enerji ihtiyacı','Birim dönüştürme','Navy yöntemi','Performans karşılaştırması','Kalori ve makro hedefleri'];
+  const [values,setValues] = useState({weight:'',height:'',age:'',sex:'male',activity:'1.2',reps:''});
+  const [result,setResult] = useState<number>();
+  const [error,setError] = useState('');
+  const [saving,setSaving] = useState(false);
+  const [saved,setSaved] = useState(false);
+  const [pr,setPr] = useState<PRCalcResult>();
+  const field = (key: 'weight'|'height'|'age'|'reps',label:string,unit:string) => <FloatingInput label={label} value={values[key]} onChange={e=>{setValues(v=>({...v,[key]:e.target.value}));setResult(undefined);setPr(undefined);setSaved(false);}} placeholder="0" suffix={unit} />;
+  function calculate(event: React.FormEvent) {
+    event.preventDefault(); setError('');setResult(undefined);setPr(undefined);setSaved(false);
+    const weight=Number(values.weight),height=Number(values.height),age=Number(values.age),reps=Number(values.reps);
+    if(!(weight>0) || (activeTab===0 ? !Number.isInteger(reps)||reps<1||reps>30 : !(height>0)) || (activeTab>=2 && (!(age>=18)||age>120))) {setError('Geçerli değerler gir.');return;}
+    const bmr=10*weight+6.25*height-5*age+(values.sex==='male'?5:-161);
+    const value=activeTab===0?(reps===1?weight:weight*(1+reps/30)):activeTab===1?weight/(height/100)**2:activeTab===2?bmr:bmr*Number(values.activity);
+    if(!Number.isFinite(value)||value<=0){setError('Geçerli değerler gir.');return;}
+    setResult(value);
+    if(activeTab===0)setPr({oneRepMax:Math.round(value),weight,reps});
+  }
+  return <section className="page eb-screen eb-calculators">
+    <header className="eb-heading"><div><small>RYVEN / ARAÇLAR</small><h1>{getTranslation(language,'calculators')}</h1></div>{onAppearance && <button className="eb-round" type="button" aria-label="Görünüm" onClick={onAppearance}><Icon name="settings" /></button>}</header>
+    <section className="eb-hero" aria-live="polite"><div className="eb-row"><small>{desc[activeTab]}</small><span className="eb-symbol"><Icon name={activeTab===0?'dumbbell':'chart'} size={30}/></span></div><div className="eb-big">{activeTab<4&&result!==undefined?result.toLocaleString('tr-TR',{maximumFractionDigits:1}):'—'} {activeTab<4&&result!==undefined&&<small>{activeTab===0?'kg':activeTab===1?'kg/m²':'kcal'}</small>}</div><p>{result===undefined?'Değerleri girerek hesapla.':'Tahmini değer · kişisel ölçüm değildir.'}</p></section>
+    <div className="eb-tools" role="group" aria-label="Hesaplayıcı seçimi">{labels.map((label,index)=><button type="button" key={label} aria-pressed={activeTab===index} onClick={()=>{setActiveTab(index);setResult(undefined);setPr(undefined);setError('');setSaved(false);}}><span className="eb-symbol"><Icon name={index===0?'dumbbell':'chart'} /></span><span><b>{label}</b><small>{desc[index]}</small></span></button>)}</div>
+    <div className="eb-section"><h2>{labels[activeTab]} hesaplama</h2><small>{activeTab===0?'Epley':activeTab>=2&&activeTab<=3?'Mifflin–St Jeor':''}</small></div>
+    <section className="eb-panel">{activeTab<4?<form onSubmit={calculate}><div className="eb-fields">{field('weight','Ağırlık','kg')}{activeTab===0?field('reps','Tekrar',''):field('height','Boy','cm')}{activeTab>=2&&<>{field('age','Yaş','')}<label>Cinsiyet<select value={values.sex} onChange={e=>{setValues(v=>({...v,sex:e.target.value}));setResult(undefined);}}><option value="male">Erkek</option><option value="female">Kadın</option></select></label></>}{activeTab===3&&<label>Aktivite<select value={values.activity} onChange={e=>{setValues(v=>({...v,activity:e.target.value}));setResult(undefined);}}>{[['1.2','Hareketsiz'],['1.375','Az aktif'],['1.55','Orta aktif'],['1.725','Çok aktif'],['1.9','Ekstra aktif']].map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>}</div><Feedback message={error}/><button className="eb-primary eb-wide" type="submit">Hesapla →</button>{pr&&onSavePr&&<button type="button" className="secondary" disabled={saving||saved} onClick={async()=>{setSaving(true);try{setSaved(await onSavePr(pr));}catch{setError('Kayıt yapılamadı.');}finally{setSaving(false);}}}>{saved?'Kaydedildi':'Hesabıma kaydet'}</button>}</form>:activeTab===4?<UnitConverter language={language}/>:activeTab===5?<BodyFatCalc language={language}/>:activeTab===6?<StrengthProgress language={language}/>:<MacroCalc language={language}/>}</section>
   </section>;
 };

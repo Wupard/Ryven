@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { FitnessStore, Goals, dateLabel, dayKey, offsetDate, totals } from './data';
 import { MotionList } from './MotionList';
+import './expressiveBatch.css';
 import { Feedback, Field, FormDialog, Icon, Meter, Title } from './ui';
 
 const format = new Intl.NumberFormat('en-US');
@@ -53,7 +54,7 @@ function readGoals(form: FormData): Goals {
   return { kcal: Number(form.get('kcal')), protein: Number(form.get('protein')), carbs: Number(form.get('carbs')), fat: Number(form.get('fat')) };
 }
 
-export function Nutrition({ store, onBack }: { store: FitnessStore; onBack: () => void }) {
+export function Nutrition({ store, onBack, onAppearance }: { store: FitnessStore; onBack: () => void; onAppearance: () => void }) {
   const [offset, setOffset] = useState(0);
   const [form, setForm] = useState<{ kind: 'meal' | 'quick' | 'goals' | 'date'; open: boolean }>({ kind: 'meal', open: false });
   const dialog = form.kind;
@@ -63,44 +64,20 @@ export function Nutrition({ store, onBack }: { store: FitnessStore; onBack: () =
   const key = dayKey(selected);
   const meals = store.data.days?.[key]?.meals ?? [];
   const intake = totals(meals);
-  return <section className="page" aria-label="Beslenme">
-    <div className="sectionhead">
-      <button className="round mobileonly" aria-label="Ana Sayfa" onClick={onBack}><Icon name="back" /></button>
-      <h1>Beslenme</h1>
-      <button className="round" aria-label="Gün seç" onClick={() => setDialog('date')}><Icon name="calendar" /></button>
-    </div>
-    <div className="row datefilter">
-      <button className="round" aria-label="Önceki gün" onClick={() => setOffset(offset - 1)}><Icon name="back" size={19} /></button>
-      <span>{offset === 0 ? 'Bugün, ' : ''}{dateLabel(selected).split(' ').slice(0, 2).join(' ')}</span>
-      <button className="round" aria-label="Sonraki gün" onClick={() => setOffset(offset + 1)}><Icon name="chevron" size={19} /></button>
-    </div>
-    <div className="pagegrid">
-      <div className="stack">
-        <NutritionSummary intake={intake} goals={store.data.goals} large />
-        <div className="actions">
-          <button onClick={() => setDialog('meal')}><Icon name="plus" />Öğün Ekle</button>
-          <button onClick={() => setDialog('quick')}><Icon name="barcode" />Hızlı Ekle</button>
-          <button disabled title="Barkod taraması bağlı değil"><Icon name="scan" />Tarama</button>
-          <button onClick={() => setDialog('goals')}><Icon name="calendar" />Plan</button>
-        </div>
-        <article className="card meals"><div className="row between">
-          <h2>{offset === 0 ? 'Bugünkü Öğünler' : 'Öğünler'}</h2><span className="muted">{format.format(intake.kcal)} kcal</span>
-        </div>
-          <MotionList className="stack" rows={meals.map(meal => {
-            const image = mealIllustration(meal.name);
-            return <div key={meal.id} className="meal">
-            {image ? <img src={image} alt="" /> : <div className="meal-symbol"><Icon name="food" /></div>}<div className="grow">
-              <div className="row between"><h3>{meal.name}</h3><small>{meal.kcal} kcal</small></div>
-              <small>P: {meal.protein} g　K: {meal.carbs} g　Y: {meal.fat} g</small>
-            </div>
-            <button aria-label={`${meal.name} öğününü sil`} onClick={() => setRemoving(meal.id)}>×</button>
-          </div>; })} empty={<p className="empty">Bu gün için öğün kaydı yok.</p>} />
-        </article>
-      </div>
-      <aside className="stack nutrition-aside"><NutritionSummary intake={intake} goals={store.data.goals} />
-        <article className="card"><Title icon="calendar">Beslenme planı</Title><button className="secondary" onClick={() => setDialog('goals')}>Hedefleri düzenle</button></article>
-      </aside>
-    </div>
+  const goals = store.data.goals;
+  const percent = goals?.kcal ? Math.round(intake.kcal / goals.kcal * 100) : 0;
+  const remaining = goals?.kcal ? goals.kcal - intake.kcal : undefined;
+  const mealGroups = ['Kahvaltı','Öğle','Akşam','Ara öğün','Diğer'];
+  const classify = (name: string) => mealGroups.slice(0,4).find(group => name.toLocaleLowerCase('tr').startsWith(group.toLocaleLowerCase('tr'))) ?? 'Diğer';
+  return <section className="page eb-screen eb-diet" aria-label="Beslenme">
+    <header className="eb-heading"><div><small>GÜNLÜK BESLENME</small><h1>Diyet</h1></div><button type="button" className="eb-round" aria-label="Görünüm" onClick={onAppearance}><Icon name="settings" /></button></header>
+    <div className="row datefilter"><button className="round" aria-label="Önceki gün" onClick={() => setOffset(offset - 1)}><Icon name="back" size={19} /></button><button type="button" className="secondary" onClick={() => setDialog('date')}>{offset === 0 ? 'Bugün, ' : ''}{dateLabel(selected)}</button><button className="round" aria-label="Sonraki gün" onClick={() => setOffset(offset + 1)}><Icon name="chevron" size={19} /></button></div>
+    <section className="eb-hero"><small>Günlük kalori</small><div className="eb-row"><div><div className="eb-big">{format.format(intake.kcal)} <small>kcal</small></div><p>{remaining === undefined ? 'Günlük hedef belirle' : remaining >= 0 ? `${format.format(remaining)} kcal kaldı` : `${format.format(-remaining)} kcal hedef aşıldı`}</p></div><svg className="eb-ring" viewBox="0 0 110 110" role="img" aria-label={`Kalori hedefi yüzde ${percent}`}><circle cx="55" cy="55" r="46" fill="none" stroke="currentColor" opacity=".18" strokeWidth="10"/><circle cx="55" cy="55" r="46" pathLength="100" fill="none" stroke="var(--nav-primary)" strokeWidth="10" strokeLinecap="round" strokeDasharray="100" strokeDashoffset={100-Math.max(0,Math.min(100,percent))} transform="rotate(-90 55 55)"/><text x="55" y="60" textAnchor="middle" fill="currentColor" fontSize="18" fontWeight="700">{percent}%</text></svg></div><div className="eb-row eb-calfoot"><span>Günlük hedef<b>{goals?.kcal ?? '—'} kcal</b></span><span>{remaining !== undefined && remaining < 0 ? 'Aşım' : 'Kalan enerji'}<b>{remaining === undefined ? '—' : Math.abs(remaining)} kcal</b></span></div><Meter percent={Math.max(0,Math.min(100,percent))} color="var(--nav-primary)" /></section>
+    <div className="eb-section"><h2>Makro besinler</h2><small>Günlük hedef</small></div><div className="eb-macros">{targets.map(([id,label]) => <article key={id}><small>{label}</small><strong>{format.format(intake[id])} g</strong><small>/ {goals?.[id] ?? '—'} g</small><Meter percent={goals?.[id] ? Math.min(100,intake[id]/goals[id]*100) : 0} color="var(--nav-primary)" /></article>)}</div>
+    <div className="eb-section"><h2>Öğünler</h2><button type="button" className="eb-primary" onClick={() => setDialog('meal')}>＋ Besin ekle</button></div>
+    {mealGroups.map(group => { const entries = meals.filter(meal => classify(meal.name) === group); if(group === 'Diğer' && !entries.length) return null; return <section className="eb-panel" key={group}><div className="eb-row"><h3>{group}</h3><small>{format.format(totals(entries).kcal)} kcal</small></div><MotionList rows={entries.map(meal => <div key={meal.id} className="eb-meal"><div><b>{meal.name}</b><small>{meal.kcal} kcal · P {meal.protein} g · K {meal.carbs} g · Y {meal.fat} g</small></div><button type="button" aria-label={meal.name + ' sil'} onClick={() => setRemoving(meal.id)}>×</button></div>)} empty={<p className="muted">Henüz besin eklenmedi.</p>} /></section>; })}
+    <button type="button" className="eb-primary eb-wide" onClick={() => setDialog('goals')}>⚙ Hedefleri düzenle</button>
+    <div className="eb-row"><button type="button" className="secondary" onClick={() => setDialog('quick')}>Hızlı ekle</button><button type="button" className="secondary" onClick={onBack}>Ana sayfa</button></div>
     <FormDialog open={form.open} title={{ meal: 'Öğün Ekle', quick: 'Hızlı Ekle', goals: 'Günlük hedefler', date: 'Gün seç' }[dialog]}
       onClose={() => setForm(current => ({ ...current, open: false }))} saving={store.saving} onSave={async form => {
         if (dialog === 'date') {
@@ -111,13 +88,15 @@ export function Nutrition({ store, onBack }: { store: FitnessStore; onBack: () =
         }
         const values = readGoals(form);
         if (dialog === 'goals') return store.write(previous => ({ ...previous, goals: values }));
-        const name = String(form.get('name')).trim();
+        const food = String(form.get('name')).trim();
+        const category = String(form.get('category') ?? '');
+        const name = category && food ? category + ' · ' + food : food;
         if (!name) return false;
         const meal = { ...values, id: crypto.randomUUID(), name };
         return store.updateDay(key, previous => ({ ...previous, meals: [...previous.meals ?? [], meal] }));
       }}>
       {dialog === 'date' ? <label key={dialog}>Tarih<input name="date" type="date" required defaultValue={key} /></label> : <React.Fragment key={dialog}>
-        {dialog !== 'goals' && <Field label="Öğün adı" name="name" text />}
+        {dialog !== 'goals' && <><label>Öğün<select name="category">{mealGroups.slice(0,4).map(group => <option key={group}>{group}</option>)}</select></label><Field label="Besin adı" name="name" text /></>}
         <Field label="Kalori (kcal)" name="kcal" value={dialog === 'goals' ? store.data.goals?.kcal : undefined} />
         {targets.map(([name, label]) => <Field key={name} name={name} label={label + ' (g)'}
           value={dialog === 'goals' ? store.data.goals?.[name] : dialog === 'quick' ? 0 : undefined} />)}
