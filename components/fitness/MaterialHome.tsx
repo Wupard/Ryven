@@ -7,7 +7,8 @@ import { measurements } from './Progress';
 import { WeeklySummary } from './TrainingInsights';
 import { metric, shiftDate, strengthChange, weeklyTraining, workoutCalendar } from './trainingMetrics';
 import { accountPlan, planDayIndex } from './workoutPlan';
-import { Check, Feedback, Icon } from './ui';
+import { Check, DialogClose, Feedback, Icon } from './ui';
+import { QuickWorkoutLog } from './WorkoutProgram';
 import './materialHome.css';
 
 const dayLabels = {
@@ -55,7 +56,8 @@ function HomePosture({ store, date }: { store: FitnessStore; date: string }) {
     <small>Günlük ilerleme · %{percent}</small>
     <dialog className="dialog home-routine-dialog" aria-labelledby="home-routine-title" ref={sheet} onClose={() => setPeriod(undefined)}>
       {period && selected && <>
-        <h2 id="home-routine-title">{periods[period]} rutini</h2>
+        <div className="row between"><h2 id="home-routine-title">{periods[period]} rutini</h2>
+          <DialogClose onClick={() => sheet.current?.close()} /></div>
         <p className="muted">{selected.done} / {selected.total} hareket</p>
         <ul>{postureRoutine(store.account, period).map(({ exercise, seconds }) => {
           const checked = checkedSteps.includes(exercise);
@@ -80,9 +82,10 @@ function HomePosture({ store, date }: { store: FitnessStore; date: string }) {
   </section>;
 }
 
-export function Home({ store, date, name, hasActiveSession, onNavigate, onStart, onHistory }: {
-  store: FitnessStore; date: string; name: string; hasActiveSession: boolean; onNavigate: (view: ViewState) => void; onStart: () => void; onHistory: () => void;
+export function Home({ store, date, draftScope, name, hasActiveSession, onNavigate, onStart, onHistory }: {
+  store: FitnessStore; date: string; draftScope: string; name: string; hasActiveSession: boolean; onNavigate: (view: ViewState) => void; onStart: () => void; onHistory: () => void;
 }) {
+  const [quickLog, setQuickLog] = useState(false);
   const days = store.data.days ?? {};
   const today = days[date] ?? {};
   const plan = accountPlan(store.account.workoutPlan);
@@ -126,8 +129,8 @@ export function Home({ store, date, name, hasActiveSession, onNavigate, onStart,
     </article>
 
     <div className="home-stats" aria-label="Bu haftanın antrenman kayıtları">
-      <button type="button" className="home-stat" onClick={onHistory}>
-        <Icon name="clock" size={24} /><strong>{week.minutes === undefined ? '—' : metric(week.minutes / 60)}</strong><small>Saat / hafta</small>
+      <button type="button" className="home-stat home-quick-log" aria-haspopup="dialog" onClick={() => setQuickLog(true)}>
+        <Icon name="plus" size={24} /><strong>Hızlı kayıt</strong><small>Set ekle</small>
       </button>
       <button type="button" className="home-stat" onClick={onHistory}>
         <Icon name="chart" size={24} /><strong>{week.reps === undefined ? '—' : metric(week.reps)}</strong><small>Tekrar</small>
@@ -208,6 +211,7 @@ export function Home({ store, date, name, hasActiveSession, onNavigate, onStart,
       </article>
     </section>
 
+    {quickLog && <QuickWorkoutLog store={store} date={date} draftScope={draftScope} onClose={() => setQuickLog(false)} />}
     <details className="home-extra"><summary>Diğer takipler</summary>
       <DailyChecklist store={store} date={date} onNavigate={onNavigate} />
       <WeeklySummary store={store} date={date} />

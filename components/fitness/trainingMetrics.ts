@@ -44,6 +44,21 @@ export function findRecordedSet(sets: LiftSet[], number: number) {
   return sets.find(set => recordedNumber(set.number) === number);
 }
 
+export function previousWeekSets(days: Record<string, Day> | undefined, date: string, movement: Pick<Lift, 'name' | 'group'>, timed: boolean) {
+  const previous = days?.[shiftDate(date, -7)];
+  for (const workout of [...recordedWorkouts(previous)].reverse()) {
+    const lift = recordedLifts(workout).find(lift => lift.name === movement.name && lift.group === movement.group);
+    const sets = recordedSets(lift).filter(set => {
+      const count = recordedNumber('seconds' in set ? set.seconds : set.reps);
+      const number = recordedNumber(set.number);
+      return ('seconds' in set) === timed && count !== undefined && Number.isSafeInteger(count) && count > 0
+        && number !== undefined && Number.isSafeInteger(number) && number > 0 && (recordedNumber(set.kg) ?? 0) >= 0;
+    });
+    if (sets.length) return sets;
+  }
+  return [];
+}
+
 export function weightIncrease(sets: LiftSet[], plannedSets: number, target: string, step: number) {
   const match = /^(\d+)(?:\s*[-–—]\s*(\d+))?$/.exec(target.trim());
   if (!match || step <= 0) return undefined;

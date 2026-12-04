@@ -36,6 +36,14 @@ export function Feedback({ message, className = '', role = 'alert' }: {
   </p>;
 }
 
+export function DialogClose({ onClick, autoFocus }: { onClick: () => void; autoFocus?: boolean }) {
+  return <button type="button" className="ryven-dialog-close" aria-label="Kapat" onClick={onClick} autoFocus={autoFocus}>
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+      <path d="m6 6 12 12M18 6 6 18" />
+    </svg>
+  </button>;
+}
+
 export function FormDialog({ title, children, open, onClose, onSave, onChange, saving, submitDisabled, submitLabel = 'Kaydet', className = '', actions }: {
   title: string; children: ReactNode; open: boolean; onClose: () => void; onSave: (data: FormData) => Promise<boolean>; saving: boolean; submitDisabled?: boolean; submitLabel?: string;
   onChange?: React.FormEventHandler<HTMLFormElement>; className?: string;
@@ -66,7 +74,7 @@ export function FormDialog({ title, children, open, onClose, onSave, onChange, s
 
   return <dialog ref={dialog} className={className ? `dialog ${className}` : 'dialog'} aria-labelledby={titleId}
     onCancel={event => { event.preventDefault(); close(); }}>
-    <div className="row between"><h2 id={titleId}>{title}</h2>{!actions && <button type="button" onClick={close} aria-label="Kapat">×</button>}</div>
+    <div className="row between"><h2 id={titleId}>{title}</h2><DialogClose onClick={close} /></div>
     <form ref={form} onChange={onChange} onSubmit={async event => {
       event.preventDefault();
       if (saving || submitDisabled || submitting.current) return;

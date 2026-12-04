@@ -98,3 +98,21 @@ test('active workout retains timed sets and stores the finished session only onc
   assert.equal(appendWorkout(first, entry), first);
   assert.deepEqual(first.meals, []);
 });
+
+test('previous-week set loading matches the exact date, muscle group and set type', () => {
+  const press = { name: 'Press', group: 'Göğüs' };
+  const valid = { number: '1', kg: '42.5', reps: '8' };
+  const timed = { number: 2, seconds: 30 };
+  const days = {
+    '2026-11-27': {
+      workouts: [
+        ...saved(lift('Press', [valid, set(2, -1, 8), set(3, 20, 0)], 'Göğüs')).workouts,
+        ...saved(lift('Press', [set(1, 90, 8)], 'Omuz'), lift('Press', [timed], 'Göğüs')).workouts,
+      ],
+    },
+    '2026-12-03': saved(lift('Press', [set(1, 100, 8)], 'Göğüs')),
+  };
+  assert.deepEqual(metrics.previousWeekSets(days, day, press, false), [valid]);
+  assert.deepEqual(metrics.previousWeekSets(days, day, press, true), [timed]);
+  assert.deepEqual(metrics.previousWeekSets(days, '2026-12-03', press, false), []);
+});

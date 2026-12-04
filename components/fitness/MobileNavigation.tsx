@@ -3,6 +3,7 @@ import type { ViewState } from '../../types';
 import type { symbols } from './icons';
 import { NavigationIcon } from './navigationIcons';
 import { maxPinned } from './navigationPreferences';
+import { DialogClose } from './ui';
 import './navigation.css';
 
 export type Destination = readonly [ViewState, keyof typeof symbols, string, string?];
@@ -143,7 +144,7 @@ export function MobileNavigation({
   function swipeHandlers(direction: 'up' | 'down') {
     return {
       onPointerDown(event: React.PointerEvent) {
-        if (!event.isPrimary || event.button !== 0) return;
+        if (!event.isPrimary || event.button !== 0 || (direction === 'down' && (event.target as Element).closest('button'))) return;
         suppressClick.current = false;
         held.current = false;
         swipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -171,6 +172,7 @@ export function MobileNavigation({
 
   const shortcuts = pins.flatMap(id => destinations.filter(([key]) => key === id));
   const remaining = destinations.filter(([id]) => !pins.includes(id));
+  const otherActive = !pins.includes(view);
   // Preserve the selected shortcuts while opening and closing the sheet.
 
   return <div className="expressive-navigation mobileonly">
@@ -182,8 +184,11 @@ export function MobileNavigation({
         {shortcuts.map(item => <button key={item[0]} type="button" className={view === item[0] ? 'active' : ''}
           aria-current={view === item[0] ? 'page' : undefined} aria-label={item[2]}
           {...holdHandlers(item)}><NavigationIcon id={item[0]} /></button>)}
-        {!shortcuts.length && <button type="button" aria-label="Kısayol ekle"
-          onClick={() => { if (grip.current) onOpen(grip.current); }}>＋</button>}
+        {otherActive && <button type="button" className="active dock-other" aria-label="Diğer bölümler, mevcut bölüm"
+          aria-current="page" aria-haspopup="dialog" aria-controls={sheetId} aria-expanded={open}
+          onClick={event => onOpen(event.currentTarget)}>
+          <NavigationIcon id="other" />
+        </button>}
       </div>
     </nav>
 
@@ -195,7 +200,7 @@ export function MobileNavigation({
         <span className="sheetgrip" />
         <div className="heading">
           <h2 id={titleId}>Diğer bölümler</h2>
-          <button type="button" className="round" aria-label="Kapat" autoFocus onClick={onClose}>✕</button>
+          <DialogClose autoFocus onClick={onClose} />
         </div>
       </div>
       <div className="sheetbody">

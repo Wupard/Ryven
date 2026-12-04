@@ -91,7 +91,7 @@ export function AndroidSettings() {
       {reminderStatus && <p className="muted" role="status">{reminderStatus}</p>}
     </article>
     <article className="card stack">
-      <Title icon="info">Android sürümü</Title>
+      <Title icon="info">Uygulama sürümü</Title>
       <div><button type="button" className="secondary" disabled={checking} onClick={() => void checkVersion()}>
         {checking ? 'Kontrol ediliyor…' : 'Güncellemeleri kontrol et'}
       </button></div>

@@ -4,7 +4,6 @@ import { WorkoutHistory } from './Training';
 import { estimatedMax, liftSessions, metric as formatMetric, movementKey, recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setLabel, strengthChange } from './trainingMetrics';
 import './expressiveProgress.css';
 import { MovementStats } from './TrainingInsights';
-import { MotionList } from './MotionList';
 import { Feedback, Field, FormDialog, Icon, Tabs, Title } from './ui';
 
 const metrics = [
@@ -177,6 +176,8 @@ export function MeasurementDialog({ store, date, selection, onClose }: {
 export function Progress({ store, date, initialTab = 0, onAppearance }: { store: FitnessStore; date: string; initialTab?: 0 | 2; onAppearance: () => void }) {
   const [editing, setEditing] = useState<MeasurementSelection>();
   const [group, setGroup] = useState<string | null>(null);
+  const [showAllMovements, setShowAllMovements] = useState(false);
+  const movementListId = useId();
   const [weight, setWeight] = useState('');
   const [status, setStatus] = useState('');
   const [savingWeight, setSavingWeight] = useState(false);
@@ -203,6 +204,8 @@ export function Progress({ store, date, initialTab = 0, onAppearance }: { store:
   }
   const categories = [...new Set([...movements.values()].map(m => m.group))].sort((a, b) => a.localeCompare(b, 'tr'));
   const activeGroup = group !== null && categories.includes(group) ? group : null;
+  const filteredMovements = [...movements].filter(([, movement]) => activeGroup === null || movement.group === activeGroup);
+  const visibleMovements = showAllMovements || activeGroup !== null ? filteredMovements : filteredMovements.slice(0, 3);
   const strength = strengthChange(store.data.days ?? {}, date);
   const changeLabel = (n: number) => `${n > 0 ? '+' : ''}${n.toFixed(1).replace('.', ',')}%`;
   const kg = (n?: number) => n === undefined ? '—' : `${formatMetric(n)} kg`;
@@ -230,8 +233,8 @@ export function Progress({ store, date, initialTab = 0, onAppearance }: { store:
       <p>{strength.movements ? `${strength.movements} karşılaştırılabilir hareket · Son 28 gün / önceki 28 gün` : 'Karşılaştırma için yeterli 1RM kaydı yok.'}</p>
     </section>
     <div className="ep-section"><h2>Hareket istatistikleri</h2><small>Performans</small></div>
-    <div className="ep-filters" role="group" aria-label="Kas grubu"><button type="button" aria-pressed={activeGroup === null} onClick={() => setGroup(null)}>Tümü</button>{categories.map(category => <button key={category} type="button" aria-pressed={activeGroup === category} onClick={() => setGroup(category)}>{category}</button>)}</div>
-    <div className="ep-list">{[...movements].filter(([, m]) => activeGroup === null || m.group === activeGroup).map(([key, m]) => {
+    <div className="ep-filters" role="group" aria-label="Kas grubu"><button type="button" aria-pressed={activeGroup === null} onClick={() => { setGroup(null); setShowAllMovements(false); }}>Tümü</button>{categories.map(category => <button key={category} type="button" aria-pressed={activeGroup === category} onClick={() => { setGroup(category); setShowAllMovements(false); }}>{category}</button>)}</div>
+    <div className="ep-list" id={movementListId}>{visibleMovements.map(([key, m]) => {
       const last = m.sessions[m.sessions.length - 1];
       const valid = m.sessions.filter(s => s.max !== undefined);
       const first = valid[0]?.max;
@@ -245,6 +248,12 @@ export function Progress({ store, date, initialTab = 0, onAppearance }: { store:
           <details className="ep-set-details"><summary>Son seans setleri</summary>{last.sets.map((set, i) => <p key={i}>{i + 1}. set · {setLabel(set)}</p>)}</details>
         </div></details>;
     })}{!movements.size && <div className="ep-empty">Henüz hareket kaydı yok.</div>}</div>
+    {activeGroup === null && filteredMovements.length > 3 && <button type="button" className="ryven-list-toggle"
+      aria-expanded={showAllMovements} aria-controls={movementListId}
+      onClick={() => setShowAllMovements(value => !value)}>
+      {showAllMovements ? 'Daha az göster' : `Tümünü göster (${filteredMovements.length})`}
+      <Icon name="chevron" size={18} />
+    </button>}
     <div className="ep-section"><h2>Vücut takibi</h2><small>Ölçümler</small></div>
     <section className="ep-tile ep-weight">
       <div className="ep-row"><h2>Vücut ağırlığı</h2><span className="ep-symbol"><Icon name="weight" size={24} /></span></div>
