@@ -1,11 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { User, ViewState } from '../../types';
 import { RyvenMark } from '../RyvenMark';
 import { About } from '../About';
-import { dayKey, FitnessStore, useFitness } from './data';
+import { dateLabel, dayKey, FitnessStore, useFitness } from './data';
 import { Workout } from './Training';
-import { AccountProfile, AccountSettings, defaultSettings, Notes } from './AccountTools';
+import { AccountProfile, AccountSettings, AppearanceOptions, defaultSettings, Notes, updateAccountSettings } from './AccountTools';
 import { Toast } from '../ui/Toast';
 import { Calculators } from '../Calculators';
 import { Feedback, Icon } from './ui';
@@ -83,6 +83,8 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
   const view = requestedView === 'duyuru' && !admin ? 'dashboard' : requestedView;
   const tools = admin ? [...commonTools, announcementTool] : commonTools;
   const mobileDestinations = [...navigation, ...tools];
+  const homeAppearance = useRef<HTMLDialogElement>(null);
+  const [openHistory, setOpenHistory] = useState(false);
   const [startDay, setStartDay] = useState<number>();
   const consumeStart = useCallback(() => setStartDay(undefined), []);
   const [expanded, setExpanded] = useState(false);
@@ -106,6 +108,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
   const keyDate = dayKey();
   function navigate(destination: ViewState) {
     setStartDay(undefined);
+    setOpenHistory(false);
     onNavigate(destination);
     changeSearch('');
     setNotifications(false);
@@ -126,7 +129,9 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
       <nav className="nav sidebar-tools" aria-label="Diğer araçlar"><NavItems items={expanded ? tools : tools.slice(0, 2)} view={view} onNavigate={navigate} /></nav>
     </aside>
     <main className="main">
-      <header className="top"><div className="mobilebrand"><RyvenMark size={31} />Ryven</div>
+      <header className="top">{view === 'dashboard'
+        ? <div className="home-brand"><small>{dateLabel(new Date(keyDate + 'T12:00:00'))}</small><h1>Ryven<span>.</span></h1></div>
+        : <div className="mobilebrand"><RyvenMark size={31} />Ryven</div>}
         <div className="search-wrap"><label className="search"><Icon name="search" size={20} /><input value={search}
           onChange={event => changeSearch(event.target.value)} onKeyDown={event => {
             if (event.key === 'Enter' && search.trim() && matches[0]) navigate(matches[0][0]);
@@ -141,21 +146,36 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
           if (!notifications) changeSearch('');
           setNotifications(!notifications);
         }} />
+        {view === 'dashboard' && <button type="button" className="round home-appearance" aria-label="Görünüm ayarları"
+          aria-haspopup="dialog" onClick={event => {
+            event.currentTarget.focus({ preventScroll: true });
+            homeAppearance.current?.showModal();
+          }}><Icon name="settings" size={21} /></button>}
         <button className="profile-button" aria-label="Profil" onClick={() => navigate('profile')}>
           <img className="avatar" src={profile.photoUrl || `${import.meta.env.BASE_URL}fitness/avatar.webp`} alt="" />
         </button>
       </header>
-      {view === 'dashboard' && <Home store={store} date={keyDate} onNavigate={navigate} onStart={() => {
+      {view === 'dashboard' && <Home store={store} date={keyDate} onNavigate={navigate} onHistory={() => {
+        navigate('progress');
+        setOpenHistory(true);
+      }} onStart={() => {
         navigate('workout');
         setStartDay(planDayIndex(keyDate));
       }} />}
+      {view === 'dashboard' && <dialog className="dialog home-appearance-dialog" ref={homeAppearance} aria-labelledby="home-appearance-title">
+        <h2 id="home-appearance-title">Görünüm</h2>
+        <AppearanceOptions settings={settings} disabled={!ready || store.saving}
+          updateSettings={patch => updateAccountSettings(store, patch)} />
+        <Feedback message={store.error} />
+        <button type="button" className="primary" onClick={() => homeAppearance.current?.close()}>Tamam</button>
+      </dialog>}
       {!ready && view !== 'workout' && view !== 'app' && <p className="fitness-status" role="status">{store.status === 'loading' ? 'Kayıtlar yükleniyor…' : store.status === 'offline' ? 'Çevrimdışısın. Kayıt eklemek için bağlantını kontrol et.' : 'Kayıtlar alınamadı.'}</p>}
       <Feedback className="fitness-status" message={store.error} />
       {ready && view === 'nutrition' && <Nutrition store={store} onBack={() => navigate('dashboard')} />}
       {view === 'workout' && <Workout key={JSON.stringify([profile.id, store.account.resetId, keyDate])}
         accountId={profile.id} store={store} date={keyDate} startDay={startDay} onStarted={consumeStart} onBack={() => navigate('dashboard')} />}
       {ready && view === 'posture' && <Posture store={store} date={keyDate} />}
-      {ready && view === 'progress' && <Progress store={store} date={keyDate} />}
+      {ready && view === 'progress' && <Progress store={store} date={keyDate} initialTab={openHistory ? 2 : 0} />}
       {view === 'profile' && <AccountProfile user={profile} store={store} />}
       {view === 'settings' && <AccountSettings user={profile} settings={settings} store={store} />}
       {view === 'notes' && <Notes store={store} />}

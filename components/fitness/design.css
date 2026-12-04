@@ -1238,38 +1238,6 @@
 .wfit-design .nav button { gap: 16px; padding: 13px 18px; }
 .wfit-design .sidebar .rule { margin-block: 18px; }
 .wfit-design .sidebar { scrollbar-width: thin; }
-.wfit-design .workout-launch {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  max-width: 325px;
-  min-height: 50px;
-  margin-top: 20px;
-  padding: 6px 13px 6px 7px;
-  text-align: left;
-  font-weight: 750;
-  border: 1px solid #d6faeb99;
-  border-radius: 15px;
-  color: #142d25;
-  background: linear-gradient(110deg, #c0f3df, #8acbb2);
-  box-shadow: 0 5px 18px #081a1666, inset 0 1px #e6fff899;
-}
-.wfit-design .workout-launch:hover { background: #c8f8e5; }
-.wfit-design .workout-launch-icon {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: #234436;
-  color: #d2f8e8;
-}
-.wfit-design .workout-launch > svg { justify-self: end; }
-@media (max-width: 760px) {
-  .wfit-design .workout-launch { max-width: none; font-size: 14px; }
-}
 .wfit-design .tool-page { max-width: 1120px; }
 .wfit-design .tool-page .card { min-width: 0; overflow-wrap: anywhere; }
 .wfit-design .tool-page .card-title { margin-bottom: 0; }

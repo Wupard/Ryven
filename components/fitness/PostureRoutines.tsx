@@ -21,11 +21,14 @@ export function completedPosture(day: Day, period: RoutinePeriod) {
   return day.postureRoutines?.[period] ?? (period === 'morning' ? day.posture ?? [] : []);
 }
 
+export function postureRoutine(account: FitnessStore['account'], period: RoutinePeriod) {
+  return (account.routines ?? defaultRoutines)[period];
+}
+
 export function postureProgress(account: FitnessStore['account'], day: Day) {
-  const routines = account.routines ?? defaultRoutines;
   const counts = (Object.keys(periods) as RoutinePeriod[]).map(period => {
     const completed = completedPosture(day, period);
-    const steps = routines[period];
+    const steps = postureRoutine(account, period);
     return { period, done: steps.filter(step => completed.includes(step.exercise)).length, total: steps.length };
   });
   return counts;
@@ -95,7 +98,7 @@ export function Posture({ store, date }: { store: FitnessStore; date: string }) 
   const [finished, setFinished] = useState(false);
   const remaining = useCountdown(session?.deadline);
   const day = store.data.days?.[date] ?? {};
-  const steps = (store.account.routines ?? defaultRoutines)[period];
+  const steps = postureRoutine(store.account, period);
   const complete = completedPosture(day, period);
   const current = session?.steps[session.index];
   const next = session?.steps[(session?.index ?? 0) + 1];

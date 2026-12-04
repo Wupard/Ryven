@@ -110,33 +110,43 @@ function ProfileEditor({ user, store, open, onClose }: { open: boolean; user: Us
   </FormDialog>;
 }
 
+export function AppearanceOptions({ settings, disabled, updateSettings }: {
+  settings: AppSettings; disabled: boolean; updateSettings: (patch: Partial<AppSettings>) => Promise<boolean>;
+}) {
+  return <>
+    <div className="appearance-option"><label htmlFor="appearance-mode">Tema</label>
+      <select id="appearance-mode" disabled={disabled} value={settings.theme}
+        onChange={event => void updateSettings({ theme: event.target.value as AppSettings['theme'] })}>
+        <option value="system">Sistem</option><option value="light">Aydınlık</option><option value="dark">Karanlık</option>
+      </select>
+    </div>
+    <div className="appearance-option"><label htmlFor="appearance-palette">Renk paleti</label>
+      <select id="appearance-palette" disabled={disabled} value={settings.palette ?? 'system'}
+        onChange={event => void updateSettings({ palette: event.target.value as AppSettings['palette'] })}>
+        <option value="system">Otomatik</option><option value="rose">Gül</option>
+        <option value="ocean">Okyanus</option><option value="forest">Orman</option>
+      </select>
+    </div>
+  </>;
+}
+
+export function updateAccountSettings(store: FitnessStore, patch: Partial<AppSettings>) {
+  return store.updateAccount(previous => ({ settings: { ...defaultSettings, ...previous.settings, ...patch } }));
+}
+
 export function AccountSettings({ user, settings, store }: { user: User; settings: AppSettings; store: FitnessStore }) {
   const [confirm, setConfirm] = useState(false);
   const [status, setStatus] = useState('');
   const [sending, setSending] = useState(false);
   const canWrite = store.status === 'ready' && !store.saving;
-  const updateSettings = (patch: Partial<AppSettings>) => store.updateAccount(previous => ({
-    settings: { ...defaultSettings, ...previous.settings, ...patch },
-  }));
+  const updateSettings = (patch: Partial<AppSettings>) => updateAccountSettings(store, patch);
   return <ToolPage title="Ayarlar">
     <div className="account-grid">
       <article className="card stack">
         <Title icon="settings">Uygulama tercihleri</Title>
         <div className="account-options"><div><strong>Dil</strong><p className="muted">Araçların görüntüleme dili</p></div><Tabs labels={['Türkçe', 'English']} selected={settings.language === 'tr' ? 0 : 1}
           disabled={!canWrite} onSelect={index => void updateSettings({ language: index === 0 ? 'tr' : 'en' })} /></div>
-        <div className="appearance-option"><label htmlFor="appearance-mode">Tema</label>
-          <select id="appearance-mode" disabled={!canWrite} value={settings.theme}
-            onChange={event => void updateSettings({ theme: event.target.value as AppSettings['theme'] })}>
-            <option value="system">Sistem</option><option value="light">Aydınlık</option><option value="dark">Karanlık</option>
-          </select>
-        </div>
-        <div className="appearance-option"><label htmlFor="appearance-palette">Renk paleti</label>
-          <select id="appearance-palette" disabled={!canWrite} value={settings.palette ?? 'system'}
-            onChange={event => void updateSettings({ palette: event.target.value as AppSettings['palette'] })}>
-            <option value="system">Otomatik</option><option value="rose">Gül</option>
-            <option value="ocean">Okyanus</option><option value="forest">Orman</option>
-          </select>
-        </div>
+        <AppearanceOptions settings={settings} disabled={!canWrite} updateSettings={updateSettings} />
       </article>
       <article className="card stack">
         <Title icon="user">Hesap güvenliği</Title><p className="muted">{user.email}</p>

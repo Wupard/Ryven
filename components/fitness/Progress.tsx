@@ -172,9 +172,9 @@ export function MeasurementDialog({ store, date, selection, onClose }: {
   </FormDialog>;
 }
 
-export function Progress({ store, date }: { store: FitnessStore; date: string }) {
+export function Progress({ store, date, initialTab = 0 }: { store: FitnessStore; date: string; initialTab?: 0 | 2 }) {
   const [editing, setEditing] = useState<MeasurementSelection>();
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState<number>(initialTab);
   const entries = measurements(store.data.days);
   return <section className="page">
     <div className="sectionhead"><h1>Gelişim</h1><button className="secondary" type="button"
