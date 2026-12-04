@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 245c26916aa307a706e0a8f7b4cdebbb3dfac427
+          ref: 6a0200965ecb1a6299a13121c5fdb32e1168f7df
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -83,5 +83,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create android-v0.2.10 Ryven.apk Ryven.apk.sha256 \
-            --repo "$GITHUB_REPOSITORY" --target 245c26916aa307a706e0a8f7b4cdebbb3dfac427 \
+            --repo "$GITHUB_REPOSITORY" --target 6a0200965ecb1a6299a13121c5fdb32e1168f7df \
             --title "Ryven Android 0.2.10" --notes "Mobile settings overflow and scrollbar fixes, redesigned workout tools, direct exercise set entry and drag-and-drop navigation shortcuts." --latest
