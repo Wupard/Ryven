@@ -100,12 +100,14 @@ export function Workout({ accountId, store, date, onBack, startDay, onStarted, o
   const restSetting = ready ? savedRest : savedRest ?? cachedPlan?.rest;
   const defaultRest = typeof restSetting === 'number' && restSetting >= 0 && restSetting <= 3600 ? restSetting : 120;
 
-  function startWorkout(index: number) {
+  function startWorkout(index: number, exerciseIndex?: number) {
     const program = plan[index];
     if (!session && (!canStart || !program?.exercises.length)) return;
     if (!session) {
-      updateSession(previous => previous ?? startSession(program, date, index));
+      updateSession(previous => previous ?? { ...startSession(program, date, index), index: exerciseIndex ?? 0 });
       setSessionError('');
+    } else if (exerciseIndex !== undefined && session.planIndex === index && !session.finish) {
+      updateSession(previous => previous ? { ...previous, index: Math.min(exerciseIndex, previous.exercises.length - 1) } : previous);
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
     setSessionOpen(true);
@@ -179,12 +181,12 @@ export function Workout({ accountId, store, date, onBack, startDay, onStarted, o
     <WorkoutContent key={tab} fallback={tab === 0 && <ProgramPreview plan={store.account.workoutPlan} selected={planDay} />}>
       {tab === 0 && <WorkoutProgram selected={planDay} onSelect={day => updateSelectedDay(() => day)}
         date={date} store={store} draftScope={draftScope} onAppearance={onAppearance}
-        plan={plan} restSeconds={defaultRest} canStart={canStart} hasSession={Boolean(session)} onStart={() => startWorkout(planDay)}
-        tools={<div className="feature-actions">
-          <button type="button" className="secondary" onClick={onBack}>Ana sayfa</button>
-          <button type="button" className="secondary" onClick={() => setTab(1)}>Geçmiş</button>
-          <button type="button" className="secondary" onClick={() => setTab(2)}>İstatistik</button>
-          <button type="button" className="secondary" disabled={!ready} onClick={() => setEditing(true)}>Antrenman ekle</button>
+        plan={plan} restSeconds={defaultRest} canStart={canStart} hasSession={Boolean(session)} onStart={() => startWorkout(planDay)} onExercise={index => startWorkout(planDay, index)} sessionPlanIndex={session?.planIndex}
+        tools={<div className="workout-tool-grid">
+          <button type="button" className="secondary" onClick={onBack}><Icon name="home"/>Ana sayfa</button>
+          <button type="button" className="secondary" onClick={() => setTab(1)}><Icon name="clock"/>Geçmiş</button>
+          <button type="button" className="secondary" onClick={() => setTab(2)}><Icon name="chart"/>İstatistik</button>
+          <button type="button" className="secondary" disabled={!ready} onClick={() => setEditing(true)}><Icon name="plus"/>Antrenman ekle</button>
         </div>}
         onStartRest={seconds => setRestDeadline(() => seconds ? Date.now() + seconds * 1000 : undefined)} />}
       {tab === 1 && <WorkoutHistory store={store} date={date} />}

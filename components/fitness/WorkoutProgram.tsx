@@ -425,10 +425,10 @@ function ProgramSets({ store, program, date, onSet, draftScope }: {
 const weekdayNames = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
 export function WorkoutProgram({ selected, onSelect, date, store, onStartRest, draftScope, onStart,
-  onAppearance, hasSession, tools, plan, restSeconds, canStart }: {
+  onAppearance, hasSession, tools, plan, restSeconds, canStart, onExercise, sessionPlanIndex }: {
   selected: number; onSelect: (index: number) => void; date: string; store: FitnessStore; onStartRest: (seconds: number) => void;
   draftScope: string; onStart: () => void; onAppearance: () => void; hasSession: boolean; tools: React.ReactNode;
-  plan: readonly PlanDay[]; restSeconds: number; canStart: boolean;
+  plan: readonly PlanDay[]; restSeconds: number; canStart: boolean; onExercise: (index: number) => void; sessionPlanIndex?: number;
 }) {
   const [editing, setEditing] = useState<number | 'new' | 'all'>();
   const program = plan[selected] ?? plan[planDayIndex(date)];
@@ -460,21 +460,21 @@ export function WorkoutProgram({ selected, onSelect, date, store, onStartRest, d
     </div>
     <div className="workout-exercises" key={selected}>
       {program.exercises.map((exercise, index) => <article className="workout-exercise" key={JSON.stringify([exercise.group, exercise.options, index])}>
-        <span className="workout-exercise-symbol" aria-hidden="true">↗</span>
-        <div className="workout-exercise-description">
+        <button type="button" className="workout-exercise-open" disabled={hasSession ? sessionPlanIndex !== selected : !canStart} aria-label={`${exercise.options[0]} set kaydını aç`} onClick={() => onExercise(index)}><span className="workout-exercise-symbol" aria-hidden="true">↗</span>
+        <span className="workout-exercise-description">
           <h3>{exercise.options.join(' veya ')}</h3>
           <small>{exercise.sets} set{exercise.target ? ` · ${exercise.target} tekrar` : exercise.timedOption ? ' · Süreli' : ''}
             {' · '}{minutesFormat.format((exercise.restSeconds ?? restSeconds) / 60)} dk</small>
           <small className="sr-only">Kas grubu: {exercise.group}</small>
-        </div>
-        <span className="workout-exercise-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+        </span>
+        <span className="workout-exercise-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span></button>
         <button type="button" aria-label={`${exercise.options[0]} hareketini düzenle`} disabled={!canEdit}
           onClick={() => setEditing(index)}>⋯</button>
       </article>)}
       {program.exercises.length === 0 && <p>Bu gün için planlanmış hareket yok.</p>}
     </div>
     <details className="workout-tools">
-      <summary>Antrenman araçları</summary>
+      <summary><span className="workout-tool-icon"><Icon name="settings" size={24}/></span><span><b>Antrenman araçları</b><small>Program, geçmiş ve dinlenme ayarları</small></span><Icon name="chevron" size={20}/></summary>
       <div className="workout-secondary-actions">
         {tools}
         <button type="button" className="secondary" disabled={!canEdit} onClick={() => setEditing('all')}>Programı düzenle</button>
@@ -491,7 +491,7 @@ export function WorkoutProgram({ selected, onSelect, date, store, onStartRest, d
         </label>
         <button type="button" className="secondary" disabled={!restSeconds} onClick={startRest}>Dinlenme sayacını başlat</button>
         <details>
-          <summary>Tarihli set kaydı ve ekstra hareketler</summary>
+          <summary><Icon name="dumbbell" size={20}/> Tarihli set kaydı ve ekstra hareketler</summary>
           <ProgramDay key={JSON.stringify(program)} store={store} program={program} date={date} onSet={startRest}
             draftScope={`${draftScope}:program:${JSON.stringify(program.id ?? program.day)}`} />
         </details>
