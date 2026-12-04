@@ -79,7 +79,7 @@ export function MobileNavigation({
     }
     onPinsChange(pins.includes(id) ? pins.filter(pin => pin !== id) : [...pins, id]);
     setNotice('');
-    editButton.current?.focus();
+    (open ? editButton.current : grip.current)?.focus();
   }
 
   function showAction(item: Destination) {
@@ -137,6 +137,7 @@ export function MobileNavigation({
       onPointerDown(event: React.PointerEvent) {
         if (!event.isPrimary || event.button !== 0) return;
         suppressClick.current = false;
+        held.current = false;
         swipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
         // Preserve the original button as the click target during pointer capture.
         if (event.target instanceof Element) event.target.setPointerCapture(event.pointerId);
@@ -148,7 +149,7 @@ export function MobileNavigation({
         const dy = verticalDistance(event);
         suppressClick.current = Math.abs(dy) > 8;
         resetSwipe();
-        if (direction === 'up' && dy < -20 && grip.current) onOpen(grip.current);
+        if (direction === 'up' && dy < -20 && !held.current && grip.current) onOpen(grip.current);
         if (direction === 'down' && dy > 30) onClose();
       },
       onPointerCancel: resetSwipe,
@@ -169,9 +170,9 @@ export function MobileNavigation({
         aria-label="Diğer bölümler" aria-haspopup="dialog" aria-controls={sheetId}
         onClick={event => onOpen(event.currentTarget)}><span /></button>
       <div className="dockrow">
-        {shortcuts.map(([id, , label]) => <button key={id} type="button" className={view === id ? 'active' : ''}
-          aria-current={view === id ? 'page' : undefined} aria-label={label}
-          onClick={() => onNavigate(id)}><NavigationIcon id={id} /></button>)}
+        {shortcuts.map(item => <button key={item[0]} type="button" className={view === item[0] ? 'active' : ''}
+          aria-current={view === item[0] ? 'page' : undefined} aria-label={item[2]}
+          {...holdHandlers(item)}><NavigationIcon id={item[0]} /></button>)}
         {!shortcuts.length && <button type="button" aria-label="Kısayol ekle"
           onClick={() => { if (grip.current) onOpen(grip.current); }}>＋</button>}
       </div>
