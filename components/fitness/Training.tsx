@@ -80,7 +80,8 @@ export function Workout({ accountId, store, date, onBack, startDay, onStarted, o
   const draftScope = workoutDraftScope(accountId, store.account.resetId);
   const [cachedPlan, updateCachedPlan] = useWorkoutDraft<{ plan?: PlanDay[]; rest?: number }>(`${draftScope}:plan-cache`);
   const [session, updateSession] = useWorkoutDraft<ActiveSession>(activeSessionKey(draftScope));
-  const [sessionOpen, setSessionOpen] = useState(Boolean(session));
+  // Opening Program from navigation always shows the plan; only an explicit start/resume opens the session.
+  const [sessionOpen, setSessionOpen] = useState(false);
   const [sessionError, setSessionError] = useState('');
   const writeAttempt = useRef<number | undefined>(undefined);
   const [restDeadline, setRestDeadline] = useWorkoutDraft<number>(`${draftScope}:rest:${date}`);
@@ -146,6 +147,7 @@ export function Workout({ accountId, store, date, onBack, startDay, onStarted, o
         update={change => updateSession(previous => previous ? change(previous) : previous)}
         onProgram={() => {
           updateSelectedDay(() => session.planIndex);
+          setTab(0);
           setSessionOpen(false);
           window.scrollTo({ top: 0, behavior: 'instant' });
         }}

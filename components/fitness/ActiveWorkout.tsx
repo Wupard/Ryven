@@ -76,6 +76,7 @@ export function ActiveWorkout({ session, update, onFinish, onProgram, onAppearan
 
   return <div className="expressive-workout active-workout-screen">
     <WorkoutHeading active onAppearance={onAppearance} />
+    <button type="button" className="workout-soft" onClick={onProgram} aria-label="Normal programa dön">← Programa dön</button>
     <section className="workout-hero">
       <WorkoutFlower />
       <small>Aktif oturum</small>
@@ -161,7 +162,6 @@ export function ActiveWorkout({ session, update, onFinish, onProgram, onAppearan
         onChange={event => { const name = event.target.value; editExercise(previous => ({ ...previous, name })); }}>
         {exercise.options.map(name => <option key={name}>{name}</option>)}
       </select></label>}
-      <button type="button" className="secondary" onClick={onProgram}>Programa dön</button>
       {!locked && <button type="button" className="secondary" onClick={() => setDiscarding(true)}>Oturumu iptal et</button>}
     </div>
     <FormDialog saving={false} open={removing !== undefined} title="Set kaldırılsın mı?" submitLabel="Kaldır" onClose={() => setRemoving(undefined)}
