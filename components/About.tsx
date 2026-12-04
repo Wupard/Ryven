@@ -1,6 +1,5 @@
 import { Activity, ArrowUpRight, BarChart3, BookOpen, Info, CodeXml, Compass, Dumbbell, Github, Instagram, Mail, Target, Utensils } from 'lucide-react';
 import type { Language } from '../types';
-import { RyvenMark } from './RyvenMark';
 import styles from './About.module.css';
 
 const copy = {
@@ -85,7 +84,7 @@ export function About({ language }: { language: Language }) {
             </header>
 
             <section className={`${styles.card} ${styles.hero}`}>
-                <RyvenMark size={76} className={styles.logo} alt={text.logo} />
+                <span className={styles.logo} role="img" aria-label={text.logo} style={{ maskImage: `url(${import.meta.env.BASE_URL}ryven-mark.png)`, WebkitMaskImage: `url(${import.meta.env.BASE_URL}ryven-mark.png)` }} />
                 <div className={styles.brand}>RYVEN</div>
                 <small className={styles.eyebrow} lang="en">FITNESS &amp; PERSONAL DEVELOPMENT</small>
                 <div className={styles.rule} aria-hidden="true" />
