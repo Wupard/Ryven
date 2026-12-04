@@ -1,6 +1,6 @@
 
-import React, { useState } from 'react';
-import { Shield, Lock, ArrowRight, Mail, User as UserIcon, Check, X, Chrome, Eye, EyeOff } from 'lucide-react';
+import React, { useId, useState } from 'react';
+import { Lock, Mail, User as UserIcon, Check, Eye, EyeOff, SunMoon } from 'lucide-react';
 import {
   loginWithGoogle,
   auth,
@@ -12,6 +12,7 @@ import {
 import { Toast, ToastType } from './ui/Toast';
 import { RyvenMark } from './RyvenMark';
 import './fitness/expressiveBatch.css';
+import './Login.css';
 import { defaultSettings, useMaterialAppearance } from './fitness/materialAppearance';
 
 // Google Icon SVG
@@ -31,7 +32,8 @@ interface LoginProps {
 export const Login: React.FC<LoginProps> = ({ onLogin }) => {
   const [theme,setTheme] = useState<'system'|'light'|'dark'>('system');
   const appearance = useMaterialAppearance({...defaultSettings,theme});
-  const [showEmail,setShowEmail] = useState(false);
+  const [showEmail, setShowEmail] = useState(false);
+  const emailPanelId = useId();
   const [mode, setMode] = useState<'login' | 'register' | 'reset'>('login');
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState<{ isVisible: boolean; message: string; type: ToastType; revision: number }>({
@@ -159,171 +161,151 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
     }
   };
 
-
-
   return (
     <div className="wfit-design eb-login" data-theme={appearance.theme} data-dynamic={appearance.colors ? true : undefined} style={appearance.colors}>
-      <main className="eb-login-main"><header className="eb-row"><b>RYVEN</b><button type="button" className="eb-round" aria-label="Tema değiştir" onClick={()=>setTheme(t=>t==='system'?'light':t==='light'?'dark':'system')}>◐</button></header><section className="eb-login-intro"><div className="eb-login-mark"><RyvenMark size={96} alt="Ryven" /></div><h1>Başarı, kendini <span>bulmakla başlar.</span></h1><p>Antrenman, beslenme ve kişisel gelişim yolculuğuna Ryven ile başla.</p></section><section className="eb-signin"><button type="button" className="eb-google" disabled={loading} onClick={handleGoogleLogin}><span><GoogleIcon /></span>{loading ? 'Giriş yapılıyor…' : 'Google ile giriş yap'}</button><p><Lock size={15} />Google ile giriş yaparak verilerinizi koruyun.</p><button type="button" className="eb-email-toggle" onClick={()=>setShowEmail(v=>!v)}>{showEmail?'E-posta seçeneklerini gizle':'E-posta ile giriş'}</button></section>
-      {showEmail && <div className="eb-login-email">
-
-      <div className="max-w-md w-full animate-fade-in-up relative z-10">
-        <div className="login-surface overflow-hidden">
-          {/* Header Section - Industrial Stamped */}
-          <div className="p-5 sm:p-8 text-center border-b border-[var(--border-color)] relative">
-
-            <RyvenMark size={80} className="relative mx-auto mb-6" alt="Ryven" />
-
-            <h1 className="text-2xl font-heading text-[var(--text-main)]">
-              {mode === 'register' ? 'Create Account' : 'Welcome Back'}
-            </h1>
-            <p className="text-[var(--text-muted)] mt-2 text-sm">
-              {mode === 'register' ? 'Join the Ryven community' : 'Sign in to continue'}
-            </p>
-          </div>
-
-          <div className="p-5 sm:p-8 space-y-6">
-            {/* Login / Register Toggle - Switch Aesthetics */}
-            {mode !== 'reset' && (
-              <div className="flex bg-[var(--bg-main)] p-1 rounded-xl border border-[var(--border-color)]">
-                <button
-                  onClick={() => setMode('login')}
-                  className={`flex-1 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 ${mode === 'login' ? 'login-selected' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
-                >
-                  Giriş Yap
-                </button>
-                <button
-                  onClick={() => setMode('register')}
-                  className={`flex-1 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 ${mode === 'register' ? 'login-selected' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
-                >
-                  Kayıt Ol
-                </button>
-              </div>
-            )}
-
-            {/* Forms */}
-            {mode === 'reset' ? (
-              <form onSubmit={handlePasswordReset} className="space-y-5 animate-fade-in">
-                <div className="space-y-1.5">
-                  <label htmlFor="reset-email" className="text-xs font-medium text-[var(--text-muted)] ml-1">E-Posta Adresi</label>
-                  <div className="relative">
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"><Mail size={18} /></div>
-                    <input id="reset-email" autoComplete="email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full pl-12 pr-4 py-3.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl text-[var(--text-main)] text-sm focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-glow)] transition-all"
-                      placeholder="email@gmail.com"
-                    />
-                  </div>
-                </div>
-                <button type="submit" disabled={loading} className="primary w-full py-3.5 text-sm">Sıfırlama Linki Gönder</button>
-                <button type="button" onClick={() => setMode('login')} className="w-full text-sm text-[var(--text-muted)] hover:text-[var(--accent-primary)] transition-all">Geri Dön</button>
-              </form>
-            ) : (
-              <form onSubmit={mode === 'login' ? handleEmailLogin : handleRegister} className="space-y-4 animate-fade-in">
-                {mode === 'register' && (
-                  <div className="space-y-1.5">
-                    <label htmlFor="register-name" className="text-xs font-medium text-[var(--text-muted)] ml-1">Kullanıcı Adı</label>
-                    <div className="relative">
-                      <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"><UserIcon size={18} /></div>
-                      <input id="register-name" autoComplete="nickname"
-                        type="text"
-                        value={username}
-                        onChange={(e) => setUsername(e.target.value)}
-                        className="w-full pl-12 pr-4 py-3.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl text-[var(--text-main)] text-sm focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-glow)] transition-all"
-                        placeholder="İsim"
-                      />
-                    </div>
-                  </div>
-                )}
-                <div className="space-y-1.5">
-                  <label htmlFor="login-email" className="text-xs font-medium text-[var(--text-muted)] ml-1">E-Posta</label>
-                  <div className="relative">
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"><Mail size={18} /></div>
-                    <input id="login-email" autoComplete="email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full pl-12 pr-4 py-3.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl text-[var(--text-main)] text-sm focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-glow)] transition-all"
-                      placeholder="email@gmail.com"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <label htmlFor="login-password" className="text-xs font-medium text-[var(--text-muted)] ml-1">Şifre</label>
-                  <div className="relative">
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"><Lock size={18} /></div>
-                    <input id="login-password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-                      type={showPassword ? "text" : "password"}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="w-full pl-12 pr-12 py-3.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl text-[var(--text-main)] text-sm focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-glow)] transition-all"
-                      placeholder="••••••••"
-                    />
-                    <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--accent-primary)]">
-                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+      <main className="eb-login-main">
+        <header className="eb-row">
+          <b>RYVEN</b>
+          <button type="button" className="eb-round" aria-label="Tema değiştir"
+            onClick={() => setTheme(current => current === 'system' ? 'light' : current === 'light' ? 'dark' : 'system')}>
+            <SunMoon size={21} aria-hidden />
+          </button>
+        </header>
+        <div className="ryven-login-layout">
+          <section className="eb-login-intro">
+            <div className="eb-login-mark"><RyvenMark size={96} /></div>
+            <h1>Başarı, kendini <span>bulmakla başlar.</span></h1>
+            <p>Antrenman, beslenme ve kişisel gelişim yolculuğuna Ryven ile başla.</p>
+          </section>
+          <section className="ryven-login-card" aria-labelledby="ryven-login-title">
+            <h2 id="ryven-login-title">Ryven’e giriş yap</h2>
+            <button type="button" className="eb-google" disabled={loading} onClick={handleGoogleLogin}>
+              <span><GoogleIcon /></span>{loading ? 'İşleniyor…' : 'Google ile giriş yap'}
+            </button>
+            <button type="button" className="ryven-email-toggle" aria-expanded={showEmail} aria-controls={emailPanelId}
+              onClick={() => setShowEmail(current => !current)}>
+              {showEmail ? 'E-posta seçeneklerini gizle' : 'E-posta ile devam et'}
+            </button>
+            <div id={emailPanelId} className="ryven-email-panel" hidden={!showEmail}>
+              {showEmail && <div className="space-y-4">
+                {mode !== 'reset' && (
+                  <div className="flex bg-[var(--bg-main)] p-1 rounded-xl border border-[var(--border-color)]">
+                    <button
+                      type="button" aria-pressed={mode === 'login'} onClick={() => setMode('login')}
+                      className={`flex-1 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 ${mode === 'login' ? 'login-selected' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
+                    >
+                      Giriş Yap
                     </button>
-                  </div>
-                </div>
-                {mode === 'register' && (
-                  <div className="space-y-1.5">
-                    <label htmlFor="register-confirm" className="text-xs font-medium text-[var(--text-muted)] ml-1">Şifre Onayı</label>
-                    <div className="relative">
-                      <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"><Check size={18} /></div>
-                      <input id="register-confirm" autoComplete="new-password"
-                        type={showPassword ? "text" : "password"}
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        className={`w-full pl-12 pr-4 py-3.5 bg-[var(--bg-main)] border rounded-xl text-[var(--text-main)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-glow)] transition-all ${confirmPassword && password !== confirmPassword ? 'border-red-500' : 'border-[var(--border-color)] focus:border-[var(--accent-primary)]'}`}
-                        placeholder="••••••••"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <button type="submit" disabled={loading} className="primary w-full py-3.5 text-base mt-2">
-                  {loading ? 'İşleniyor...' : (mode === 'login' ? 'Giriş Yap' : 'Kayıt Ol')}
-                </button>
-
-                <div className="relative py-3 flex items-center gap-4">
-                  <div className="h-px bg-[var(--border-color)] flex-1"></div>
-                  <span className="text-xs text-[var(--text-muted)]">veya</span>
-                  <div className="h-px bg-[var(--border-color)] flex-1"></div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4">
-                  <button
-                    type="button"
-                    onClick={handleGoogleLogin}
-                    className="w-full h-[46px] flex items-center justify-center gap-3 bg-[#131314] border border-[#8e918f] rounded-full hover:bg-[#1E1F20] active:bg-[#2A2B2D] transition-all text-white font-sans font-medium text-sm px-6 shadow-sm overflow-hidden group"
-                  >
-                    <div className="bg-white p-1 rounded-full group-hover:scale-105 transition-transform">
-                      <GoogleIcon />
-                    </div>
-                    <span>Google ile oturum açın</span>
-                  </button>
-                </div>
-
-                {mode === 'login' && (
-                  <div className="text-center pt-4">
-                    <button type="button" onClick={() => setMode('reset')} className="text-sm text-[var(--text-muted)] hover:text-[var(--accent-primary)] transition-all">
-                      Şifremi Unuttum
+                    <button
+                      type="button" aria-pressed={mode === 'register'} onClick={() => setMode('register')}
+                      className={`flex-1 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 ${mode === 'register' ? 'login-selected' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
+                    >
+                      Kayıt Ol
                     </button>
                   </div>
                 )}
-              </form>
-            )}
-          </div>
 
+                {/* Forms */}
+                {mode === 'reset' ? (
+                  <form onSubmit={handlePasswordReset} className="space-y-4">
+                    <h3>Şifreni sıfırla</h3>
+                    <div className="space-y-1.5">
+                      <label htmlFor="reset-email" className="text-xs font-medium text-[var(--text-muted)] ml-1">E-Posta Adresi</label>
+                      <div className="relative">
+                        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"><Mail size={18} /></div>
+                        <input id="reset-email" autoComplete="email"
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="w-full pl-12 pr-4 py-3.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl text-[var(--text-main)] text-sm focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-glow)] transition-all"
+                          placeholder="email@gmail.com"
+                        />
+                      </div>
+                    </div>
+                    <button type="submit" disabled={loading} className="primary w-full py-3.5 text-sm">Sıfırlama Linki Gönder</button>
+                    <button type="button" onClick={() => setMode('login')} className="w-full text-sm text-[var(--text-muted)] hover:text-[var(--accent-primary)] transition-all">Geri Dön</button>
+                  </form>
+                ) : (
+                  <form onSubmit={mode === 'login' ? handleEmailLogin : handleRegister} className="space-y-4">
+                    {mode === 'register' && (
+                      <div className="space-y-1.5">
+                        <label htmlFor="register-name" className="text-xs font-medium text-[var(--text-muted)] ml-1">Kullanıcı Adı</label>
+                        <div className="relative">
+                          <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"><UserIcon size={18} /></div>
+                          <input id="register-name" autoComplete="nickname"
+                            type="text"
+                            value={username}
+                            onChange={(e) => setUsername(e.target.value)}
+                            className="w-full pl-12 pr-4 py-3.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl text-[var(--text-main)] text-sm focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-glow)] transition-all"
+                            placeholder="İsim"
+                          />
+                        </div>
+                      </div>
+                    )}
+                    <div className="space-y-1.5">
+                      <label htmlFor="login-email" className="text-xs font-medium text-[var(--text-muted)] ml-1">E-Posta</label>
+                      <div className="relative">
+                        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"><Mail size={18} /></div>
+                        <input id="login-email" autoComplete="email"
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="w-full pl-12 pr-4 py-3.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl text-[var(--text-main)] text-sm focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-glow)] transition-all"
+                          placeholder="email@gmail.com"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label htmlFor="login-password" className="text-xs font-medium text-[var(--text-muted)] ml-1">Şifre</label>
+                      <div className="relative">
+                        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"><Lock size={18} /></div>
+                        <input id="login-password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                          type={showPassword ? "text" : "password"}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          className="w-full pl-12 pr-12 py-3.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl text-[var(--text-main)] text-sm focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-glow)] transition-all"
+                          placeholder="••••••••"
+                        />
+                        <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--accent-primary)]">
+                          {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </button>
+                      </div>
+                    </div>
+                    {mode === 'register' && (
+                      <div className="space-y-1.5">
+                        <label htmlFor="register-confirm" className="text-xs font-medium text-[var(--text-muted)] ml-1">Şifre Onayı</label>
+                        <div className="relative">
+                          <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"><Check size={18} /></div>
+                          <input id="register-confirm" autoComplete="new-password"
+                            type={showPassword ? "text" : "password"}
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            className={`w-full pl-12 pr-4 py-3.5 bg-[var(--bg-main)] border rounded-xl text-[var(--text-main)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-glow)] transition-all ${confirmPassword && password !== confirmPassword ? 'border-red-500' : 'border-[var(--border-color)] focus:border-[var(--accent-primary)]'}`}
+                            placeholder="••••••••"
+                          />
+                        </div>
+                      </div>
+                    )}
 
+                    <button type="submit" disabled={loading} className="primary w-full py-3.5 text-base mt-2">
+                      {loading ? 'İşleniyor...' : (mode === 'login' ? 'Giriş Yap' : 'Kayıt Ol')}
+                    </button>
 
+                    {mode === 'login' && (
+                      <div className="text-center pt-4">
+                        <button type="button" onClick={() => setMode('reset')} className="text-sm text-[var(--text-muted)] hover:text-[var(--accent-primary)] transition-all">
+                          Şifremi Unuttum
+                        </button>
+                      </div>
+                    )}
+                  </form>
+                )}
+              </div>}
+            </div>
+          </section>
         </div>
-
-        {/* Technical Specs Footer */}
-      </div>
-
-      </div>}
-      <footer>Designed &amp; Developed by <b>Wupard</b><br/>© 2026 Ryven</footer></main>
+        <footer>Designed &amp; Developed by <b>Wupard</b><br/>© 2026 Ryven</footer>
+      </main>
       <Toast
         message={toast.message}
         isVisible={toast.isVisible}

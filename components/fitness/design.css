@@ -1570,6 +1570,8 @@
 
 /* Profil ve araçlar */
 .wfit-design .profile-hero {
+  position: relative;
+  overflow: clip;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1578,7 +1580,11 @@
   min-height: 150px;
   background: linear-gradient(120deg, color-mix(in srgb, var(--mint) 12%, var(--card)), var(--card));
 }
-.wfit-design .profile-hero .account-profile { align-items: center; }
+.wfit-design .profile-hero .account-profile {
+  align-items: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .wfit-design .profile-hero h2 { font-size: clamp(1.35rem, 3vw, 2rem); }
 .wfit-design .profile-stats {
   display: grid;
