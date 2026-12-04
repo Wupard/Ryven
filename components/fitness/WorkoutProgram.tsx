@@ -1,9 +1,10 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { dateLabel, Day, FitnessStore, Lift, LiftSet, WorkoutEntry } from './data';
 import { Feedback, Field, FormDialog, Icon, Title } from './ui';
-import { accountPlan, dateFilter, planDayIndex, planGroups, PlanDay, PlannedExercise } from './workoutPlan';
+import { completedExercises, accountPlan, dateFilter, planDayIndex, planGroups, PlanDay, PlannedExercise } from './workoutPlan';
 
 import { ProgramEditor } from './ProgramEditor';
+import { clock, useElapsed } from './SessionTimer';
 import { findRecordedSet, liftSessions, metric, recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setCountLabel, setLabel, shiftDate, weightIncrease } from './trainingMetrics';
 import { useWorkoutDraft, WorkoutFormDraft } from './workoutDraft';
 
@@ -32,7 +33,7 @@ function ExerciseRow({ exercise, lifts, previous, readOnly, onSave, draftKey }: 
   const name = draft && exercise.options.includes(draft.name) ? draft.name
     : lifts.find(lift => exercise.options.includes(lift.name))?.name ?? exercise.options[0];
   const [error, setError] = useState('');
-  const [savingSet, setSavingSet] = useState(false);
+  const [savingSet, setSavingSet] = useState<number>();
   const savedSets = recordedSets(lifts.find(lift => lift.name === name));
   const savedRows = Array.from({ length: exercise.sets }, (_, index) => findRecordedSet(savedSets, index + 1));
   const timed = name === exercise.timedOption;
@@ -80,7 +81,7 @@ function ExerciseRow({ exercise, lifts, previous, readOnly, onSave, draftKey }: 
       ...(kg === undefined ? {} : { kg }),
       ...(timed ? { seconds: count } : { reps: count }),
     };
-    setSavingSet(true);
+    setSavingSet(index);
     try {
       if (!await onSave({ name, group: exercise.group, sets: [set] }, !savedRows[index])) {
         setError('Set kaydedilemedi. Tekrar dene.');
@@ -102,7 +103,7 @@ function ExerciseRow({ exercise, lifts, previous, readOnly, onSave, draftKey }: 
         return { ...previous, sets };
       });
     } finally {
-      setSavingSet(false);
+      setSavingSet(undefined);
     }
   }
 
@@ -135,11 +136,12 @@ function ExerciseRow({ exercise, lifts, previous, readOnly, onSave, draftKey }: 
         const previousSet = findRecordedSet(lastSets, index + 1);
         const previousKg = recordedNumber(previousSet?.kg);
         const original = setDraft(saved);
-        const unchanged = !!saved && row.kg === original.kg && row.count === original.count;
-        const action = unchanged ? 'set kaydedildi' : saved ? 'seti güncelle' : 'seti kaydet';
+        const submitting = savingSet === index;
+        const unchanged = !submitting && !!saved && row.kg === original.kg && row.count === original.count;
+        const action = submitting ? 'set kaydediliyor' : unchanged ? 'set kaydedildi' : saved ? 'seti güncelle' : 'seti kaydet';
         return <form className="program-set-row" key={index} onSubmit={event => {
           event.preventDefault();
-          if (!readOnly && !unchanged && !savingSet) void saveSet(index);
+          if (!readOnly && !unchanged && savingSet === undefined) void saveSet(index);
         }}>
           <span>{index + 1}. set</span>
           <label className="program-set-input">
@@ -154,7 +156,7 @@ function ExerciseRow({ exercise, lifts, previous, readOnly, onSave, draftKey }: 
               onChange={event => updateSet(index, 'count', event.target.value)} />
             <span aria-hidden="true">{timed ? 'sn' : 'tekrar'}</span>
           </label>
-          <button className="program-set-confirm" type="submit" data-saved={unchanged} disabled={readOnly || unchanged || savingSet}
+          <button className="program-set-confirm" type="submit" data-saved={unchanged} disabled={readOnly || unchanged || savingSet !== undefined}
             aria-label={`${name}, ${index + 1}. ${action}`} title={`${index + 1}. ${action}`}>
             <Icon name="check" size={19} />
           </button>
@@ -176,10 +178,13 @@ function ExerciseRow({ exercise, lifts, previous, readOnly, onSave, draftKey }: 
   </li>;
 }
 
-function ProgramDay({ store, program, date, onSet, draftScope }: {
-  store: FitnessStore; program: PlanDay; date: string; onSet: () => void; draftScope: string;
+function ProgramDay({ store, program, date, onSet, draftScope, onStartRequest }: {
+  store: FitnessStore; program: PlanDay; date: string; onSet: () => void; draftScope: string; onStartRequest?: () => void;
 }) {
   const [selectedDate, updateSelectedDate] = useWorkoutDraft<string>(`${draftScope}:date:${date}`);
+  useEffect(() => {
+    if (onStartRequest) updateSelectedDate(() => undefined);
+  }, [onStartRequest, updateSelectedDate]);
   const logDate = selectedDate ?? date;
   return <article className="card stack program-card">
     <div className="program-heading"><h2>{program.day} <span>·</span> {program.name}</h2></div>
@@ -196,7 +201,8 @@ function ProgramDay({ store, program, date, onSet, draftScope }: {
       </span>
     </label>
     {logDate && logDate <= date && <ProgramSets key={logDate} date={logDate} program={program} store={store}
-      draftScope={`${draftScope}:sets:${logDate}`} onSet={logDate === date ? onSet : undefined} />}
+      draftScope={`${draftScope}:sets:${logDate}`} onSet={logDate === date ? onSet : undefined}
+      onStartRequest={logDate === date ? onStartRequest : undefined} />}
   </article>;
 }
 
@@ -286,28 +292,58 @@ function ExtraExerciseDialog({ lift, store, onClose, onSave, draftKey }: {
   </FormDialog>;
 }
 
-function ProgramSets({ store, program, date, onSet, draftScope }: {
-  store: FitnessStore; program: PlanDay; date: string; onSet?: () => void; draftScope: string;
+function WorkoutTimer({ start }: { start: number }) {
+  return <strong role="timer" aria-label="Geçen süre">{clock(useElapsed(start))}</strong>;
+}
+
+function ProgramSets({ store, program, date, onSet, draftScope, onStartRequest }: {
+  store: FitnessStore; program: PlanDay; date: string; onSet?: () => void; draftScope: string; onStartRequest?: () => void;
 }) {
   const history = useMemo(() => liftSessions(store.data.days, shiftDate(date, -1)).reverse(), [store.data.days, date]);
-  const [pending, setPending] = useState<Array<(day: Day) => Day>>([]);
-  const day = pending.reduce((current, change) => change(current), store.data.days?.[date] ?? {});
+  const day = store.data.days?.[date] ?? {};
   const workout = findProgramWorkout(recordedWorkouts(day), program);
   const malformedRecords = (day.workouts != null && !Array.isArray(day.workouts)) ||
     (workout?.lifts != null && !Array.isArray(workout.lifts));
   const readOnly = store.status !== 'ready' || malformedRecords;
   const [editedMinutes, updateMinutes] = useWorkoutDraft<string>(`${draftScope}:minutes`);
+  const [start, updateStart] = useWorkoutDraft<number>(`${draftScope}:start`);
+  useEffect(() => {
+    if (onStartRequest && onSet && !readOnly && program.exercises.length) {
+      updateStart(previous => previous ?? Date.now());
+      onStartRequest();
+    }
+  }, [onStartRequest, onSet, readOnly, program.exercises.length, updateStart]);
   const [extra, setExtra] = useState<Lift | 'new'>();
   const minutes = editedMinutes ?? recordedNumber(workout?.minutes)?.toString() ?? '';
   const lifts = recordedLifts(workout);
   const plannedLifts = lifts.filter(lift => !lift.customId);
   const extraLifts = lifts.filter(lift => lift.customId);
-  const completed = program.exercises.filter(exercise => plannedLifts.some(lift =>
-    exercise.group === lift.group && exercise.options.includes(lift.name) && recordedSets(lift).length >= exercise.sets,
-  )).length;
+  const completed = completedExercises(program, plannedLifts);
   const progress = completed / (program.exercises.length || 1);
   const duration = Number(minutes);
   const invalidDuration = !Number.isInteger(duration) || duration < 0 || duration > 1440;
+
+  async function finishWorkout() {
+    if (!start || store.saving || readOnly || invalidDuration) return;
+    if (!workout) {
+      updateStart(() => undefined);
+      return;
+    }
+    const elapsedMinutes = Math.min(1440, Math.max(1, Math.round((Date.now() - start) / 60000)));
+    const saved = await store.updateDay(date, previous => {
+      const workouts = recordedWorkouts(previous);
+      const existing = findProgramWorkout(workouts, program);
+      if (!existing) return previous;
+      const { minutes: previousMinutes, ...entry } = existing;
+      const savedMinutes = editedMinutes === undefined ? previousMinutes ?? elapsedMinutes : duration;
+      return { ...previous, workouts: workouts.map(item => item === existing
+        ? { ...entry, ...(savedMinutes ? { minutes: savedMinutes } : {}) } : item) };
+    });
+    if (saved) {
+      updateStart(() => undefined);
+      if (editedMinutes !== undefined) updateMinutes(current => current === editedMinutes ? undefined : current);
+    }
+  }
 
   async function saveLift(lift: Lift, isNew = false) {
     if (readOnly || invalidDuration) return false;
@@ -327,29 +363,36 @@ function ProgramSets({ store, program, date, onSet, draftScope }: {
       ].sort((a, b) => a.number - b.number);
       const nextLift = { ...lift, sets };
       const savedMinutes = editedMinutes === undefined ? recordedNumber(existing?.minutes) : duration;
+      const nextLifts = previousLift ? savedLifts.map(item => item === previousLift ? nextLift : item) : [...savedLifts, nextLift];
+      const completed = program.exercises.length > 0 && completedExercises(program, nextLifts) === program.exercises.length;
       const nextWorkout = {
         id: existing?.id ?? id,
         name: program.name,
         programDay: program.day,
         programId: program.id ?? program.day,
-        lifts: previousLift ? savedLifts.map(item => item === previousLift ? nextLift : item) : [...savedLifts, nextLift],
+        lifts: nextLifts,
+        completed,
         ...(typeof savedMinutes === 'number' && savedMinutes > 0 ? { minutes: savedMinutes } : {}),
       };
       return { ...day, workouts: existing ? workouts.map(entry => entry === existing ? nextWorkout : entry) : [...workouts, nextWorkout] };
     };
 
-    setPending(previous => [...previous, change]);
-    try {
-      const saved = await store.updateDay(date, change, { enqueue: true });
-      if (saved && editedMinutes !== undefined) updateMinutes(current => current === editedMinutes ? undefined : current);
-      if (saved && isNew) onSet?.();
-      return saved;
-    } finally {
-      setPending(previous => previous.filter(item => item !== change));
-    }
+    const saved = await store.updateDay(date, change, { enqueue: true });
+    if (saved && editedMinutes !== undefined) updateMinutes(current => current === editedMinutes ? undefined : current);
+    if (saved && isNew) onSet?.();
+    return saved;
   }
 
   return <>
+    {onSet && program.exercises.length > 0 && <div className="active-workout">
+      {start === undefined
+        ? <button type="button" className="primary" disabled={readOnly} onClick={() => updateStart(() => Date.now())}>
+          <Icon name="play" size={19} /> Antrenmana başla
+        </button>
+        : <><span>Antrenman sürüyor</span><WorkoutTimer start={start} />
+          <button type="button" className="secondary" disabled={readOnly || store.saving || invalidDuration}
+            onClick={() => void finishWorkout()}>Oturumu bitir</button></>}
+    </div>}
     <div className="program-log-toolbar">
       <label>Süre (dk, isteğe bağlı)
         <input type="number" min={0} max={1440} value={minutes} disabled={readOnly || store.saving} placeholder="—"
@@ -389,9 +432,9 @@ function ProgramSets({ store, program, date, onSet, draftScope }: {
   </>;
 }
 
-export function WorkoutProgram({ selected, onSelect, date, store, onStartRest, draftScope }: {
+export function WorkoutProgram({ selected, onSelect, date, store, onStartRest, draftScope, onStartRequest }: {
   selected: number; onSelect: (index: number) => void; date: string; store: FitnessStore; onStartRest: (seconds: number) => void;
-  draftScope: string;
+  draftScope: string; onStartRequest?: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const plan = accountPlan(store.account.workoutPlan);
@@ -399,6 +442,11 @@ export function WorkoutProgram({ selected, onSelect, date, store, onStartRest, d
   const restSeconds = savedRest !== undefined && restOptions.includes(savedRest) ? savedRest : 120;
   const startRest = () => onStartRest(restSeconds);
   return <div className="stack">
+    <div className="week-picker" aria-label="Program günü">{plan.map(({ day, name }, index) =>
+      <button key={day} type="button" aria-pressed={index === selected} onClick={() => onSelect(index)}>
+        <span>{day}</span><small>{index === planDayIndex(date) ? 'Bugün' : name.split(' (')[0]}</small>
+      </button>,
+    )}</div>
     <div className="feature-actions">
       <button type="button" className="secondary" disabled={store.status !== 'ready' || store.saving}
         onClick={() => setEditing(true)}>Programı düzenle</button>
@@ -419,12 +467,7 @@ export function WorkoutProgram({ selected, onSelect, date, store, onStartRest, d
     <button type="button" className="secondary" disabled={!restSeconds} onClick={startRest}>
       Dinlenme sayacını başlat
     </button>
-    <div className="week-picker" aria-label="Program günü">{plan.map(({ day, name }, index) =>
-      <button key={day} type="button" aria-pressed={index === selected} onClick={() => onSelect(index)}>
-        <span>{day}</span><small>{index === planDayIndex(date) ? 'Bugün' : name.split(' (')[0]}</small>
-      </button>,
-    )}</div>
-    <ProgramDay key={JSON.stringify(plan[selected])} store={store} program={plan[selected]} date={date} onSet={startRest}
+    <ProgramDay key={JSON.stringify(plan[selected])} store={store} onStartRequest={onStartRequest} program={plan[selected]} date={date} onSet={startRest}
       draftScope={`${draftScope}:program:${JSON.stringify(plan[selected].id ?? plan[selected].day)}`} />
     {editing && <ProgramEditor store={store} selected={selected} onClose={() => setEditing(false)} />}
   </div>;

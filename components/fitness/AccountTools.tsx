@@ -7,7 +7,8 @@ import { dateLabel, FitnessStore } from './data';
 import { MotionList } from './MotionList';
 import { Feedback, Field, FormDialog, Icon, Tabs, Title } from './ui';
 
-export const defaultSettings: AppSettings = { language: 'tr', theme: 'dark' };
+export { defaultSettings } from './materialAppearance';
+import { defaultSettings } from './materialAppearance';
 
 export function ToolPage({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return <section className="page tool-page"><div className="sectionhead"><h1>{title}</h1>{action}</div>{children}</section>;
@@ -123,8 +124,19 @@ export function AccountSettings({ user, settings, store }: { user: User; setting
         <Title icon="settings">Uygulama tercihleri</Title>
         <div className="account-options"><div><strong>Dil</strong><p className="muted">Araçların görüntüleme dili</p></div><Tabs labels={['Türkçe', 'English']} selected={settings.language === 'tr' ? 0 : 1}
           disabled={!canWrite} onSelect={index => void updateSettings({ language: index === 0 ? 'tr' : 'en' })} /></div>
-        <div className="account-options"><div><strong>Tema</strong><p className="muted">Uygulamanın renk görünümü</p></div><Tabs labels={['Karanlık', 'Aydınlık']} selected={settings.theme === 'dark' ? 0 : 1}
-          disabled={!canWrite} onSelect={index => void updateSettings({ theme: index === 0 ? 'dark' : 'light' })} /></div>
+        <div className="appearance-option"><label htmlFor="appearance-mode">Tema</label>
+          <select id="appearance-mode" disabled={!canWrite} value={settings.theme}
+            onChange={event => void updateSettings({ theme: event.target.value as AppSettings['theme'] })}>
+            <option value="system">Sistem</option><option value="light">Aydınlık</option><option value="dark">Karanlık</option>
+          </select>
+        </div>
+        <div className="appearance-option"><label htmlFor="appearance-palette">Renk paleti</label>
+          <select id="appearance-palette" disabled={!canWrite} value={settings.palette ?? 'system'}
+            onChange={event => void updateSettings({ palette: event.target.value as AppSettings['palette'] })}>
+            <option value="system">Otomatik</option><option value="rose">Gül</option>
+            <option value="ocean">Okyanus</option><option value="forest">Orman</option>
+          </select>
+        </div>
       </article>
       <article className="card stack">
         <Title icon="user">Hesap güvenliği</Title><p className="muted">{user.email}</p>

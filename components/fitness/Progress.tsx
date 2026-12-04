@@ -1,5 +1,7 @@
 import React, { useId, useState } from 'react';
 import { dateLabel, Day, FitnessStore, Measurement } from './data';
+import { WorkoutHistory } from './Training';
+import { MovementStats } from './TrainingInsights';
 import { MotionList } from './MotionList';
 import { Feedback, Field, FormDialog, Icon, Tabs, Title } from './ui';
 
@@ -172,11 +174,15 @@ export function MeasurementDialog({ store, date, selection, onClose }: {
 
 export function Progress({ store, date }: { store: FitnessStore; date: string }) {
   const [editing, setEditing] = useState<MeasurementSelection>();
+  const [tab, setTab] = useState(0);
   const entries = measurements(store.data.days);
   return <section className="page">
     <div className="sectionhead"><h1>Gelişim</h1><button className="secondary" type="button"
       aria-haspopup="dialog" onClick={() => setEditing('all')}>+ Ölçüm Ekle</button></div>
-    <div className="stack">
+    <div className="work-tabs"><Tabs labels={['Ölçümler', 'Hareketler', 'Geçmiş']} selected={tab} onSelect={setTab} /></div>
+    {tab === 1 && <MovementStats store={store} date={date} />}
+    {tab === 2 && <WorkoutHistory store={store} date={date} />}
+    {tab === 0 && <div className="stack">
       <Metrics entries={entries} onEdit={setEditing} />
       <ProgressChart entries={entries} />
       <article className="card"><Title icon="chart">Ölçüm geçmişi</Title>
@@ -192,7 +198,7 @@ export function Progress({ store, date }: { store: FitnessStore; date: string })
           </div>;
         })} empty={<p className="empty">Henüz ölçüm kaydı yok.</p>} />
       </article>
-    </div>
+    </div>}
     {editing && <MeasurementDialog store={store} date={date} selection={editing} onClose={() => setEditing(undefined)} />}
   </section>;
 }

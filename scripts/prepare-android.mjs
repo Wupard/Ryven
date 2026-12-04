@@ -31,7 +31,7 @@ writeFileSync(buildPath, build
   .replace(/^    implementation "(?:androidx\.work:work-runtime|com\.google\.firebase:firebase-messaging):[^"]+"\n/gm, '')
   .replace(/^dependencies \{\n/m, `dependencies {\n${notificationDependencies}\n`));
 
-for (const source of ['AnnouncementNotificationsPlugin.java', 'AnnouncementWorker.java', 'AnnouncementMessagingService.java']) {
+for (const source of ['DynamicColorPlugin.java', 'AnnouncementNotificationsPlugin.java', 'AnnouncementWorker.java', 'AnnouncementMessagingService.java']) {
   copyFileSync(`native/android/${source}`, `android/app/src/main/java/xyz/wupard/ryven/${source}`);
 }
 
@@ -85,5 +85,8 @@ const plugins = JSON.parse(readFileSync(pluginPath, 'utf8'));
 // Firebase Auth initializes at launch and needs a registered Android client.
 const availablePlugins = existsSync(firebaseConfigPath) ? plugins
   : plugins.filter(plugin => plugin.pkg !== '@capacitor-firebase/authentication');
-availablePlugins.push({ pkg: 'ryven', classpath: 'xyz.wupard.ryven.AnnouncementNotificationsPlugin' });
+availablePlugins.push(
+  { pkg: 'ryven', classpath: 'xyz.wupard.ryven.AnnouncementNotificationsPlugin' },
+  { pkg: 'ryven', classpath: 'xyz.wupard.ryven.DynamicColorPlugin' },
+);
 writeFileSync(pluginPath, JSON.stringify(availablePlugins, null, 2));

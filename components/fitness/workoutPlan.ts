@@ -1,4 +1,4 @@
-import { dayKey } from './data';
+import { dayKey, type Lift, type WorkoutEntry } from './data';
 
 export type PlannedExercise = {
   group: string;
@@ -136,4 +136,21 @@ function readExercise(exercise: Partial<PlannedExercise> | null): PlannedExercis
     target: typeof target === 'number' || typeof target === 'string' ? String(target) : undefined,
     timedOption: typeof timedOption === 'string' && options.includes(timedOption) ? timedOption : undefined,
   }];
+}
+
+export function workoutMatchesPlan(workout: WorkoutEntry, program: PlanDay) {
+  const id = program.id ?? program.day;
+  if (workout.programId) return workout.programId === id;
+  if (workout.programDay) return workout.programDay === program.day;
+  return workout.name === program.name && Array.isArray(workout.lifts) && workout.lifts.length > 0;
+}
+
+export function completedExercises(program: PlanDay, lifts: Lift[]) {
+  return program.exercises.filter(exercise => lifts.some(lift =>
+    lift && !lift.customId && lift.group === exercise.group && exercise.options.includes(lift.name) &&
+    new Set((Array.isArray(lift.sets) ? lift.sets : [])
+      .filter(set => set && (('reps' in set && Number(set.reps) > 0) || ('seconds' in set && Number(set.seconds) > 0)))
+      .map(set => Number(set.number)).filter(number => Number.isInteger(number) && number > 0 && number <= exercise.sets))
+      .size === exercise.sets,
+  )).length;
 }

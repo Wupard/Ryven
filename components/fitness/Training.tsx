@@ -69,16 +69,20 @@ function RestTimer({ deadline, onExtend, onClose }: {
   </aside>;
 }
 
-export function Workout({ accountId, store, date, onBack }: {
-  accountId: string; store: FitnessStore; date: string; onBack: () => void;
+export function Workout({ accountId, store, date, onBack, startDay, onStarted }: {
+  accountId: string; store: FitnessStore; date: string; onBack: () => void; startDay?: number; onStarted: () => void;
 }) {
   const [tab, setTab] = useState(0);
-  const [restDeadline, setRestDeadline] = useState<number>();
   const [editing, setEditing] = useState(false);
   const draftScope = workoutDraftScope(accountId, store.account.resetId);
+  const [restDeadline, setRestDeadline] = useWorkoutDraft<number>(`${draftScope}:rest:${date}`);
   const [selectedDay, updateSelectedDay] = useWorkoutDraft<number>(`${draftScope}:day:${date}`);
   const [manualDraft, updateManualDraft] = useWorkoutDraft<WorkoutFormDraft>(`${draftScope}:manual`);
-  const planDay = selectedDay ?? planDayIndex(date);
+  const planDay = Number.isInteger(selectedDay) && selectedDay >= 0 && selectedDay < 7
+    ? selectedDay : startDay ?? planDayIndex(date);
+  useEffect(() => {
+    if (startDay !== undefined) updateSelectedDay(() => startDay);
+  }, [startDay, updateSelectedDay]);
   const ready = store.status === 'ready';
   const statusMessage = {
     loading: 'Antrenman kayıtların yükleniyor…',
@@ -88,18 +92,18 @@ export function Workout({ accountId, store, date, onBack }: {
   return <section className="page workout-page">
     <div className="sectionhead">
       <button className="round mobileonly" aria-label="Ana Sayfa" onClick={onBack}><Icon name="back" /></button>
-      <h1>Antrenman</h1>
+      <h1>Program</h1>
       <button className="round" aria-label="Antrenman ekle" disabled={!ready} onClick={() => setEditing(true)}><Icon name="plus" /></button>
     </div>
     {!ready && <p className="fitness-status" role="status">{statusMessage[store.status]}</p>}
     <div className="work-tabs"><Tabs labels={['Program', 'Geçmiş', 'İstatistik']} selected={tab} onSelect={setTab} /></div>
     {restDeadline !== undefined && <RestTimer deadline={restDeadline}
       onExtend={() => setRestDeadline(current => Math.max(current ?? 0, Date.now()) + 30_000)}
-      onClose={() => setRestDeadline(undefined)} />}
+      onClose={() => setRestDeadline(() => undefined)} />}
     <WorkoutContent key={tab} fallback={tab === 0 && <ProgramPreview plan={store.account.workoutPlan} selected={planDay} />}>
       {tab === 0 && <WorkoutProgram selected={planDay} onSelect={day => updateSelectedDay(() => day)}
-        date={date} store={store} draftScope={draftScope}
-        onStartRest={seconds => setRestDeadline(seconds ? Date.now() + seconds * 1000 : undefined)} />}
+        date={date} store={store} draftScope={draftScope} onStartRequest={startDay === planDay ? onStarted : undefined}
+        onStartRest={seconds => setRestDeadline(() => seconds ? Date.now() + seconds * 1000 : undefined)} />}
       {tab === 1 && <WorkoutHistory store={store} date={date} />}
       {tab === 2 && <MovementStats store={store} date={date} />}
     </WorkoutContent>
@@ -194,7 +198,7 @@ function WorkoutLogDetails({ event, onClose }: { event: HistoryEvent; onClose: (
   </dialog>;
 }
 
-function WorkoutHistory({ store, date }: { store: FitnessStore; date: string }) {
+export function WorkoutHistory({ store, date }: { store: FitnessStore; date: string }) {
   const [clearing, setClearing] = useState(false);
   const [selected, setSelected] = useState<HistoryEvent>();
   const [deleting, setDeleting] = useState<HistoryEvent>();

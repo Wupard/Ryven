@@ -1,13 +1,12 @@
 import React, { ReactNode, useId, useLayoutEffect, useRef, useState } from 'react';
-import { paths } from './icons';
+import { symbols } from './icons';
 
-export function Icon({ name, size = 24 }: { name: keyof typeof paths; size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
-    dangerouslySetInnerHTML={{ __html: paths[name] }} />;
+export function Icon({ name, size = 24 }: { name: keyof typeof symbols; size?: number }) {
+  return <span className="material-symbol" style={{ width: size, height: size }} aria-hidden="true"
+    dangerouslySetInnerHTML={{ __html: symbols[name] }} />;
 }
 
-export function Title({ icon, children }: { icon: keyof typeof paths; children: ReactNode }) {
+export function Title({ icon, children }: { icon: keyof typeof symbols; children: ReactNode }) {
   return <div className="card-title"><Icon name={icon} /><span>{children}</span></div>;
 }
 

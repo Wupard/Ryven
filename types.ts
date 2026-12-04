@@ -79,7 +79,8 @@ export type Language = 'en' | 'tr';
 
 export interface AppSettings {
   language: Language;
-  theme: 'light' | 'dark';
+  theme: 'light' | 'dark' | 'system';
+  palette?: 'system' | 'rose' | 'ocean' | 'forest';
 }
 
 

@@ -1,9 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ViewState } from '../../types';
-import type { paths } from './icons';
+import type { symbols } from './icons';
 import { Icon } from './ui';
 
-export type Destination = readonly [ViewState, keyof typeof paths, string];
+export type Destination = readonly [ViewState, keyof typeof symbols, string];
 
 type Props = {
   accountId: string;
@@ -20,15 +20,17 @@ const maxPinned = 5;
 
 export function MobileNavigation({ accountId, defaults, destinations, view, open, onNavigate, onOpen, onClose }: Props) {
   const storageKey = `ryven:mobile-tabs:${accountId}`;
-  const [pinned, setPinned] = useState<ViewState[]>(() => {
+  const defaultTabs = defaults.map(([id]) => id);
+  const [pinned, setPinned] = useState<ViewState[] | null>(() => {
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
       if (Array.isArray(saved)) {
         return [...new Set(saved.filter((id): id is ViewState => destinations.some(([key]) => key === id)))].slice(0, maxPinned);
       }
     } catch { /* Use defaults when storage is unavailable. */ }
-    return defaults.map(([id]) => id);
+    return null;
   });
+  const pinnedTabs = pinned ?? defaultTabs;
   const [editing, setEditing] = useState(false);
   const [action, setAction] = useState<ViewState>();
   const [notice, setNotice] = useState('');
@@ -48,7 +50,7 @@ export function MobileNavigation({ accountId, defaults, destinations, view, open
   useEffect(() => cancelPress, []);
   useEffect(() => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(pinned));
+      if (pinned !== null) localStorage.setItem(storageKey, JSON.stringify(pinned));
     } catch { /* Changes still work for the current session. */ }
   }, [pinned, storageKey]);
 
@@ -60,12 +62,12 @@ export function MobileNavigation({ accountId, defaults, destinations, view, open
   }
 
   function togglePin(id: ViewState) {
-    const remove = pinned.includes(id);
-    if (!remove && pinned.length >= maxPinned) {
+    const remove = pinnedTabs.includes(id);
+    if (!remove && pinnedTabs.length >= maxPinned) {
       setNotice('Alt çubuk dolu. Sabitlenen bir sekmeyi kaldır.');
       return;
     }
-    setPinned(remove ? pinned.filter(tab => tab !== id) : [...pinned, id]);
+    setPinned(remove ? pinnedTabs.filter(tab => tab !== id) : [...pinnedTabs, id]);
     setAction(undefined);
     setNotice('');
     if (!open) more.current?.focus({ preventScroll: true });
@@ -77,7 +79,7 @@ export function MobileNavigation({ accountId, defaults, destinations, view, open
 
   function tab([id, icon, label]: Destination, inSheet = false) {
     return <button type="button" className={view === id ? 'active' : ''}
-      aria-current={view === id ? 'page' : undefined}
+      aria-current={view === id ? 'page' : undefined} aria-label={label}
       onPointerDown={event => {
         if (!event.isPrimary || event.button !== 0) return;
         cancelPress();
@@ -107,11 +109,11 @@ export function MobileNavigation({ accountId, defaults, destinations, view, open
         setEditing(false);
         setNotice('');
         onNavigate(id);
-      }}><Icon name={icon} /><span>{label}</span></button>;
+      }}><Icon name={icon} />{inSheet && <span>{label}</span>}</button>;
   }
 
-  const shortcuts = pinned.flatMap(id => destinations.filter(([key]) => key === id));
-  const remaining = destinations.filter(([id]) => !pinned.includes(id));
+  const shortcuts = pinnedTabs.flatMap(id => destinations.filter(([key]) => key === id));
+  const remaining = destinations.filter(([id]) => !pinnedTabs.includes(id));
 
   useLayoutEffect(() => {
     const dialog = sheet.current;
@@ -224,7 +226,7 @@ export function MobileNavigation({ accountId, defaults, destinations, view, open
         {notice && <p className="mobile-pin-notice" role="status">{notice}</p>}
         <nav className="nav mobile-sheet-links" aria-labelledby="mobile-tools-heading">
           {editing && <>
-            <h3>Sabitlenenler · {pinned.length}/{maxPinned}</h3>
+            <h3>Sabitlenenler · {pinnedTabs.length}/{maxPinned}</h3>
             {shortcuts.map(item => <div key={item[0]} className="mobile-sheet-tab">
               {tab(item, true)}
               <button type="button" className="secondary" aria-label={`${item[2]} sabitlemesini kaldır`}
@@ -232,7 +234,7 @@ export function MobileNavigation({ accountId, defaults, destinations, view, open
             </div>)}
             <h3>Diğer sekmeler</h3>
           </>}
-          {remaining.map(item => <div key={item[0]} className="mobile-sheet-tab">
+          {(editing ? remaining : destinations).map(item => <div key={item[0]} className="mobile-sheet-tab">
             {tab(item, true)}
             {(editing || action === item[0]) && <button type="button" className="secondary"
               aria-label={`${item[2]} sekmesini sabitle`} onClick={() => togglePin(item[0])}>Sabitle</button>}
