@@ -26,7 +26,6 @@
   --field-bg: color-mix(in srgb, var(--bg), var(--card) 25%);
   --state-layer: color-mix(in srgb, currentColor 9%, transparent);
   --radius: 28px;
-  --dock-offset: calc(12px + env(safe-area-inset-bottom));
   --motion-menu: 260ms cubic-bezier(.2, .8, .24, 1);
   --motion-standard: 220ms cubic-bezier(.2, .75, .26, 1);
   color-scheme: dark;
@@ -106,15 +105,15 @@
 }
 .wfit-design .brand { margin: 0 0 30px 16px; }
 .wfit-design :is(.nav button, .tabs button) { border-radius: 100px; }
-.wfit-design :is(.nav button, .bottomnav button) .material-symbol { color: inherit; }
-.wfit-design :is(.nav button.active, .tabs button.active, .bottomnav button.active, .week-picker button[aria-pressed='true'], .exercise.done) {
+.wfit-design .nav button .material-symbol { color: inherit; }
+.wfit-design :is(.nav button.active, .tabs button.active, .week-picker button[aria-pressed='true'], .exercise.done) {
   background: var(--md-secondary-container);
   color: var(--md-on-secondary-container);
   border-color: transparent;
   box-shadow: none;
 }
 .wfit-design .page :is(button, a):enabled:hover,
-.wfit-design :is(.nav, .bottomnav) button:enabled:hover {
+.wfit-design .nav button:enabled:hover {
   background-image: linear-gradient(var(--state-layer), var(--state-layer));
 }
 .wfit-design :is(button, input, select, textarea, a):focus-visible {
@@ -179,21 +178,7 @@
 .wfit-design .material-symbol { vertical-align: middle; display: inline-block; flex-shrink: 0; }
 
 @media (max-width: 760px) {
-  .wfit-design .main { max-width: 600px; margin-inline: auto; padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
-  .wfit-design .bottomnav {
-    width: min(calc(100% - 20px), calc(var(--tab-count) * 62px + 12px));
-    left: 50%;
-    right: auto;
-    translate: -50% 0;
-    height: 67px;
-    bottom: var(--dock-offset);
-    background: var(--card);
-    border-color: var(--border);
-    box-shadow: 0 6px 20px #0003;
-    touch-action: none;
-  }
-  .wfit-design .bottomnav[data-empty='true'] { width: 78px; }
-  .wfit-design .mobile-sheet-surface { border-radius: 34px 34px 0 0; }
+  .wfit-design .main { max-width: 600px; margin-inline: auto; }
 }
 
 .wfit-design .active-workout {

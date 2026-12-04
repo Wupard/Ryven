@@ -1,14 +1,18 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ViewState } from '../../types';
 import type { symbols } from './icons';
-import { Icon } from './ui';
+import { NavigationIcon } from './navigationIcons';
+import { maxPinned } from './navigationPreferences';
+import './navigation.css';
 
-export type Destination = readonly [ViewState, keyof typeof symbols, string];
+export type Destination = readonly [ViewState, keyof typeof symbols, string, string?];
 
 type Props = {
-  accountId: string;
-  defaults: readonly Destination[];
   destinations: readonly Destination[];
+  pins: readonly ViewState[];
+  syncError: boolean;
+  onPinsChange: (pins: ViewState[]) => void;
+  onRetry: () => void;
   view: ViewState;
   open: boolean;
   onNavigate: (view: ViewState) => void;
@@ -16,231 +20,218 @@ type Props = {
   onClose: () => void;
 };
 
-const maxPinned = 5;
-
-export function MobileNavigation({ accountId, defaults, destinations, view, open, onNavigate, onOpen, onClose }: Props) {
-  const storageKey = `ryven:mobile-tabs:${accountId}`;
-  const defaultTabs = defaults.map(([id]) => id);
-  const [pinned, setPinned] = useState<ViewState[] | null>(() => {
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
-      if (Array.isArray(saved)) {
-        return [...new Set(saved.filter((id): id is ViewState => destinations.some(([key]) => key === id)))].slice(0, maxPinned);
-      }
-    } catch { /* Use defaults when storage is unavailable. */ }
-    return null;
-  });
-  const pinnedTabs = pinned ?? defaultTabs;
+export function MobileNavigation({
+  destinations, pins, syncError, onPinsChange, onRetry, view, open, onNavigate, onOpen, onClose,
+}: Props) {
+  const sheetId = useId();
+  const titleId = useId();
+  const contextTitleId = useId();
   const [editing, setEditing] = useState(false);
-  const [action, setAction] = useState<ViewState>();
+  const [action, setAction] = useState<Destination>();
   const [notice, setNotice] = useState('');
   const sheet = useRef<HTMLDialogElement>(null);
-  const more = useRef<HTMLButtonElement>(null);
-  const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
-  const handledSwipe = useRef(false);
-  const backdropPress = useRef(false);
-  const press = useRef<{ timer: number; x: number; y: number } | null>(null);
-  const longPressed = useRef(false);
+  const context = useRef<HTMLDialogElement>(null);
+  const grip = useRef<HTMLButtonElement>(null);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const swipe = useRef<{ id: number; x: number; y: number }>(undefined);
+  const suppressClick = useRef(false);
+  const held = useRef(false);
+  const backdrop = useRef(false);
+  const press = useRef<{ timer: number; x: number; y: number }>(undefined);
 
   function cancelPress() {
     if (press.current) window.clearTimeout(press.current.timer);
-    press.current = null;
+    press.current = undefined;
   }
 
   useEffect(() => cancelPress, []);
-  useEffect(() => {
-    try {
-      if (pinned !== null) localStorage.setItem(storageKey, JSON.stringify(pinned));
-    } catch { /* Changes still work for the current session. */ }
-  }, [pinned, storageKey]);
-
-  function close() {
-    setAction(undefined);
-    setEditing(false);
-    setNotice('');
-    onClose();
-  }
-
-  function togglePin(id: ViewState) {
-    const remove = pinnedTabs.includes(id);
-    if (!remove && pinnedTabs.length >= maxPinned) {
-      setNotice('Alt çubuk dolu. Sabitlenen bir sekmeyi kaldır.');
-      return;
-    }
-    setPinned(remove ? pinnedTabs.filter(tab => tab !== id) : [...pinnedTabs, id]);
-    setAction(undefined);
-    setNotice('');
-    if (!open) more.current?.focus({ preventScroll: true });
-  }
-
-  function movePress(event: React.PointerEvent) {
-    if (press.current && Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) > 9) cancelPress();
-  }
-
-  function tab([id, icon, label]: Destination, inSheet = false) {
-    return <button type="button" className={view === id ? 'active' : ''}
-      aria-current={view === id ? 'page' : undefined} aria-label={label}
-      onPointerDown={event => {
-        if (!event.isPrimary || event.button !== 0) return;
-        cancelPress();
-        longPressed.current = false;
-        const { clientX: x, clientY: y } = event;
-        press.current = { x, y, timer: window.setTimeout(() => {
-          longPressed.current = true;
-          setNotice('');
-          setAction(id);
-          press.current = null;
-        }, 500) };
-      }}
-      onContextMenu={event => {
-        event.preventDefault();
-        cancelPress();
-        longPressed.current = true;
-        setNotice('');
-        setAction(id);
-      }}
-      onClick={event => {
-        if (longPressed.current && event.detail > 0) return;
-        if (inSheet && editing) {
-          togglePin(id);
-          return;
-        }
-        setAction(undefined);
-        setEditing(false);
-        setNotice('');
-        onNavigate(id);
-      }}><Icon name={icon} />{inSheet && <span>{label}</span>}</button>;
-  }
-
-  const shortcuts = pinnedTabs.flatMap(id => destinations.filter(([key]) => key === id));
-  const remaining = destinations.filter(([id]) => !pinnedTabs.includes(id));
-
   useLayoutEffect(() => {
     const dialog = sheet.current;
     if (open && !dialog?.open) dialog?.showModal();
-    if (!open && dialog?.open) dialog.close();
+    if (!open && dialog?.open) {
+      context.current?.close();
+      dialog.close();
+      setAction(undefined);
+      setEditing(false);
+      setNotice('');
+    }
   }, [open]);
 
+  useLayoutEffect(() => {
+    if (action && !context.current?.open) context.current?.showModal();
+    if (!action && context.current?.open) context.current.close();
+  }, [action]);
+
   useEffect(() => {
-    const mobile = window.matchMedia('(max-width: 760px)');
-    const closeOnDesktop = () => { if (!mobile.matches) onClose(); };
     if (!open) return;
-    closeOnDesktop();
-    mobile.addEventListener('change', closeOnDesktop);
-    return () => mobile.removeEventListener('change', closeOnDesktop);
+    const mobile = matchMedia('(max-width: 760px)');
+    const check = () => { if (!mobile.matches) onClose(); };
+    check();
+    mobile.addEventListener('change', check);
+    return () => mobile.removeEventListener('change', check);
   }, [open, onClose]);
 
-  function start(event: React.PointerEvent, capture = false) {
-    if (!event.isPrimary || event.button !== 0) return;
-    swipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
-    handledSwipe.current = false;
-    longPressed.current = false;
-    if (capture) event.currentTarget.setPointerCapture(event.pointerId);
+  function toggle(id: ViewState) {
+    if (!pins.includes(id) && pins.length >= maxPinned) {
+      setNotice('En fazla 3 kısayol sabitleyebilirsin. Önce birini kaldır.');
+      editButton.current?.focus();
+      return;
+    }
+    onPinsChange(pins.includes(id) ? pins.filter(pin => pin !== id) : [...pins, id]);
+    setNotice('');
+    editButton.current?.focus();
   }
 
-  function distance(event: React.PointerEvent) {
-    const origin = swipe.current;
-    if (!origin || origin.id !== event.pointerId) return 0;
-    const vertical = event.clientY - origin.y;
-    return Math.abs(vertical) > Math.abs(event.clientX - origin.x) ? vertical : 0;
+  function showAction(item: Destination) {
+    held.current = true;
+    setNotice('');
+    setAction(item);
   }
 
-  function drag(event: React.PointerEvent) {
-    if (swipe.current?.id !== event.pointerId) return;
-    const dragY = Math.max(0, distance(event));
-    sheet.current?.toggleAttribute('data-dragging', dragY > 4);
-    sheet.current?.style.setProperty('--sheet-drag', `${dragY}px`);
-  }
-
-  function resetDrag() {
-    swipe.current = null;
-    sheet.current?.removeAttribute('data-dragging');
-    sheet.current?.style.removeProperty('--sheet-drag');
-  }
-
-  function finish(event: React.PointerEvent) {
-    const origin = swipe.current;
-    if (!origin || origin.id !== event.pointerId) return 0;
-    const vertical = distance(event);
-    handledSwipe.current = Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 8;
-    resetDrag();
-    return vertical;
-  }
-
-  return <div className="mobileonly">
-    {!open && action && <div className="mobile-pin-popover" role="group" aria-label="Sekme seçenekleri">
-      <button type="button" className="secondary" onClick={() => togglePin(action)}>Sabitlemeyi kaldır</button>
-      <button type="button" className="secondary" onClick={() => setAction(undefined)}>Vazgeç</button>
-    </div>}
-    <nav className="bottomnav" aria-label="Mobil navigasyon" data-empty={!shortcuts.length}
-      style={{ '--tab-count': Math.max(1, shortcuts.length) } as React.CSSProperties}
-      onPointerDown={event => {
-        start(event);
-      }}
-      onPointerMove={movePress}
-      onPointerLeave={cancelPress}
-      onPointerCancel={() => { cancelPress(); resetDrag(); }}
-      onPointerUp={event => {
+  function holdHandlers(item: Destination) {
+    return {
+      onPointerDown(event: React.PointerEvent) {
+        if (!event.isPrimary || event.button !== 0) return;
         cancelPress();
-        if (finish(event) < -32 && more.current && !longPressed.current) {
-          setAction(undefined);
-          onOpen(more.current);
+        held.current = false;
+        press.current = { x: event.clientX, y: event.clientY, timer: window.setTimeout(() => {
+          cancelPress();
+          showAction(item);
+        }, 550) };
+      },
+      onPointerMove(event: React.PointerEvent) {
+        if (press.current && Math.abs(event.clientX - press.current.x) + Math.abs(event.clientY - press.current.y) > 12) {
+          cancelPress();
         }
-      }}
-      onKeyDown={event => { if (event.key === 'Escape') setAction(undefined); }}
-      onClickCapture={event => {
-        if (handledSwipe.current && event.detail > 0) {
-          event.stopPropagation();
-          handledSwipe.current = false;
-        }
-      }}>
-      <button ref={more} className="bottomnav-handle" type="button" aria-expanded={open}
-        aria-label="Diğer sekmeleri aç" aria-haspopup="dialog" aria-controls="mobile-tools-panel"
-        onPointerDown={event => {
-          if (event.isPrimary && event.button === 0) event.currentTarget.setPointerCapture(event.pointerId);
-        }}
-        onClick={event => { setAction(undefined); onOpen(event.currentTarget); }}><span aria-hidden="true" /></button>
-      {shortcuts.map(item => <div className="bottomnav-tab" key={item[0]}>{tab(item)}</div>)}
-    </nav>
-    <dialog ref={sheet} id="mobile-tools-panel" className="mobile-sheet" aria-labelledby="mobile-tools-heading"
-      onCancel={event => { event.preventDefault(); close(); }}
-      onPointerMove={movePress} onPointerLeave={cancelPress} onPointerCancel={cancelPress} onPointerUp={cancelPress}
-      onPointerDown={event => { backdropPress.current = event.target === event.currentTarget; }}
-      onClick={event => { if (backdropPress.current && event.target === event.currentTarget) close(); }}>
-      <div className="mobile-sheet-surface">
-        <button className="mobile-sheet-handle" type="button" aria-label="Menüyü kapat" autoFocus
-          onPointerDown={event => start(event, true)} onPointerMove={drag} onPointerCancel={resetDrag}
-          onPointerUp={event => { if (finish(event) > 50) close(); }}
-          onLostPointerCapture={resetDrag}
-          onClick={event => {
-            if (!handledSwipe.current || event.detail === 0) close();
-            handledSwipe.current = false;
-          }}><span aria-hidden="true" /></button>
-        <div className="mobile-sheet-heading">
-          <h2 id="mobile-tools-heading">Diğer</h2>
-          <button type="button" className="secondary" aria-pressed={editing}
-            onClick={() => { setEditing(!editing); setAction(undefined); setNotice(''); }}>
-            {editing ? 'Bitti' : 'Düzenle'}
-          </button>
-        </div>
-        {notice && <p className="mobile-pin-notice" role="status">{notice}</p>}
-        <nav className="nav mobile-sheet-links" aria-labelledby="mobile-tools-heading">
-          {editing && <>
-            <h3>Sabitlenenler · {pinnedTabs.length}/{maxPinned}</h3>
-            {shortcuts.map(item => <div key={item[0]} className="mobile-sheet-tab">
-              {tab(item, true)}
-              <button type="button" className="secondary" aria-label={`${item[2]} sabitlemesini kaldır`}
-                onClick={() => togglePin(item[0])}>Kaldır</button>
-            </div>)}
-            <h3>Diğer sekmeler</h3>
-          </>}
-          {(editing ? remaining : destinations).map(item => <div key={item[0]} className="mobile-sheet-tab">
-            {tab(item, true)}
-            {(editing || action === item[0]) && <button type="button" className="secondary"
-              aria-label={`${item[2]} sekmesini sabitle`} onClick={() => togglePin(item[0])}>Sabitle</button>}
-          </div>)}
-        </nav>
+      },
+      onPointerUp: cancelPress,
+      onPointerLeave: cancelPress,
+      onPointerCancel: cancelPress,
+      onContextMenu(event: React.MouseEvent) {
+        event.preventDefault();
+        cancelPress();
+        showAction(item);
+      },
+      onClick(event: React.MouseEvent) {
+        if (held.current && event.detail > 0) return;
+        if (editing) toggle(item[0]);
+        else onNavigate(item[0]);
+      },
+    };
+  }
+
+  function resetSwipe() {
+    swipe.current = undefined;
+    sheet.current?.style.removeProperty('--navigation-drag');
+  }
+
+  function verticalDistance(event: React.PointerEvent) {
+    const from = swipe.current;
+    if (!from || from.id !== event.pointerId) return 0;
+    const dy = event.clientY - from.y;
+    return Math.abs(dy) > Math.abs(event.clientX - from.x) ? dy : 0;
+  }
+
+  function swipeHandlers(direction: 'up' | 'down') {
+    return {
+      onPointerDown(event: React.PointerEvent) {
+        if (!event.isPrimary || event.button !== 0) return;
+        suppressClick.current = false;
+        swipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        // Preserve the original button as the click target during pointer capture.
+        if (event.target instanceof Element) event.target.setPointerCapture(event.pointerId);
+      },
+      onPointerMove(event: React.PointerEvent) {
+        if (direction === 'down') sheet.current?.style.setProperty('--navigation-drag', `${Math.max(0, verticalDistance(event))}px`);
+      },
+      onPointerUp(event: React.PointerEvent) {
+        const dy = verticalDistance(event);
+        suppressClick.current = Math.abs(dy) > 8;
+        resetSwipe();
+        if (direction === 'up' && dy < -20 && grip.current) onOpen(grip.current);
+        if (direction === 'down' && dy > 30) onClose();
+      },
+      onPointerCancel: resetSwipe,
+      onLostPointerCapture: resetSwipe,
+      onClickCapture(event: React.MouseEvent) {
+        if (suppressClick.current && event.detail > 0) event.stopPropagation();
+        suppressClick.current = false;
+      },
+    };
+  }
+
+  const shortcuts = pins.flatMap(id => destinations.filter(([key]) => key === id));
+  const remaining = destinations.filter(([id]) => !pins.includes(id));
+
+  return <div className="expressive-navigation mobileonly">
+    <nav className="expressive-dock" aria-label="Ana navigasyon" {...swipeHandlers('up')}>
+      <button ref={grip} className="grip" type="button" aria-expanded={open}
+        aria-label="Diğer bölümler" aria-haspopup="dialog" aria-controls={sheetId}
+        onClick={event => onOpen(event.currentTarget)}><span /></button>
+      <div className="dockrow">
+        {shortcuts.map(([id, , label]) => <button key={id} type="button" className={view === id ? 'active' : ''}
+          aria-current={view === id ? 'page' : undefined} aria-label={label}
+          onClick={() => onNavigate(id)}><NavigationIcon id={id} /></button>)}
+        {!shortcuts.length && <button type="button" aria-label="Kısayol ekle"
+          onClick={() => { if (grip.current) onOpen(grip.current); }}>＋</button>}
       </div>
+    </nav>
+
+    <dialog ref={sheet} id={sheetId} className="expressive-sheet" aria-labelledby={titleId}
+      onCancel={event => { event.preventDefault(); onClose(); }}
+      onPointerDown={event => { backdrop.current = event.target === event.currentTarget; }}
+      onClick={event => { if (backdrop.current && event.target === event.currentTarget) onClose(); }}>
+      <div className="sheethead" {...swipeHandlers('down')}>
+        <span className="sheetgrip" />
+        <div className="heading">
+          <h2 id={titleId}>Diğer bölümler</h2>
+          <button type="button" className="round" aria-label="Kapat" autoFocus onClick={onClose}>✕</button>
+        </div>
+      </div>
+      <div className="sheetbody">
+        <div className="sectionhead">
+          <strong>Alt bara sabitlenenler</strong>
+          <button ref={editButton} type="button" className="edit" aria-pressed={editing}
+            onClick={() => { setEditing(!editing); setNotice(''); }}>{editing ? 'Bitti' : 'Düzenle'}</button>
+        </div>
+        <div className="pinned">
+          {shortcuts.map(item => <button key={item[0]} type="button" className="pinitem" {...holdHandlers(item)}
+            aria-label={editing ? `${item[2]} sabitlemesini kaldır` : undefined}
+            aria-current={view === item[0] ? 'page' : undefined}>
+            <NavigationIcon id={item[0]} /><span className="pinlabel">{item[2]}</span>
+            {editing && <span className="mini" aria-hidden="true">−</span>}
+          </button>)}
+          {!shortcuts.length && <div className="empty">Henüz sabitlenen bölüm yok.</div>}
+        </div>
+        <p className="hint">{editing ? 'Kısayolu kaldırmak için −, eklemek için + kullan. En fazla 3 bölüm.'
+          : 'Bir bölüme basılı tutarak sabitleyebilir veya sabitlemeyi kaldırabilirsin.'}</p>
+        {notice && <p className="hint" role="status">{notice}</p>}
+        {syncError && <p className="hint" role="status">Kısayollar bu cihazda saklandı. <button className="edit"
+          type="button" onClick={onRetry}>Senkronizasyonu tekrar dene</button></p>}
+        <div className="sectionhead"><strong>Tüm diğer bölümler</strong><small>{remaining.length} bölüm</small></div>
+        <div className="list">
+          {remaining.map(item => <button key={item[0]} type="button" className="item" {...holdHandlers(item)}
+            aria-label={editing ? `${item[2]} bölümünü alt bara sabitle` : undefined}
+            aria-current={view === item[0] ? 'page' : undefined}>
+            <span className="itemicon"><NavigationIcon id={item[0]} /></span>
+            <span className="itemtext"><strong>{item[2]}</strong><small>{item[3]}</small></span>
+            <svg className="end" viewBox="0 0 24 24" aria-hidden="true">
+              <path d={editing ? 'M12 5v14M5 12h14' : 'm9 6 6 6-6 6'} />
+            </svg>
+          </button>)}
+        </div>
+      </div>
+    </dialog>
+
+    <dialog ref={context} className="expressive-sheet context" aria-labelledby={contextTitleId}
+      onCancel={event => { event.preventDefault(); setAction(undefined); }}>
+      <h2 id={contextTitleId}>{action?.[2]}</h2>
+      <button type="button" onClick={() => {
+        context.current?.close();
+        if (action) toggle(action[0]);
+        setAction(undefined);
+      }}>{action && pins.includes(action[0]) ? 'Sabitlemeyi kaldır' : 'Alt bara sabitle'}</button>
+      <button type="button" onClick={() => setAction(undefined)}>Vazgeç</button>
     </dialog>
   </div>;
 }

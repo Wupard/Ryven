@@ -30,6 +30,7 @@ export type RoutineStep = { exercise: number; seconds: number };
 
 export type SavedMessage = { id: string; role: 'user' | 'model'; text: string };
 type AccountData = {
+  navigationPins?: unknown;
   fitness?: FitnessData;
   notes?: StickyNote[];
   historyLog?: HistoryEvent[];
@@ -102,11 +103,17 @@ export function useFitness(userId: string) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saveRevision, setSaveRevision] = useState(0);
+  const [loadRevision, setLoadRevision] = useState(0);
 
   useEffect(() => onSnapshot(doc(db, 'users', userId), { includeMetadataChanges: true }, snapshot => {
     setAccount(snapshot.data() ?? {});
     setStatus(snapshot.metadata.fromCache ? 'offline' : 'ready');
-  }, () => setStatus('error')), [userId]);
+  }, () => setStatus('error')), [userId, loadRevision]);
+
+  function reloadAccount() {
+    setStatus('loading');
+    setLoadRevision(revision => revision + 1);
+  }
 
   async function updateAccount(change: (previous: AccountData) => Partial<AccountData>, { enqueue = false } = {}) {
     const previousWrite = pendingWrite.current;
@@ -168,7 +175,7 @@ export function useFitness(userId: string) {
     return saved;
   }
 
-  return { account, data: account.fitness ?? {}, status, saving, error, saveRevision, write, updateDay, updateAccount, resetRecords };
+  return { account, data: account.fitness ?? {}, status, saving, error, saveRevision, reloadAccount, write, updateDay, updateAccount, resetRecords };
 }
 
 export type FitnessStore = ReturnType<typeof useFitness>;

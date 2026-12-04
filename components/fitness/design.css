@@ -497,8 +497,6 @@
   height: 15px;
 }
 
-.wfit-design .bottomnav { display: none; }
-
 .wfit-design .page { animation: wfit-appear var(--motion-standard); }
 
 @keyframes wfit-appear {
@@ -704,7 +702,7 @@
   .wfit-design .sidebar { display: none; }
   .wfit-design .main {
     margin: 0;
-    padding: max(17px,env(safe-area-inset-top)) 20px calc(108px + env(safe-area-inset-bottom));
+    padding: max(17px,env(safe-area-inset-top)) 20px max(104px, var(--navigation-reserve));
     max-width: 600px;
     margin-inline: auto;
   }
@@ -848,52 +846,6 @@
     order: 6;
     min-height: 185px;
   }
-  .wfit-design .bottomnav {
-    display: grid;
-    grid-template-columns: repeat(var(--tab-count, 5), minmax(0, 1fr));
-    grid-template-rows: 15px minmax(0, 1fr);
-    position: fixed;
-    z-index: 30;
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    left: max(10px,calc((100vw - 580px)/2));
-    right: max(10px,calc((100vw - 580px)/2));
-    height: 78px;
-    background: linear-gradient(145deg, #41495970, #171c2578);
-    border: 1px solid #ffffff28;
-    border-radius: 42px;
-    padding: 0 6px 5px;
-    gap: 2px;
-    touch-action: pinch-zoom;
-    user-select: none;
-    -webkit-touch-callout: none;
-    box-shadow: 0 8px 25px #0005, inset 0 1px 0 #ffffff36;
-  }
-  .wfit-design .bottomnav button {
-    min-width: 0;
-    padding-inline: 2px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    border-radius: 35px;
-    font-size: 12px;
-    font-weight: 550;
-    color: var(--muted);
-    line-height: 1.25;
-    text-align: center;
-    white-space: nowrap;
-  }
-  .wfit-design .bottomnav button.active {
-    background: radial-gradient(ellipse at 45% 0%, #ffffff36, #ffffff0a 78%);
-    box-shadow: inset 0 1px 1px #ffffff40;
-    color: var(--mint);
-    font-weight: 700;
-  }
-  .wfit-design .bottomnav svg {
-    width: 22px;
-    height: 22px;
-  }
   .wfit-design .pagegrid {
     grid-template-columns: 1fr;
     gap: 15px;
@@ -952,7 +904,6 @@
     width: 115px;
     height: 115px;
   }
-  .wfit-design .bottomnav button { font-size: 11px; }
   .wfit-design .metric { padding: 12px; }
   .wfit-design .value { font-size: 24px; }
 }
@@ -1289,95 +1240,6 @@
 .wfit-design .danger-action { color: #ffc1be; border-color: #ff9b9b55; }
 .wfit-design .note-content { white-space: pre-wrap; }
 @media (max-width: 760px) {
-  html:has(.mobile-sheet[open]) { overflow: hidden; }
-  .wfit-design .mobile-sheet {
-    position: fixed;
-    inset: auto 0 0;
-    margin: 0 auto;
-    width: min(100%, 600px);
-    max-width: none;
-    min-height: 40dvh;
-    max-height: 50dvh;
-    padding: 0;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-bottom: 0;
-    border-radius: 28px 28px 0 0;
-    background: var(--card);
-    color: var(--text);
-    box-shadow: 0 -12px 40px #0004;
-    transform: translateY(100%);
-    transition: transform var(--motion-menu), display var(--motion-menu) allow-discrete,
-      overlay var(--motion-menu) allow-discrete;
-    pointer-events: none;
-  }
-  .wfit-design .mobile-sheet[open] {
-    display: flex;
-    pointer-events: auto;
-    transform: translateY(var(--sheet-drag, 0));
-  }
-  .wfit-design .mobile-sheet[data-dragging] { transition: none; }
-  .wfit-design .mobile-sheet::backdrop {
-    background: #0006;
-    opacity: 0;
-    transition: opacity var(--motion-menu), display var(--motion-menu) allow-discrete,
-      overlay var(--motion-menu) allow-discrete;
-    pointer-events: none;
-  }
-  .wfit-design .mobile-sheet[open]::backdrop { opacity: 1; pointer-events: auto; }
-  @starting-style {
-    .wfit-design .mobile-sheet[open] { transform: translateY(100%); }
-    .wfit-design .mobile-sheet[open]::backdrop { opacity: 0; }
-  }
-  .wfit-design .mobile-sheet-surface {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-    padding: 0 max(16px, env(safe-area-inset-right)) env(safe-area-inset-bottom)
-      max(16px, env(safe-area-inset-left));
-  }
-  .wfit-design .mobile-sheet-handle {
-    display: grid;
-    place-items: center;
-    padding: 0;
-    min-height: 32px;
-    flex: none;
-    cursor: grab;
-    touch-action: pinch-zoom;
-  }
-  .wfit-design .mobile-sheet-handle:active { cursor: grabbing; }
-  .wfit-design .mobile-sheet-handle:focus-visible { outline-offset: -4px; border-radius: 12px; }
-  .wfit-design .mobile-sheet-handle span {
-    width: 34px;
-    height: 4px;
-    border-radius: 4px;
-    background: var(--muted);
-    opacity: .62;
-    pointer-events: none;
-  }
-  .wfit-design .mobile-sheet h2 { padding: 0 8px 10px; flex: none; }
-  .wfit-design .mobile-sheet-links {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-content: start;
-    gap: 4px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 4px 4px 12px;
-  }
-  .wfit-design .mobile-sheet-links button {
-    min-width: 0;
-    min-height: 44px;
-    padding: 10px 8px;
-    gap: clamp(4px, 2vw, 12px);
-    font-size: clamp(.8rem, 3.3vw, .95rem);
-    overflow-wrap: anywhere;
-    text-align: left;
-  }
-}
-@media (min-width: 761px) {
-  .wfit-design .mobile-sheet { display: none; }
 }
 
 .wfit-design .account-field input,
@@ -2152,69 +2014,6 @@
   gap: 6px;
   padding: 8px 0;
   border-top: 1px solid var(--border);
-}
-
-@media (max-width: 760px) {
-
-  .wfit-design .bottomnav-tab { min-width: 0; }
-  .wfit-design .bottomnav-tab button { width: 100%; height: 100%; }
-  .wfit-design .bottomnav-tab button span {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .wfit-design .bottomnav button.bottomnav-handle {
-    grid-column: 1 / -1;
-    padding: 0;
-    cursor: grab;
-  }
-  .wfit-design .bottomnav-handle span {
-    width: 32px;
-    height: 4px;
-    border-radius: 8px;
-    background: var(--muted);
-    opacity: .75;
-    pointer-events: none;
-  }
-  .wfit-design .bottomnav[data-empty='true'] { height: 40px; grid-template-rows: 1fr; }
-  .wfit-design .mobile-pin-popover {
-    position: fixed;
-    z-index: 31;
-    bottom: calc(98px + env(safe-area-inset-bottom));
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    gap: 6px;
-    width: max-content;
-    max-width: calc(100vw - 20px);
-    padding: 6px;
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    background: var(--card);
-  }
-  .wfit-design .mobile-pin-popover button { min-height: 44px; font-size: .8rem; }
-  .wfit-design .mobile-sheet-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 0 4px 8px;
-  }
-  .wfit-design .mobile-sheet-heading h2 { padding: 0; }
-  .wfit-design .mobile-sheet-heading button { min-height: 40px; }
-  .wfit-design .mobile-sheet-links h3 {
-    grid-column: 1 / -1;
-    margin: 8px 4px 2px;
-    font-size: .85rem;
-    color: var(--muted);
-  }
-  .wfit-design .mobile-sheet-tab { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .wfit-design .mobile-sheet-tab > :first-child {
-    flex: 1;
-    user-select: none;
-    -webkit-touch-callout: none;
-  }
-  .wfit-design .mobile-pin-notice { margin: 0 4px 8px; color: var(--muted); font-size: .85rem; }
 }
 
 
