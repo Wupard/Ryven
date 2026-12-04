@@ -123,15 +123,13 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(userCredential.user, { displayName: username });
       showToast('Kayıt başarılı! Giriş yapılıyor...', 'success');
-      setTimeout(() => {
-        const user = userCredential.user;
-        onLogin({
-          id: user.uid,
-          name: username,
-          email: user.email || '',
-          photoUrl: user.photoURL || undefined
-        });
-      }, 1500);
+      const user = userCredential.user;
+      onLogin({
+        id: user.uid,
+        name: username,
+        email: user.email || '',
+        photoUrl: user.photoURL || undefined
+      });
     } catch (error: any) {
       showToast(getFirebaseErrorMessage(error), 'error');
     } finally {
