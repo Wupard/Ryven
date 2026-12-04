@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { App } from '@capacitor/app';
 import { checkAndroidVersion, latestApkUrl } from '../../services/androidRelease';
-import { Icon } from './ui';
+import { DismissibleDialog, Icon } from './ui';
 
 export function AndroidUpdatePrompt({ ready }: { ready: boolean }) {
   const [version, setVersion] = useState<string | null>(null);
@@ -38,13 +38,13 @@ export function AndroidUpdatePrompt({ ready }: { ready: boolean }) {
     setVersion(null);
   }
 
-  return <dialog ref={dialog} className="android-update-dialog" aria-labelledby="android-update-title"
-    aria-describedby="android-update-description" onCancel={event => { event.preventDefault(); dismiss(); }}>
+  return <DismissibleDialog ref={dialog} className="android-update-dialog" aria-labelledby="android-update-title"
+    aria-describedby="android-update-description" onDismiss={dismiss} onCancel={event => { event.preventDefault(); dismiss(); }}>
     <h2 id="android-update-title">Yeni bir Ryven sürümü var</h2>
     <p id="android-update-description">Ryven {version} indirilebilir. Güncellemek için APK’yı indirip aç.</p>
     <div className="apk-actions">
       <a className="primary" href={latestApkUrl}><Icon name="download" size={19} /> Şimdi indir</a>
       <button type="button" className="secondary" onClick={dismiss} autoFocus>Daha sonra</button>
     </div>
-  </dialog>;
+  </DismissibleDialog>;
 }

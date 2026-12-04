@@ -2,7 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { clearedWorkoutHistory, FitnessStore, WorkoutEntry } from './data';
 import { MovementStats, SetBreakdown } from './TrainingInsights';
 import { MotionList } from './MotionList';
-import { DialogClose, Feedback, FormDialog, Icon, Tabs, Title } from './ui';
+import { DismissibleDialog, DialogClose, Feedback, FormDialog, Icon, Tabs, Title } from './ui';
 import { LiftHistory, WorkoutProgram } from './WorkoutProgram';
 import { accountPlan, type PlanDay, planDayIndex } from './workoutPlan';
 import { recordedLifts, recordedSets, recordedWorkouts } from './trainingMetrics';
@@ -205,7 +205,7 @@ function WorkoutLogDetails({ event, onClose }: { event: HistoryEvent; onClose: (
   }, []);
 
   const lifts = recordedLifts(event.workout);
-  return <dialog ref={dialog} className="dialog workout-log-dialog" aria-labelledby={titleId} onClose={onClose}>
+  return <DismissibleDialog ref={dialog} className="dialog workout-log-dialog" aria-labelledby={titleId} onClose={onClose}>
     <div className="row between">
       <h2 id={titleId}>{event.title}</h2>
       <DialogClose onClick={() => dialog.current?.close()} />
@@ -221,7 +221,7 @@ function WorkoutLogDetails({ event, onClose }: { event: HistoryEvent; onClose: (
         </section>;
       })}
     </div>
-  </dialog>;
+  </DismissibleDialog>;
 }
 
 export function WorkoutHistory({ store, date }: { store: FitnessStore; date: string }) {

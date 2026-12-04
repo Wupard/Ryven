@@ -36,6 +36,31 @@ export function Feedback({ message, className = '', role = 'alert' }: {
   </p>;
 }
 
+type DismissibleDialogProps = Omit<React.ComponentPropsWithRef<'dialog'>, 'onPointerDown' | 'onPointerCancel' | 'onClick'> & {
+  onDismiss?: () => void;
+};
+
+export function DismissibleDialog({ onDismiss, ...props }: DismissibleDialogProps) {
+  const backdropPress = useRef<{ x: number; y: number } | null>(null);
+
+  function isBackdrop(event: React.MouseEvent<HTMLDialogElement>) {
+    if (event.target !== event.currentTarget) return false;
+    const { left, top, right, bottom } = event.currentTarget.getBoundingClientRect();
+    return event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom;
+  }
+
+  return <dialog {...props} onPointerDown={event => {
+    backdropPress.current = event.isPrimary && event.button === 0 && isBackdrop(event)
+      ? { x: event.clientX, y: event.clientY } : null;
+  }} onPointerCancel={() => { backdropPress.current = null; }} onClick={event => {
+    const start = backdropPress.current;
+    backdropPress.current = null;
+    if (!start || !isBackdrop(event) || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) return;
+    if (onDismiss) onDismiss();
+    else event.currentTarget.close();
+  }} />;
+}
+
 export function DialogClose({ onClick, autoFocus }: { onClick: () => void; autoFocus?: boolean }) {
   return <button type="button" className="ryven-dialog-close" aria-label="Kapat" onClick={onClick} autoFocus={autoFocus}>
     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
@@ -72,7 +97,7 @@ export function FormDialog({ title, children, open, onClose, onSave, onChange, s
 
   const submit = <button type="submit" className="primary" disabled={saving || submitDisabled}>{saving ? 'Kaydediliyor…' : submitLabel}</button>;
 
-  return <dialog ref={dialog} className={className ? `dialog ${className}` : 'dialog'} aria-labelledby={titleId}
+  return <DismissibleDialog onDismiss={close} ref={dialog} className={className ? `dialog ${className}` : 'dialog'} aria-labelledby={titleId}
     onCancel={event => { event.preventDefault(); close(); }}>
     <div className="row between"><h2 id={titleId}>{title}</h2><DialogClose onClick={close} /></div>
     <form ref={form} onChange={onChange} onSubmit={async event => {
@@ -90,7 +115,7 @@ export function FormDialog({ title, children, open, onClose, onSave, onChange, s
       {children}
       {actions ? <div className="dialog-actions">{submit}{actions(close)}</div> : submit}
     </form>
-  </dialog>;
+  </DismissibleDialog>;
 }
 
 export function Field({ label, name, value, text, optional, max, step = 1 }: {

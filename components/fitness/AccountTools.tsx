@@ -5,7 +5,7 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import { AppSettings, StickyNote, User } from '../../types';
 import { auth, logoutUser, sendPasswordResetEmail } from '../../services/firebase';
 import { dateLabel, FitnessStore } from './data';
-import { DialogClose, Feedback, FormDialog, Icon, Tabs, Title } from './ui';
+import { DismissibleDialog, DialogClose, Feedback, FormDialog, Icon, Tabs, Title } from './ui';
 
 export { defaultSettings } from './materialAppearance';
 import { defaultSettings } from './materialAppearance';
@@ -248,7 +248,7 @@ function NoteActions({ note, busy, onClose, onRemove, onPin }: {
 
   useLayoutEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
 
-  return <dialog ref={dialog} className="dialog note-actions" aria-labelledby={titleId} onClose={onClose}>
+  return <DismissibleDialog ref={dialog} className="dialog note-actions" aria-labelledby={titleId} onClose={onClose}>
     <div className="row between"><h2 id={titleId}>{note.title}</h2><DialogClose onClick={() => dialog.current?.close()} /></div>
     <button type="button" className="secondary" disabled={busy || saving} onClick={async () => {
       setSaving(true);
@@ -259,7 +259,7 @@ function NoteActions({ note, busy, onClose, onRemove, onPin }: {
     }}>{note.pinned ? 'Sabitlemeyi kaldır' : 'Notu sabitle'}</button>
     <button type="button" className="secondary danger-action" disabled={busy || saving} onClick={onRemove}>Notu sil</button>
     <Feedback message={error} />
-  </dialog>;
+  </DismissibleDialog>;
 }
 
 export function Notes({ store, onAppearance }: { store: FitnessStore; onAppearance: () => void }) {

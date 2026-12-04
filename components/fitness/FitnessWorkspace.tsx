@@ -8,7 +8,7 @@ import { Workout } from './Training';
 import { AccountProfile, AccountSettings, AppearanceOptions, defaultSettings, Notes, updateAccountSettings } from './AccountTools';
 import { Toast } from '../ui/Toast';
 import { Calculators } from '../Calculators';
-import { DialogClose, Feedback, Icon } from './ui';
+import { DismissibleDialog, DialogClose, Feedback, Icon } from './ui';
 import { Progress } from './Progress';
 import { Posture } from './PostureRoutines';
 import { Nutrition } from './Nutrition';
@@ -183,14 +183,14 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
         navigate('workout');
         setStartDay(planDayIndex(keyDate));
       }} />}
-      {(view === 'dashboard' || view === 'workout' || view === 'progress' || view === 'app' || view === 'nutrition' || view === 'calculator' || view === 'notes' || view === 'notifications' || view === 'profile' || view === 'posture') && <dialog className="dialog home-appearance-dialog" ref={homeAppearance} aria-labelledby="home-appearance-title">
+      {(view === 'dashboard' || view === 'workout' || view === 'progress' || view === 'app' || view === 'nutrition' || view === 'calculator' || view === 'notes' || view === 'notifications' || view === 'profile' || view === 'posture') && <DismissibleDialog className="dialog home-appearance-dialog" ref={homeAppearance} aria-labelledby="home-appearance-title">
         <div className="row between"><h2 id="home-appearance-title">Görünüm</h2>
           <DialogClose onClick={() => homeAppearance.current?.close()} /></div>
         <AppearanceOptions settings={settings} disabled={!ready || store.saving}
           updateSettings={patch => updateAccountSettings(store, patch)} />
         <Feedback message={store.error} />
         <button type="button" className="primary" onClick={() => homeAppearance.current?.close()}>Tamam</button>
-      </dialog>}
+      </DismissibleDialog>}
       {store.status === 'loading' && ['dashboard','workout','progress','nutrition','posture','notes'].includes(view) && <LoadingSkeleton screen={view} />}
       {!ready && store.status !== 'loading' && view !== 'workout' && view !== 'app' && view !== 'notifications' && <p className="fitness-status" role="status">{store.status === 'offline' ? 'Çevrimdışısın. Kayıt eklemek için bağlantını kontrol et.' : 'Kayıtlar alınamadı.'}</p>}
       <Feedback className="fitness-status" message={store.error} />
