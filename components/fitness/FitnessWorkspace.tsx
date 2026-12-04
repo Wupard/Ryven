@@ -182,7 +182,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
         navigate('workout');
         setStartDay(planDayIndex(keyDate));
       }} />}
-      {(view === 'dashboard' || view === 'workout' || view === 'progress') && <dialog className="dialog home-appearance-dialog" ref={homeAppearance} aria-labelledby="home-appearance-title">
+      {(view === 'dashboard' || view === 'workout' || view === 'progress' || view === 'app') && <dialog className="dialog home-appearance-dialog" ref={homeAppearance} aria-labelledby="home-appearance-title">
         <h2 id="home-appearance-title">Görünüm</h2>
         <AppearanceOptions settings={settings} disabled={!ready || store.saving}
           updateSettings={patch => updateAccountSettings(store, patch)} />
@@ -200,7 +200,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
       {view === 'settings' && <AccountSettings user={profile} settings={settings} store={store} />}
       {view === 'notes' && <Notes store={store} />}
       {view === 'about' && <About language={settings.language} />}
-      {view === 'app' && <AndroidDownload />}
+      {view === 'app' && <AndroidDownload onAppearance={() => homeAppearance.current?.showModal()} />}
       {view === 'notifications' && <NotificationBell accountId={user.id} open page />}
       {view === 'duyuru' && <AnnouncementComposer accountId={user.id} />}
       {view === 'calculator' && <Calculators key={store.account.resetId} language={settings.language}
