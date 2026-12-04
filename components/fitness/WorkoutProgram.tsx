@@ -460,15 +460,15 @@ export function WorkoutProgram({ selected, onSelect, date, store, onStartRest, d
     </div>
     <div className="workout-exercises" key={selected}>
       {program.exercises.map((exercise, index) => <article className="workout-exercise" key={JSON.stringify([exercise.group, exercise.options, index])}>
-        <button type="button" className="workout-exercise-open" disabled={hasSession ? sessionPlanIndex !== selected : !canStart} aria-label={`${exercise.options[0]} set kaydını aç`} onClick={() => onExercise(index)}><span className="workout-exercise-symbol" aria-hidden="true">↗</span>
+        <button type="button" className="workout-exercise-open" disabled={hasSession ? sessionPlanIndex !== selected : !canStart} aria-label={`${exercise.options[0]} set kaydını aç`} onClick={() => onExercise(index)}><span className="workout-exercise-symbol" aria-hidden="true"><Icon name="dumbbell" size={23}/></span>
         <span className="workout-exercise-description">
-          <h3>{exercise.options.join(' veya ')}</h3>
+          <strong className="workout-exercise-name">{exercise.options.join(' veya ')}</strong>
           <small>{exercise.sets} set{exercise.target ? ` · ${exercise.target} tekrar` : exercise.timedOption ? ' · Süreli' : ''}
             {' · '}{minutesFormat.format((exercise.restSeconds ?? restSeconds) / 60)} dk</small>
           <small className="sr-only">Kas grubu: {exercise.group}</small>
         </span>
-        <span className="workout-exercise-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span></button>
-        <button type="button" aria-label={`${exercise.options[0]} hareketini düzenle`} disabled={!canEdit}
+        <Icon name="chevron" size={17}/></button>
+        <button className="workout-exercise-edit" type="button" aria-label={`${exercise.options[0]} hareketini düzenle`} disabled={!canEdit}
           onClick={() => setEditing(index)}>⋯</button>
       </article>)}
       {program.exercises.length === 0 && <p>Bu gün için planlanmış hareket yok.</p>}
