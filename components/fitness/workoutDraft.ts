@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 export type WorkoutFormDraft = { id?: string; fields?: Record<string, string> };
 
@@ -15,10 +15,10 @@ export function clearWorkoutDrafts(scope: string) {
 
 // Write during the input event so a suspended or closed app keeps the last edit.
 export function useWorkoutDraft<T>(key: string) {
-  function read() {
+  const read = useCallback(() => {
     const value = localStorage.getItem(key);
     return value === null ? undefined : JSON.parse(value) as T;
-  }
+  }, [key]);
 
   const [draft, setDraft] = useState<T | undefined>(() => {
     try {
@@ -30,7 +30,7 @@ export function useWorkoutDraft<T>(key: string) {
   const current = useRef(draft);
   const storageFailed = useRef(false);
 
-  function update(change: (previous: T | undefined) => T | undefined) {
+  const update = useCallback((change: (previous: T | undefined) => T | undefined) => {
     let previous = current.current;
     try {
       if (!storageFailed.current) previous = read();
@@ -46,7 +46,7 @@ export function useWorkoutDraft<T>(key: string) {
     }
     current.current = next;
     setDraft(next);
-  }
+  }, [key, read]);
 
   return [draft, update] as const;
 }

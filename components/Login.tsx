@@ -1,7 +1,5 @@
 
 import React, { useState } from 'react';
-import { Button } from './ui/Button';
-import { Card } from './ui/Card';
 import { Shield, Lock, ArrowRight, Mail, User as UserIcon, Check, X, Chrome, Eye, EyeOff } from 'lucide-react';
 import {
   loginWithGoogle,
@@ -13,6 +11,7 @@ import {
 } from '../services/firebase';
 import { Toast, ToastType } from './ui/Toast';
 import { RyvenMark } from './RyvenMark';
+import { defaultSettings, useMaterialAppearance } from './fitness/materialAppearance';
 
 // Google Icon SVG
 const GoogleIcon = () => (
@@ -29,6 +28,7 @@ interface LoginProps {
 }
 
 export const Login: React.FC<LoginProps> = ({ onLogin }) => {
+  const appearance = useMaterialAppearance(defaultSettings);
   const [mode, setMode] = useState<'login' | 'register' | 'reset'>('login');
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState<{ isVisible: boolean; message: string; type: ToastType; revision: number }>({
@@ -161,15 +161,12 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
 
 
   return (
-    <div className="login-page min-h-screen bg-[var(--bg-main)] flex items-center justify-center p-4 relative overflow-hidden font-body">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(139,92,246,0.08),transparent_60%)] pointer-events-none"></div>
-      <div className="absolute inset-0 bg-grid-pattern opacity-5 pointer-events-none"></div>
+    <div className="wfit-design login-page flex items-center justify-center p-4" data-theme={appearance.theme} style={appearance.colors}>
 
       <div className="max-w-md w-full animate-fade-in-up relative z-10">
-        <div className="vintage-card p-0 overflow-hidden">
+        <div className="login-surface overflow-hidden">
           {/* Header Section - Industrial Stamped */}
-          <div className="p-8 text-center border-b border-[var(--border-color)] relative">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(139,92,246,0.05),transparent_70%)] pointer-events-none"></div>
+          <div className="p-5 sm:p-8 text-center border-b border-[var(--border-color)] relative">
 
             <RyvenMark size={80} className="relative mx-auto mb-6" alt="Ryven" />
 
@@ -181,19 +178,19 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
             </p>
           </div>
 
-          <div className="p-8 space-y-6">
+          <div className="p-5 sm:p-8 space-y-6">
             {/* Login / Register Toggle - Switch Aesthetics */}
             {mode !== 'reset' && (
               <div className="flex bg-[var(--bg-main)] p-1 rounded-xl border border-[var(--border-color)]">
                 <button
                   onClick={() => setMode('login')}
-                  className={`flex-1 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 ${mode === 'login' ? 'bg-gradient-to-r from-[var(--accent-primary)] to-[var(--accent-secondary)] text-white shadow-md' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
+                  className={`flex-1 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 ${mode === 'login' ? 'login-selected' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
                 >
                   Giriş Yap
                 </button>
                 <button
                   onClick={() => setMode('register')}
-                  className={`flex-1 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 ${mode === 'register' ? 'bg-gradient-to-r from-[var(--accent-primary)] to-[var(--accent-secondary)] text-white shadow-md' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
+                  className={`flex-1 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 ${mode === 'register' ? 'login-selected' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
                 >
                   Kayıt Ol
                 </button>
@@ -204,10 +201,10 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
             {mode === 'reset' ? (
               <form onSubmit={handlePasswordReset} className="space-y-5 animate-fade-in">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[var(--text-muted)] ml-1">E-Posta Adresi</label>
+                  <label htmlFor="reset-email" className="text-xs font-medium text-[var(--text-muted)] ml-1">E-Posta Adresi</label>
                   <div className="relative">
                     <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"><Mail size={18} /></div>
-                    <input
+                    <input id="reset-email" autoComplete="email"
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -216,17 +213,17 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
                     />
                   </div>
                 </div>
-                <button type="submit" disabled={loading} className="btn-primary w-full py-3.5 text-sm">Sıfırlama Linki Gönder</button>
+                <button type="submit" disabled={loading} className="primary w-full py-3.5 text-sm">Sıfırlama Linki Gönder</button>
                 <button type="button" onClick={() => setMode('login')} className="w-full text-sm text-[var(--text-muted)] hover:text-[var(--accent-primary)] transition-all">Geri Dön</button>
               </form>
             ) : (
               <form onSubmit={mode === 'login' ? handleEmailLogin : handleRegister} className="space-y-4 animate-fade-in">
                 {mode === 'register' && (
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-[var(--text-muted)] ml-1">Kullanıcı Adı</label>
+                    <label htmlFor="register-name" className="text-xs font-medium text-[var(--text-muted)] ml-1">Kullanıcı Adı</label>
                     <div className="relative">
                       <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"><UserIcon size={18} /></div>
-                      <input
+                      <input id="register-name" autoComplete="nickname"
                         type="text"
                         value={username}
                         onChange={(e) => setUsername(e.target.value)}
@@ -237,10 +234,10 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
                   </div>
                 )}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[var(--text-muted)] ml-1">E-Posta</label>
+                  <label htmlFor="login-email" className="text-xs font-medium text-[var(--text-muted)] ml-1">E-Posta</label>
                   <div className="relative">
                     <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"><Mail size={18} /></div>
-                    <input
+                    <input id="login-email" autoComplete="email"
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -250,27 +247,27 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[var(--text-muted)] ml-1">Şifre</label>
+                  <label htmlFor="login-password" className="text-xs font-medium text-[var(--text-muted)] ml-1">Şifre</label>
                   <div className="relative">
                     <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"><Lock size={18} /></div>
-                    <input
+                    <input id="login-password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                       type={showPassword ? "text" : "password"}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className="w-full pl-12 pr-12 py-3.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl text-[var(--text-main)] text-sm focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-glow)] transition-all"
                       placeholder="••••••••"
                     />
-                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--accent-primary)]">
+                    <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--accent-primary)]">
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
                 </div>
                 {mode === 'register' && (
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-[var(--text-muted)] ml-1">Şifre Onayı</label>
+                    <label htmlFor="register-confirm" className="text-xs font-medium text-[var(--text-muted)] ml-1">Şifre Onayı</label>
                     <div className="relative">
                       <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"><Check size={18} /></div>
-                      <input
+                      <input id="register-confirm" autoComplete="new-password"
                         type={showPassword ? "text" : "password"}
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
@@ -281,7 +278,7 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
                   </div>
                 )}
 
-                <button type="submit" disabled={loading} className="btn-primary w-full py-3.5 text-base mt-2">
+                <button type="submit" disabled={loading} className="primary w-full py-3.5 text-base mt-2">
                   {loading ? 'İşleniyor...' : (mode === 'login' ? 'Giriş Yap' : 'Kayıt Ol')}
                 </button>
 
@@ -320,9 +317,6 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
         </div>
 
         {/* Technical Specs Footer */}
-        <div className="mt-6 text-center">
-          <p className="text-xs text-[var(--text-muted)] opacity-50">Ryven v5.0 — Secure Connection</p>
-        </div>
       </div>
 
       <Toast

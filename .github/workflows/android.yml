@@ -5,6 +5,9 @@ on:
     paths:
       - '**/*.ts'
       - '**/*.tsx'
+      - '**/*.css'
+      - 'native/android/**'
+      - 'tests/**'
       - 'scripts/prepare-android.mjs'
       - 'package*.json'
       - '.github/workflows/android.yml'
@@ -33,6 +36,7 @@ jobs:
           packages: platforms;android-36 build-tools;36.0.0
       - run: npm ci
       - run: npm run check
+      - run: npm test
       - name: Prepare Android sources
         env:
           RYVEN_GOOGLE_SERVICES_JSON: ${{ github.ref_type == 'tag' && secrets.RYVEN_GOOGLE_SERVICES_JSON || '' }}

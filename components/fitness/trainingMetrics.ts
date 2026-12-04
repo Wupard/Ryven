@@ -1,4 +1,5 @@
 import { dayKey, Day, Lift, LiftSet, WorkoutEntry } from './data';
+import { completedExercises, planDayIndex, workoutMatchesPlan, type PlanDay } from './workoutPlan';
 
 export function shiftDate(date: string, offset: number) {
   const result = new Date(date + 'T12:00:00');
@@ -65,7 +66,7 @@ export function weightIncrease(sets: LiftSet[], plannedSets: number, target: str
 export function estimatedMax(set: LiftSet) {
   const reps = 'reps' in set ? recordedNumber(set.reps) : undefined;
   const kg = recordedNumber(set.kg);
-  if (reps === undefined || !Number.isInteger(reps) || reps < 1 || reps > 12 || kg === undefined || kg <= 0) return undefined;
+  if (reps === undefined || !Number.isInteger(reps) || reps < 1 || reps > 10 || kg === undefined || kg <= 0) return undefined;
   return reps === 1 ? kg : kg * (1 + reps / 30);
 }
 
@@ -91,4 +92,91 @@ export function setLabel(set: LiftSet) {
   const count = setCountLabel(set);
   const kg = recordedNumber(set.kg);
   return kg === undefined ? count : `${metric(kg)} kg × ${count}`;
+}
+
+export function workoutCalendar(days: Record<string, Day>, plan: readonly PlanDay[], through: string) {
+  return Array.from({ length: 30 }, (_, index) => {
+    const date = shiftDate(through, index - 29);
+    const day = days[date];
+    const program = plan[planDayIndex(date)];
+    const workouts = recordedWorkouts(day);
+    const complete = day?.workout?.completed || workouts.some(workout => {
+      if (workout.completed !== undefined) return workout.completed === true;
+      if (workoutMatchesPlan(workout, program)) {
+        return program.exercises.length > 0 && completedExercises(program, recordedLifts(workout)) === program.exercises.length;
+      }
+      return !workout.programId && !workout.programDay;
+    });
+    const status = complete ? 'complete' : workouts.length ? 'partial' : !program.exercises.length ? 'rest'
+      : date === through ? 'today' : 'missing';
+    return { date, status };
+  });
+}
+
+function isBodyweight(name: string) {
+  return /body[ -]?weight|vücut ağırlığı|pull[ -]?up|chin[ -]?up|push[ -]?up|şınav|\bdips?\b|barfiks|hanging leg raise|plank|ab wheel/i.test(name);
+}
+
+export function strengthChange(days: Record<string, Day>, through: string) {
+  const start = shiftDate(through, -55);
+  const midpoint = shiftDate(through, -27);
+  const periods = [new Map<string, number>(), new Map<string, number>()];
+  let bodyweightSets = 0;
+  let unloadedSets = 0;
+  for (const { date, lift } of liftSessions(days, through, start)) {
+    const period = periods[date < midpoint ? 0 : 1];
+    const key = movementKey(lift);
+    for (const set of recordedSets(lift)) {
+      if (isBodyweight(lift.name)) {
+        bodyweightSets++;
+        continue;
+      }
+      const kg = recordedNumber(set.kg);
+      if (kg === undefined || kg <= 0) {
+        unloadedSets++;
+        continue;
+      }
+      const max = estimatedMax(set);
+      if (max !== undefined && max > (period.get(key) ?? 0)) period.set(key, max);
+    }
+  }
+  const changes = [...periods[0]].flatMap(([key, previous]) => {
+    const current = periods[1].get(key);
+    return current === undefined ? [] : [(current / previous - 1) * 100];
+  });
+  return {
+    change: changes.length ? changes.reduce((sum, value) => sum + value, 0) / changes.length : undefined,
+    movements: changes.length, bodyweightSets, unloadedSets,
+  };
+}
+
+export function weeklyTraining(days: Record<string, Day>, through: string) {
+  const monday = shiftDate(through, -planDayIndex(through));
+  let minutes = 0;
+  let durations = 0;
+  let reps = 0;
+  let recordedRepSets = 0;
+  let record: { name: string; kg: number } | undefined;
+  for (const [date, day] of Object.entries(days)) {
+    if (date < monday || date > through) continue;
+    for (const workout of recordedWorkouts(day)) {
+      const duration = recordedNumber(workout.minutes);
+      if (duration !== undefined && duration > 0) {
+        minutes += duration;
+        durations++;
+      }
+      for (const lift of recordedLifts(workout)) {
+        for (const set of recordedSets(lift)) {
+          if (!('reps' in set)) continue;
+          const count = recordedNumber(set.reps);
+          if (count === undefined || count <= 0) continue;
+          reps += count;
+          recordedRepSets++;
+          const kg = recordedNumber(set.kg);
+          if (kg !== undefined && kg > (record?.kg ?? 0)) record = { name: lift.name, kg };
+        }
+      }
+    }
+  }
+  return { minutes: durations ? minutes : undefined, reps: recordedRepSets ? reps : undefined, record };
 }

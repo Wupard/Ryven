@@ -75,7 +75,7 @@ export function MovementStats({ store, date }: { store: FitnessStore; date: stri
         {chartPoints.length > 1 ? <Suspense fallback={<p className="muted" role="status">Grafik yükleniyor…</p>}>
           <MovementTrendChart points={chartPoints} series={series} label={seriesLabel} />
         </Suspense> : <p className="muted">{chartPoints.length ? 'Grafik için bir seans daha kaydet.' : 'Bu ölçüt için kayıt yok.'}</p>}
-        {series === 'max' && <p className="muted">1RM, 1–12 tekrarlı ağırlıklı setlerden tahmin edilir.</p>}
+        {series === 'max' && <p className="muted">1RM, 1–10 tekrarlı ağırlıklı setlerden tahmin edilir.</p>}
       </section>
       <section className="movement-sessions">
         <div className="row between"><h3>Son seanslar</h3><span className="muted">{points.length} seans</span></div>

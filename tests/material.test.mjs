@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+import { createServer } from 'vite';
+
+const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, watch: null, ws: false } });
+after(() => vite.close());
+const metrics = await vite.ssrLoadModule('/components/fitness/trainingMetrics.ts');
+const { accountPlan, planDayIndex } = await vite.ssrLoadModule('/components/fitness/workoutPlan.ts');
+const { materialColors } = await vite.ssrLoadModule('/components/fitness/materialAppearance.ts');
+
+const day = '2026-12-04';
+const set = (number, kg, reps) => ({ number, kg, reps });
+const lift = (name, sets, group = 'Sırt') => ({ name, group, sets });
+const saved = (...lifts) => ({ workouts: [{ id: 'one', name: 'Kayıt', lifts }] });
+
+test('1RM uses singles and Epley from 2 through 10 reps', () => {
+  assert.equal(metrics.estimatedMax(set(1, 100, 1)), 100);
+  assert.equal(metrics.estimatedMax(set(1, 90, 10)), 120);
+  assert.equal(metrics.estimatedMax(set(1, 100, 11)), undefined);
+  assert.equal(metrics.estimatedMax(set(1, 0, 5)), undefined);
+  assert.equal(metrics.estimatedMax({ number: 1, kg: 10, seconds: 20 }), undefined);
+});
+
+test('strength compares the same movements in both periods and counts unloaded sets separately', () => {
+  const days = {
+    '2026-11-01': saved(lift('Row', [set(1, 80, 5)]), lift('Pull-up', [set(1, 10, 5)])),
+    '2026-11-07': saved(lift('Row', [set(1, 88, 5)]), lift('Squat', [set(1, 140, 3)]),
+      lift('Pull-up', [set(1, 20, 5)]), lift('Core', [set(1, 0, 10)])),
+    '2026-12-05': saved(lift('Row', [set(1, 200, 3)])),
+  };
+  const result = metrics.strengthChange(days, day);
+  assert.equal(result.movements, 1);
+  assert.ok(Math.abs(result.change - 10) < 1e-9);
+  assert.equal(result.bodyweightSets, 2);
+  assert.equal(result.unloadedSets, 1);
+  assert.equal(metrics.strengthChange({ [day]: days['2026-11-07'] }, day).change, undefined);
+});
+
+test('30-day calendar distinguishes rest, partial, legacy completed, and current day', () => {
+  const plan = accountPlan();
+  const friday = plan[planDayIndex(day)];
+  const records = {
+    '2026-12-02': { workout: { active: false, completed: true, exercises: [] } },
+    '2026-11-27': { workouts: [{ id: 'partial', name: friday.name, programDay: friday.day,
+      lifts: [lift(friday.exercises[0].options[0], [set(1, 10, 5)], friday.exercises[0].group)] }] },
+  };
+  const calendar = metrics.workoutCalendar(records, plan, day);
+  const status = date => calendar.find(item => item.date === date).status;
+  assert.equal(calendar.length, 30);
+  assert.equal(status(day), 'today');
+  assert.equal(status('2026-12-03'), 'rest');
+  assert.equal(status('2026-12-02'), 'complete');
+  assert.equal(status('2026-12-01'), 'missing');
+  assert.equal(status('2026-11-27'), 'partial');
+  records[day] = { workouts: [{ id: 'done', name: 'Old program', programId: 'older', completed: true }] };
+  assert.equal(metrics.workoutCalendar(records, plan, day).at(-1).status, 'complete');
+});
+
+test('weekly summary uses recorded time, valid repetitions and the heaviest recorded set', () => {
+  const workouts = saved(lift('Row', [set(1, 40, 5), { number: 2, kg: 80, seconds: 5 }]),
+    lift('Press', [set(1, 50, 6)])).workouts;
+  workouts[0].minutes = 45;
+  assert.deepEqual(metrics.weeklyTraining({ [day]: { workouts }, '2026-11-29': { workouts } }, day),
+    { minutes: 45, reps: 11, record: { name: 'Press', kg: 50 } });
+  assert.deepEqual(metrics.weeklyTraining({}, day), { minutes: undefined, reps: undefined, record: undefined });
+});
+
+test('native color roles require a full hex palette and are selected using the resolved mode', () => {
+  const palette = {
+    surface: '#000000', 'surface-container': '#000000', 'on-surface': '#ffffff', 'on-surface-variant': '#ffffff',
+    outline: '#fff000', primary: '#fff000', 'on-primary': '#000000',
+    'primary-container': '#000000', 'on-primary-container': '#ffffff',
+    secondary: '#fff000', 'on-secondary': '#000000', 'secondary-container': '#000000', 'on-secondary-container': '#ffffff',
+    tertiary: '#fff000', 'on-tertiary': '#000000', 'tertiary-container': '#000000', 'on-tertiary-container': '#ffffff',
+  };
+  assert.equal(materialColors({ dark: true, night: palette }, 'dark')['--md-primary'], '#fff000');
+  assert.equal(materialColors({ dark: true, night: palette }, 'light'), undefined);
+  assert.equal(materialColors({ dark: true, night: { ...palette, primary: 'red' } }, 'dark'), undefined);
+});

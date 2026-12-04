@@ -1,21 +1,10 @@
-.wfit-design {
-  --bg: #101115;
-  --card: #1c1e24;
-  --text: #f3f3f5;
-  --muted: #a4a6b1;
-  --mint: #a4e3cb;
-  --border: rgba(220,225,245,.16);
-  --radius: 20px;
-  --glass: linear-gradient(145deg,rgba(66,69,80,.35),rgba(23,24,29,.86) 68%);
-}
-
 .wfit-design * { box-sizing: border-box; }
 
 .wfit-design {
   margin: 0;
-  background: radial-gradient(ellipse at 35% 0%,#252831 0,transparent 48%),var(--bg);
+  background: var(--bg);
   color: var(--text);
-  font: 15px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;
+  font: 15px/1.45 "Roboto Flex Variable", Roboto, system-ui, sans-serif;
   min-height: 100vh;
 }
 
@@ -64,28 +53,17 @@
 
 .wfit-design .mint { color: var(--mint); }
 
-.wfit-design .wall {
-  position: fixed;
-  z-index: -1;
-  left: 240px;
-  top: 0;
-  right: 0;
-  height: 245px;
-  background: linear-gradient(180deg,transparent,#101115),url('/fitness/mountains.webp') center top/cover no-repeat;
-  opacity: .75;
-}
 
 .wfit-design .sidebar {
   position: fixed;
   inset: 0 auto 0 0;
   width: 244px;
-  background: linear-gradient(130deg,#1b1c23c9,#16171cdd);
+  background: var(--card);
   border-right: 1px solid #ffffff0d;
   padding: 38px 15px 34px;
   display: flex;
   flex-direction: column;
   z-index: 20;
-  backdrop-filter: blur(25px);
 }
 
 .wfit-design .brand {
@@ -116,13 +94,13 @@
 }
 
 .wfit-design .nav button.active {
-  background: linear-gradient(145deg,#464953a8,#30323ba0);
-  border-color: #ffffff20;
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
 }
 
 .wfit-design .nav button:hover { background: #ffffff10; }
 
-.wfit-design .nav svg { color: #c3c4d3; }
+.wfit-design .nav svg { color: inherit; }
 
 .wfit-design .rule {
   height: 1px;
@@ -139,21 +117,6 @@
 
 .wfit-design .sidebar-tools { margin-bottom: 20px; }
 
-.wfit-design .quote {
-  margin: auto 8px 0;
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  overflow: hidden;
-  background: linear-gradient(180deg,transparent,#111216 58%),url('/fitness/quote.webp') center top/100% auto no-repeat,#16171c;
-  padding: 116px 21px 15px;
-  font-size: 16px;
-}
-
-.wfit-design .quote small {
-  display: block;
-  margin-top: 14px;
-  color: #747681;
-}
 
 .wfit-design .main {
   margin-left: 244px;
@@ -237,7 +200,7 @@
 .wfit-design .card {
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--glass);
+  background: var(--card);
   overflow: hidden;
   padding: 24px;
   position: relative;
@@ -254,7 +217,7 @@
   font-size: 18px;
 }
 
-.wfit-design .card-title svg { color: #b9bacb; }
+.wfit-design .card-title svg { color: inherit; }
 
 .wfit-design .row {
   display: flex;
@@ -279,14 +242,6 @@
   padding: 22px 25px 19px;
 }
 
-.wfit-design .hero:before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(90deg,#1b1d24 0%,#1b1d24eb 38%,transparent 85%),url('/fitness/dumbbell.webp') right center/auto 100% no-repeat;
-  opacity: .95;
-}
 
 .wfit-design .hero h2 {
   font-size: 34px;
@@ -322,10 +277,9 @@
   width: 100%;
   min-height: 50px;
   border-radius: 100px;
-  background: linear-gradient(150deg,#e5e5ea,#aeb0be 55%,#d7d8e2);
-  color: #101115;
+  background: var(--md-primary);
+  color: var(--md-on-primary);
   font-weight: 700;
-  box-shadow: inset 0 1px 2px #fff,inset 0 -1px 2px #fff9;
   position: relative;
 }
 
@@ -514,7 +468,7 @@
 
 .wfit-design .macroline {
   font-size: 14px;
-  color: #d1d2da;
+  color: var(--muted);
 }
 
 .wfit-design .posture {
@@ -583,7 +537,7 @@
   align-items: center;
   gap: 18px;
   padding: 16px;
-  background: var(--glass);
+  background: var(--card);
   border: 1px solid var(--border);
   border-radius: 18px;
   min-height: 84px;
@@ -624,7 +578,7 @@
 }
 
 .wfit-design .actions button {
-  background: var(--glass);
+  background: var(--card);
   border: 1px solid var(--border);
   border-radius: 18px;
   padding: 16px 5px;
@@ -665,17 +619,15 @@
 .wfit-design .dialog {
   border: 1px solid #ffffff30;
   border-radius: 28px;
-  background: #202228eF;
-  color: white;
+  background: var(--card);
+  color: var(--text);
   width: min(460px,calc(100% - 30px));
   padding: 25px;
   box-shadow: 0 20px 100px #0009;
-  backdrop-filter: blur(30px);
 }
 
 .wfit-design .dialog::backdrop {
   background: #0009;
-  backdrop-filter: blur(6px);
 }
 
 .wfit-design .dialog form {
@@ -730,7 +682,7 @@
     margin-left: 200px;
     padding-left: 22px;
   }
-  .wfit-design .wall { left: 200px; }
+
   .wfit-design .brand { margin-left: 15px; }
   .wfit-design .nav button {
     gap: 14px;
@@ -743,19 +695,12 @@
   .wfit-design .rightstack { grid-template-columns: 1fr 1fr; }
   .wfit-design .metric { padding: 18px; }
   .wfit-design .pagegrid { grid-template-columns: 1fr; }
-  .wfit-design .quote {
-    padding-left: 14px;
-    padding-right: 14px;
-  }
+
 }
 
 @media (max-width:760px) {
   .wfit-design { background: radial-gradient(ellipse at 45% 8%,#242630,transparent 38%),#101115; }
-  .wfit-design .wall {
-    left: 0;
-    height: 230px;
-    opacity: .35;
-  }
+
   .wfit-design .sidebar { display: none; }
   .wfit-design .main {
     margin: 0;
@@ -914,8 +859,6 @@
     right: max(10px,calc((100vw - 580px)/2));
     height: 78px;
     background: linear-gradient(145deg, #41495970, #171c2578);
-    -webkit-backdrop-filter: blur(16px) saturate(155%);
-    backdrop-filter: blur(16px) saturate(155%);
     border: 1px solid #ffffff28;
     border-radius: 42px;
     padding: 0 6px 5px;
@@ -992,7 +935,7 @@
     padding: 12px 3px;
   }
   .wfit-design .mobileonly { display: block; }
-  .wfit-design .quote { display: none; }
+
   .wfit-design .meal img {
     width: 62px;
     height: 58px;
@@ -1084,7 +1027,7 @@
 .wfit-design .heat span.on { background: linear-gradient(145deg,#c9cad5,#aeb0c0); }
 
 .wfit-design button.card {
-  background: var(--glass);
+  background: var(--card);
   text-align: left;
 }
 
@@ -1136,7 +1079,7 @@
   place-items: center;
   width: 64px;
   min-height: 55px;
-  color: #b9bacb;
+  color: var(--muted);
   flex-shrink: 0;
 }
 
@@ -1154,7 +1097,6 @@
 
 .wfit-design .workout-aside { align-self: start; }
 
-.wfit-design .workoutbanner:before { background-image: linear-gradient(90deg,#101115 18%,#101115a0 60%,transparent),url('/fitness/posture.webp'); }
 
 .wfit-design .workoutbanner .primary { max-width: none; }
 
@@ -1167,13 +1109,7 @@
 
 .wfit-design .fitness-tools button { margin-right: 8px; }
 
-@media (max-height:880px) and (min-width:761px) {
-  .wfit-design .quote { padding-top: 72px; }
-}
 
-@media (max-height:735px) and (min-width:761px) {
-  .wfit-design .quote { display: none; }
-}
 
 @media (max-width:760px) {
   .wfit-design[data-page='home'] .top { margin-bottom: 14px; }
@@ -1232,14 +1168,8 @@
 
 .wfit-design .workoutbanner { order: 0; }
 
-.wfit-design .wall {
-  background-size: 100% 100%;
-  opacity: .62;
-}
 
-.wfit-design .hero:before { background-image: linear-gradient(90deg,#202129 0%,#1b1d24eb 38%,#17181d32 76%,transparent),url('/fitness/dumbbell.webp'); }
 
-.wfit-design .workoutbanner:before { background-image: linear-gradient(90deg,#101115 18%,#101115a0 60%,transparent),url('/fitness/posture.webp'); }
 
 .wfit-design .posture h2 { margin-top: 24px; }
 
@@ -1247,7 +1177,6 @@
 
 .wfit-design .hero:not(.workoutbanner) h2 { margin-top: 18px; }
 
-.wfit-design .nav button.active svg { color: #f3f3f5; }
 
 .wfit-design .nutrition-ring { flex-shrink: 0; }
 
@@ -1277,15 +1206,12 @@
 
 .wfit-design .sidebar { overflow-y: auto; }
 
-.wfit-design .brand,.wfit-design .quote,.wfit-design .rule { flex-shrink: 0; }
+.wfit-design .brand,.wfit-design .rule { flex-shrink: 0; }
 
 .wfit-design .date::first-letter { text-transform: uppercase; }
 
 @media (max-width:760px) {
-  .wfit-design .wall {
-    background-size: cover;
-    opacity: .28;
-  }
+
   .wfit-design:not([data-page='home']) .wall { opacity: .09; }
   .wfit-design .main { padding-inline: 16px; }
 }
@@ -1301,10 +1227,9 @@
   --text-main: var(--text);
   --text-muted: var(--muted);
   --accent-primary: var(--mint);
-  --accent-secondary: #bfc4d3;
-  --accent-glow: #a4e3cb25;
+  --accent-secondary: var(--md-secondary);
+  --accent-glow: color-mix(in srgb, var(--md-primary), transparent 85%);
   --border-color: var(--border);
-  --field-bg: #111318;
   scrollbar-color: #474a54 transparent;
 }
 
@@ -1361,7 +1286,7 @@
 .wfit-design .apk-guide-heading img { flex-shrink: 0; }
 .apk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .wfit-design .apk-actions a { color: var(--mint); }
-.wfit-design .apk-actions .primary { width: auto; padding-inline: 18px; color: #101115; text-decoration: none; }
+.wfit-design .apk-actions .primary { width: auto; padding-inline: 18px; color: var(--md-on-primary); text-decoration: none; }
 .wfit-design .apk-steps { display: grid; gap: 14px; margin: 0; padding-inline-start: 1.5em; list-style: decimal; }
 .wfit-design .apk-steps li > svg { float: inline-start; margin: 1px 10px 0 0; color: var(--mint); }
 .wfit-design .apk-steps li > div { overflow: hidden; }
@@ -1500,29 +1425,9 @@
 
 .wfit-design .dialog textarea { resize: vertical; max-height: 40dvh; }
 .wfit-design .calculators > .tabs { width: fit-content; max-width: 100%; margin-bottom: 16px; flex-wrap: wrap; border: 1px solid var(--border); }
-.wfit-design .calculators .btn-primary { background: #c3c5d1; color: #101115; box-shadow: none; border-radius: 100px; }
+.wfit-design .calculators .btn-primary { background: var(--md-primary); color: var(--md-on-primary); box-shadow: none; border-radius: 100px; }
 .wfit-design .calculators .btn-secondary { background: #ffffff09; border: 1px solid var(--border); color: var(--text); }
 
-.wfit-design[data-theme='light'] {
-  --bg: #e8ebf0;
-  --card: #f1f3f6;
-  --text: #222832;
-  --muted: #505a69;
-  --mint: #206958;
-  --field-bg: #fff;
-  --border: #44546c36;
-  --glass: linear-gradient(145deg, #fff, #eef0f5);
-  background: var(--bg);
-  color-scheme: light;
-}
-
-.wfit-design[data-theme='light'] :is(.sidebar, .dialog) { background: var(--glass); color: var(--text); }
-.wfit-design[data-theme='light'] :is(.wall, .quote, .hero:before, .posture:before) { opacity: .12; }
-.wfit-design[data-theme='light'] :is(.nav button, .card-title svg, .tabs button, .macroline, .search input, .dialog input, .dialog select) { color: var(--text); }
-.wfit-design[data-theme='light'] :is(.nav button.active, .tabs button.active, .dialog input, .dialog select) { background: #d8dde6; }
-.wfit-design[data-theme='light'] .nav svg, .wfit-design[data-theme='light'] .nav button.active svg { color: var(--text); }
-.wfit-design[data-theme='light'] .welcome .date { color: var(--text); }
-.wfit-design[data-theme='light'] .danger-action { color: #8e2d2b; }
 
 @media (max-width: 760px) {
   .wfit-design .top .mobileonly { display: grid; }
@@ -1535,11 +1440,10 @@
 
 .wfit-design .tool-page button:disabled { opacity: .57; }
 
-.wfit-design[data-theme='light'] .wall { display: none; }
-.wfit-design[data-theme='light'] .quote { opacity: 1; background: var(--glass); }
-.wfit-design[data-theme='light'] .search, .wfit-design[data-theme='light'] .round { border-color: var(--border); }
-.wfit-design[data-theme='light'] .nutrition-ring text { fill: var(--text); }
-.wfit-design[data-theme='light'] .nutrition-ring circle:first-child { stroke: #d7dce4; }
+
+
+
+
 
 .wfit-design .workout-history-head { flex-wrap: wrap; margin-bottom: 16px; }
 .wfit-design .workout-history-head .card-title { margin-bottom: 0; }
@@ -1556,7 +1460,7 @@
   padding: 12px 9px;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: var(--glass);
+  background: var(--card);
   font-size: .94rem;
   font-weight: 650;
 }
@@ -2157,10 +2061,7 @@
 
 @media (max-width: 760px) {
   .wfit-design .weekly-summary { order: 5; }
-  .wfit-design[data-theme='light'] .bottomnav button.active {
-    background: color-mix(in srgb, var(--mint) 12%, var(--card));
-    box-shadow: inset 0 0 0 1px var(--border);
-  }
+
 }
 
 .wfit-design .workout-log-row {
@@ -2286,11 +2187,7 @@
 }
 
 @media (max-width: 760px) {
-  .wfit-design[data-theme='light'] .bottomnav {
-    background: linear-gradient(145deg, #ffffffa0, #dde9e875);
-    border-color: #ffffffa8;
-    box-shadow: 0 8px 25px #142d3326, inset 0 1px 0 #ffffffa0;
-  }
+
   .wfit-design .bottomnav-tab { min-width: 0; }
   .wfit-design .bottomnav-tab button { width: 100%; height: 100%; }
   .wfit-design .bottomnav-tab button span {
@@ -2352,15 +2249,6 @@
   .wfit-design .mobile-pin-notice { margin: 0 4px 8px; color: var(--muted); font-size: .85rem; }
 }
 
-/* Keep fixed surfaces inexpensive to composite while scrolling in Android WebView. */
-[data-ryven-android] .wfit-design :is(.sidebar, .bottomnav, .dialog),
-[data-ryven-android] .wfit-design .dialog::backdrop {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-[data-ryven-android] .wfit-design .bottomnav { background: #252b37; }
-[data-ryven-android] .wfit-design[data-theme='light'] .bottomnav { background: #eef2f3; }
-[data-ryven-android] .wfit-design :is(.page, .chart-motion) { animation: none; }
 
 .wfit-design .notification-bell { position: relative; }
 .wfit-design .notification-bell > span {
