@@ -1,9 +1,11 @@
 import type { PlanDay } from './workoutPlan';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { doc, onSnapshot, runTransaction } from 'firebase/firestore';
 import { AppSettings, HistoryEvent, PRCalcResult, StickyNote } from '../../types';
 import { auth, db } from '../../services/firebase';
 import { clearWorkoutDrafts, workoutDraftScope } from './workoutDraft';
+import { applyWorkoutQueue, writableWorkoutChanges, readWorkoutQueue, saveWorkoutChange, workoutChangeMatches } from './workoutSync';
+import type { WorkoutChange } from './workoutSync';
 
 export type Meal = { id: string; name: string; kcal: number; protein: number; carbs: number; fat: number };
 export type Goals = Omit<Meal, 'id' | 'name'>;
@@ -95,8 +97,24 @@ export function clearedWorkoutHistory(account: AccountData): Pick<AccountData, '
   return { historyLog: [], fitness: { ...fitness, days } };
 }
 
+type WorkoutContext = Pick<AccountData, 'resetId' | 'workoutPlan' | 'restSeconds'>;
+
+function readWorkoutContext(key: string): WorkoutContext | undefined {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? 'null') ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function useFitness(userId: string) {
-  const [account, setAccount] = useState<AccountData>({});
+  const contextKey = `ryven:workout-context:v1:${userId}`;
+  const [account, setAccount] = useState<AccountData>(() => readWorkoutContext(contextKey) ?? {});
+  const [workoutContextReady, setWorkoutContextReady] = useState(() => readWorkoutContext(contextKey) !== undefined);
+  const workoutScope = workoutDraftScope(userId, account.resetId);
+  const [queue, setQueue] = useState(() => readWorkoutQueue(workoutScope));
+  const workoutQueue = useMemo(() => queue.filter(entry => entry.key.startsWith(`${workoutScope}:saved:`)), [queue, workoutScope]);
+  const workoutFlush = useRef(false);
   const pendingWrite = useRef<Promise<boolean> | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'offline' | 'error'>('loading');
   const [saving, setSaving] = useState(false);
@@ -104,16 +122,31 @@ export function useFitness(userId: string) {
   const [saveRevision, setSaveRevision] = useState(0);
 
   useEffect(() => onSnapshot(doc(db, 'users', userId), { includeMetadataChanges: true }, snapshot => {
-    setAccount(snapshot.data() ?? {});
+    if (snapshot.metadata.hasPendingWrites) return;
+    if (!snapshot.metadata.fromCache) {
+      const data: AccountData = snapshot.data() ?? {};
+      const { resetId, workoutPlan, restSeconds } = data;
+      try {
+        localStorage.setItem(contextKey, JSON.stringify({ resetId, workoutPlan, restSeconds }));
+      } catch {
+        // This session can still write directly to the local queue if storage recovers.
+      }
+      setAccount(data);
+      setWorkoutContextReady(true);
+    } else if (snapshot.exists()) {
+      setAccount(snapshot.data());
+      setWorkoutContextReady(true);
+    }
     setStatus(snapshot.metadata.fromCache ? 'offline' : 'ready');
-  }, () => setStatus('error')), [userId]);
+  }, () => setStatus('error')), [userId, contextKey]);
 
-  async function updateAccount(change: (previous: AccountData) => Partial<AccountData>, { enqueue = false } = {}) {
+  async function updateAccount(change: (previous: AccountData) => Partial<AccountData>,
+    { enqueue = false, reportError = true, workoutSync = false } = {}) {
     const previousWrite = pendingWrite.current;
     if ((!enqueue && previousWrite) || status !== 'ready' || auth.currentUser?.uid !== userId) return false;
 
     const save = async () => {
-      setError('');
+      if (reportError) setError('');
       try {
         const ref = doc(db, 'users', userId);
         await runTransaction(db, async transaction => {
@@ -123,12 +156,13 @@ export function useFitness(userId: string) {
             throw new Error('Account changed before saving');
           }
           const patch = change(previous);
-          transaction.set(ref, patch, { mergeFields: Object.keys(patch) });
+          const fields = Object.keys(patch);
+          if (fields.length) transaction.set(ref, patch, { mergeFields: fields });
         });
-        setSaveRevision(revision => revision + 1);
+        if (!workoutSync) setSaveRevision(revision => revision + 1);
         return true;
       } catch {
-        setError('Kayıt yapılamadı. Bağlantını kontrol edip tekrar dene.');
+        if (reportError) setError('Kayıt yapılamadı. Bağlantını kontrol edip tekrar dene.');
         return false;
       }
     };
@@ -144,6 +178,84 @@ export function useFitness(userId: string) {
         setSaving(false);
       }
     }
+  }
+
+  const canSaveWorkout = workoutContextReady && auth.currentUser?.uid === userId;
+
+  function queueWorkout(change: WorkoutChange) {
+    if (!canSaveWorkout) return false;
+    try {
+      saveWorkoutChange(workoutScope, change);
+    } catch {
+      setError('Antrenman cihazda kaydedilemedi. Depolama alanını kontrol edip tekrar dene.');
+      return false;
+    }
+    setError('');
+    setQueue(readWorkoutQueue(workoutScope));
+    return true;
+  }
+
+  const flushWorkouts = useEffectEvent(async () => {
+    if (status !== 'ready' || !navigator.onLine || workoutFlush.current || !canSaveWorkout) return;
+    const scope = workoutScope;
+    const entries = readWorkoutQueue(scope);
+    if (!entries.length) return;
+
+    workoutFlush.current = true;
+    try {
+      let synced: typeof entries = [];
+      let committed: FitnessData | undefined;
+      const saved = await updateAccount(previous => {
+        synced = writableWorkoutChanges(previous.fitness ?? {}, entries);
+        committed = synced.length ? applyWorkoutQueue(previous.fitness ?? {}, synced) : undefined;
+        return committed ? { fitness: committed } : {};
+      }, { enqueue: true, reportError: false, workoutSync: true });
+      if (!saved || !committed) return;
+      // The committed transaction supplies the view only if a newer server snapshot hasn't arrived.
+      setAccount(current => current === account ? { ...current, fitness: committed } : current);
+      const syncedKeys = new Set(synced.map(entry => entry.key));
+      for (const key of syncedKeys) localStorage.removeItem(key);
+      setQueue(current => current.filter(entry => !syncedKeys.has(entry.key)));
+    } catch {
+      // Keep entries whose acknowledgements could not be removed from local storage.
+    } finally {
+      workoutFlush.current = false;
+    }
+  });
+
+  useEffect(() => {
+    const reload = () => setQueue(readWorkoutQueue(workoutScope));
+    reload();
+    function onStorage(event: StorageEvent) {
+      if (event.key === null || event.key.startsWith(`${workoutScope}:saved:`)) reload();
+    }
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [workoutScope]);
+
+  useEffect(() => {
+    if (!workoutQueue.length || status !== 'ready') return;
+    const flush = () => { void flushWorkouts(); };
+    flush();
+    window.addEventListener('online', flush);
+    const retry = window.setInterval(flush, 5000);
+    return () => {
+      window.removeEventListener('online', flush);
+      window.clearInterval(retry);
+    };
+  }, [workoutQueue, status]);
+
+  const data = useMemo(() => workoutQueue.length ? applyWorkoutQueue(account.fitness ?? {}, workoutQueue)
+    : account.fitness ?? {}, [account.fitness, workoutQueue]);
+
+  const isWorkoutPending = (date: string, workout: WorkoutEntry) =>
+    workoutQueue.some(({ change }) => workoutChangeMatches(change, date, workout));
+
+  function workoutSyncStatus(date: string, workout: WorkoutEntry) {
+    if (isWorkoutPending(date, workout)) {
+      return 'Cihazda kayıtlı · Eşitleme bekliyor';
+    }
+    if (status === 'ready' && account.fitness?.days?.[date]?.workouts?.some?.(entry => entry?.id === workout.id)) return 'Eşitlendi';
   }
 
   const write = (change: (previous: FitnessData) => FitnessData, options?: { enqueue?: boolean }) => updateAccount(previous => ({
@@ -168,7 +280,8 @@ export function useFitness(userId: string) {
     return saved;
   }
 
-  return { account, data: account.fitness ?? {}, status, saving, error, saveRevision, write, updateDay, updateAccount, resetRecords };
+  return { account, data, status, saving, error, saveRevision, write, updateDay, updateAccount, resetRecords,
+    canSaveWorkout, queueWorkout, workoutSyncStatus, isWorkoutPending, hasPendingWorkouts: workoutQueue.length > 0 };
 }
 
 export type FitnessStore = ReturnType<typeof useFitness>;

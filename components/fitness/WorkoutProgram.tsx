@@ -6,6 +6,7 @@ import { accountPlan, dateFilter, planDayIndex, planGroups, PlanDay, PlannedExer
 import { ProgramEditor } from './ProgramEditor';
 import { findRecordedSet, liftSessions, metric, recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setCountLabel, setLabel, shiftDate, weightIncrease } from './trainingMetrics';
 import { useWorkoutDraft, WorkoutFormDraft } from './workoutDraft';
+import { findProgramWorkout } from './workoutSync';
 
 type SetDraft = { kg: string; count: string };
 type DraftField = { value: string; override?: true };
@@ -200,18 +201,6 @@ function ProgramDay({ store, program, date, onSet, draftScope }: {
   </article>;
 }
 
-function findProgramWorkout(workouts: WorkoutEntry[] = [], program: PlanDay) {
-  const id = program.id ?? program.day;
-  const identified = workouts.find(entry => entry?.programId === id)
-    ?? workouts.find(entry => entry && !entry.programId && entry.programDay === id);
-  if (identified) return identified;
-
-  for (let index = workouts.length - 1; index >= 0; index--) {
-    const entry = workouts[index];
-    if (entry && !entry.programId && !entry.programDay && entry.name === program.name && recordedLifts(entry).length) return entry;
-  }
-}
-
 function ExtraExerciseDialog({ lift, store, onClose, onSave, draftKey }: {
   lift?: Lift; store: FitnessStore; onClose: () => void; onSave: (lift: Lift) => Promise<boolean>; draftKey: string;
 }) {
@@ -222,7 +211,7 @@ function ExtraExerciseDialog({ lift, store, onClose, onSave, draftKey }: {
   const groupsId = useId();
 
   return <FormDialog open title={lift ? 'Ekstra hareketi düzenle' : 'Ekstra hareket ekle'} onClose={onClose}
-    saving={store.saving} submitDisabled={store.status !== 'ready'} onChange={event => {
+    saving={false} submitDisabled={!store.canSaveWorkout} onChange={event => {
       if (!(event.target instanceof HTMLInputElement)) return;
       const { name, value } = event.target;
       updateDraft(previous => ({ ...previous, fields: { ...previous?.fields, [name]: value } }));
@@ -290,12 +279,11 @@ function ProgramSets({ store, program, date, onSet, draftScope }: {
   store: FitnessStore; program: PlanDay; date: string; onSet?: () => void; draftScope: string;
 }) {
   const history = useMemo(() => liftSessions(store.data.days, shiftDate(date, -1)).reverse(), [store.data.days, date]);
-  const [pending, setPending] = useState<Array<(day: Day) => Day>>([]);
-  const day = pending.reduce((current, change) => change(current), store.data.days?.[date] ?? {});
+  const day = store.data.days?.[date] ?? {};
   const workout = findProgramWorkout(recordedWorkouts(day), program);
   const malformedRecords = (day.workouts != null && !Array.isArray(day.workouts)) ||
     (workout?.lifts != null && !Array.isArray(workout.lifts));
-  const readOnly = store.status !== 'ready' || malformedRecords;
+  const readOnly = !store.canSaveWorkout || malformedRecords;
   const [editedMinutes, updateMinutes] = useWorkoutDraft<string>(`${draftScope}:minutes`);
   const [extra, setExtra] = useState<Lift | 'new'>();
   const minutes = editedMinutes ?? recordedNumber(workout?.minutes)?.toString() ?? '';
@@ -311,42 +299,16 @@ function ProgramSets({ store, program, date, onSet, draftScope }: {
 
   async function saveLift(lift: Lift, isNew = false) {
     if (readOnly || invalidDuration) return false;
-    const id = crypto.randomUUID();
-    const change = (day: Day): Day => {
-      const workouts = day.workouts ?? [];
-      if (!Array.isArray(workouts)) throw new Error('Invalid workout records');
-      const existing = findProgramWorkout(workouts, program);
-      const savedLifts = existing?.lifts ?? [];
-      if (!Array.isArray(savedLifts)) throw new Error('Invalid lift records');
-      const previousLift = savedLifts.find(item => item && (lift.customId
-        ? item.customId === lift.customId
-        : !item.customId && item.name === lift.name && item.group === lift.group));
-      const sets = lift.customId ? lift.sets : [
-        ...recordedSets(previousLift).filter(item => recordedNumber(item.number) !== lift.sets[0].number),
-        ...lift.sets,
-      ].sort((a, b) => a.number - b.number);
-      const nextLift = { ...lift, sets };
-      const savedMinutes = editedMinutes === undefined ? recordedNumber(existing?.minutes) : duration;
-      const nextWorkout = {
-        id: existing?.id ?? id,
-        name: program.name,
-        programDay: program.day,
-        programId: program.id ?? program.day,
-        lifts: previousLift ? savedLifts.map(item => item === previousLift ? nextLift : item) : [...savedLifts, nextLift],
-        ...(typeof savedMinutes === 'number' && savedMinutes > 0 ? { minutes: savedMinutes } : {}),
-      };
-      return { ...day, workouts: existing ? workouts.map(entry => entry === existing ? nextWorkout : entry) : [...workouts, nextWorkout] };
-    };
-
-    setPending(previous => [...previous, change]);
-    try {
-      const saved = await store.updateDay(date, change, { enqueue: true });
-      if (saved && editedMinutes !== undefined) updateMinutes(current => current === editedMinutes ? undefined : current);
-      if (saved && isNew) onSet?.();
-      return saved;
-    } finally {
-      setPending(previous => previous.filter(item => item !== change));
-    }
+    const saved = store.queueWorkout({
+      date,
+      workoutId: workout?.id ?? crypto.randomUUID(),
+      program: { name: program.name, day: program.day, ...(program.id ? { id: program.id } : {}) },
+      lift,
+      ...(editedMinutes === undefined ? {} : { minutes: duration }),
+    });
+    if (saved && editedMinutes !== undefined) updateMinutes(current => current === editedMinutes ? undefined : current);
+    if (saved && isNew) onSet?.();
+    return saved;
   }
 
   return <>
@@ -363,6 +325,7 @@ function ProgramSets({ store, program, date, onSet, draftScope }: {
         <b>{completed}/{program.exercises.length}</b>
       </div>}
     </div>
+    {workout && <p className="workout-sync-status" role="status">{store.workoutSyncStatus(date, workout)}</p>}
     {malformedRecords && <p className="muted" role="status">Bu tarihteki antrenman kayıtları okunamadı. Programı inceleyebilir veya başka bir tarih seçebilirsin.</p>}
     <Feedback className="program-set-error" message={invalidDuration ? 'Süreyi 0 ile 1440 arasında tam sayı olarak gir.' : ''} />
     {program.exercises.length === 0 && <p className="empty">Bu gün için antrenman planlanmadı.</p>}
@@ -374,13 +337,13 @@ function ProgramSets({ store, program, date, onSet, draftScope }: {
         readOnly={readOnly} onSave={saveLift} draftKey={`${draftScope}:${JSON.stringify([exercise.group, exercise.options[0]])}`} />,
     )}{extraLifts.map(lift => <li key={lift.customId} className="program-exercise">
       <button className="program-exercise-toggle extra-exercise" type="button" aria-haspopup="dialog"
-        disabled={readOnly || store.saving || invalidDuration} onClick={() => setExtra(lift)}>
+        disabled={readOnly || invalidDuration} onClick={() => setExtra(lift)}>
         <span className="program-exercise-name"><strong>{lift.name}</strong><small>{lift.group} · Ekstra hareket</small></span>
         <span className="program-target">{recordedSets(lift).length} set</span><Icon name="edit" size={17} />
       </button>
     </li>)}</ul>}
     <button type="button" className="secondary extra-exercise-add" aria-haspopup="dialog"
-      disabled={readOnly || store.saving || invalidDuration} onClick={() => setExtra('new')}>
+      disabled={readOnly || invalidDuration} onClick={() => setExtra('new')}>
       <Icon name="plus" size={18} /> Ekstra hareket ekle
     </button>
     {extra && <ExtraExerciseDialog lift={extra === 'new' ? undefined : extra} store={store}
