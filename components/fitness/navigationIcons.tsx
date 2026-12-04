@@ -1,7 +1,9 @@
 import React from 'react';
 import type { ViewState } from '../../types';
 
-const artwork: Partial<Record<ViewState, React.ReactNode>> = {
+const artwork: Partial<Record<ViewState | 'other', React.ReactNode>> = {
+  other: <><rect x="4" y="4" width="6" height="6" rx="1.5" /><rect x="14" y="4" width="6" height="6" rx="1.5" />
+    <rect x="4" y="14" width="6" height="6" rx="1.5" /><rect x="14" y="14" width="6" height="6" rx="1.5" /></>,
   workout: <path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12" />,
   progress: <path d="M3 3v18h18M7 15v-5m5 5V5m5 10V8" />,
   nutrition: <path d="M3 3v6a3 3 0 0 0 6 0V3M6 3v18M19 3c-5 3-5 10 0 10v8V3" />,
@@ -17,6 +19,6 @@ const artwork: Partial<Record<ViewState, React.ReactNode>> = {
   duyuru: <path d="M3 10v4h4l12 5V5L7 10H3zm4 4 2 6" />,
 };
 
-export function NavigationIcon({ id }: { id: ViewState }) {
+export function NavigationIcon({ id }: { id: ViewState | 'other' }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true">{artwork[id]}</svg>;
 }

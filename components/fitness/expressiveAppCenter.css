@@ -29,3 +29,63 @@
 @media(max-width:760px){.wfit-design[data-page='app'] .main{padding:24px 16px max(120px,var(--navigation-reserve))}.wfit-design[data-page='app'] .main>.top{display:none}}
 @media(max-width:360px){.eac-hero{padding:17px}.wfit-design .eac-hero .eac-primary{font-size:13px}.eac-grid .eac-card{padding:13px}.eac-symbol{width:64px;height:64px}}
 @media(prefers-reduced-motion:no-preference){.eac-spin{display:inline-block;animation:eac-spin 1s linear infinite}.eac-hero,.eac-card{animation:eac-enter .4s ease both}@keyframes eac-spin{to{transform:rotate(360deg)}}@keyframes eac-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}}
+
+.eac-install summary {
+  min-height: 48px;
+  list-style: none;
+}
+
+.eac-install summary::-webkit-details-marker {
+  display: none;
+}
+
+.eac-install summary strong,
+.eac-install summary small {
+  display: block;
+}
+
+.eac-install[open] .eac-chevron {
+  transform: rotate(90deg);
+}
+
+.eac-install ol {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 12px;
+  padding: 0;
+  counter-reset: install-step;
+}
+
+.eac-install li {
+  position: relative;
+  list-style: none;
+  min-height: 55px;
+  padding: 12px 12px 12px 50px;
+  border-radius: 16px;
+  background: var(--nav-high);
+  counter-increment: install-step;
+}
+
+.eac-install li::before {
+  position: absolute;
+  inset: 12px auto auto 12px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 10px;
+  background: var(--nav-container);
+  color: var(--nav-oncontainer);
+  font-weight: 750;
+  content: counter(install-step);
+}
+
+.eac-install li span {
+  display: block;
+  color: var(--nav-muted);
+  font-size: 13px;
+}
+
+.wfit-design .eac-install > p {
+  margin-bottom: 0;
+}

@@ -43,7 +43,7 @@
 .about hr { border: 0; border-top: 1px solid var(--about-border); width: 100%; margin: 0; }
 .avatar { width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; background: var(--about-avatar); display: grid; place-items: center; color: var(--nav-oncontainer); font-weight: 700; }
 .profile div,.link div { display: grid; min-width: 0; overflow-wrap: anywhere; }
-.signature { display: block; justify-self: start; width: min(100%,300px); height: auto; margin: 6px auto 2px 0; object-fit: contain; filter: drop-shadow(0 1px 0 rgba(0,0,0,.18)); }
+.signature { display: block; justify-self: center; width: min(100%,270px); height: auto; margin: 6px auto 2px; object-fit: contain; filter: drop-shadow(0 1px 0 rgba(0,0,0,.18)); }
 :global([data-theme='light']) .signature { filter: invert(1); }
 .contact { display: grid; gap: 0; }
 .link { color: inherit; text-decoration: none; padding: 12px 0; }

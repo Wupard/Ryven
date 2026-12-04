@@ -2,15 +2,14 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { clearedWorkoutHistory, FitnessStore, WorkoutEntry } from './data';
 import { MovementStats, SetBreakdown } from './TrainingInsights';
 import { MotionList } from './MotionList';
-import { Feedback, Field, FormDialog, Icon, Tabs, Title } from './ui';
+import { DialogClose, Feedback, FormDialog, Icon, Tabs, Title } from './ui';
 import { LiftHistory, WorkoutProgram } from './WorkoutProgram';
 import { accountPlan, type PlanDay, planDayIndex } from './workoutPlan';
 import { recordedLifts, recordedSets, recordedWorkouts } from './trainingMetrics';
-import { clock, useCountdown } from './SessionTimer';
 import { ActiveWorkout, WorkoutHeading } from './ActiveWorkout';
 import { type ActiveSession, activeSessionKey, appendWorkout, startSession, workoutEntry } from './activeWorkout';
 import './expressiveWorkout.css';
-import { useWorkoutDraft, workoutDraftScope, WorkoutFormDraft } from './workoutDraft';
+import { useWorkoutDraft, workoutDraftScope } from './workoutDraft';
 
 class WorkoutContent extends React.Component<
   { children: React.ReactNode; fallback?: React.ReactNode },
@@ -56,27 +55,10 @@ function ProgramPreview({ plan, selected }: { plan: FitnessStore['account']['wor
   </>;
 }
 
-function RestTimer({ deadline, onExtend, onClose }: {
-  deadline: number; onExtend: () => void; onClose: () => void;
-}) {
-  const remaining = useCountdown(deadline) ?? 0;
-  return <aside className="card feature-timer" aria-label="Set arası dinlenme">
-    <div className="rest-timer-reading">
-      <strong role="status">{remaining ? 'Dinlenme' : 'Dinlenme tamamlandı'}</strong>
-      <span role="timer" aria-label="Kalan süre">{clock(remaining)}</span>
-    </div>
-    <div className="rest-timer-actions">
-      <button type="button" className="secondary" onClick={onExtend} aria-label="30 saniye ekle">+30 sn</button>
-      <button type="button" className="secondary" onClick={onClose}>{remaining ? 'Durdur' : 'Kapat'}</button>
-    </div>
-  </aside>;
-}
-
-export function Workout({ accountId, store, date, onBack, startDay, onStarted, onAppearance }: {
-  accountId: string; store: FitnessStore; date: string; onBack: () => void; startDay?: number; onStarted: () => void; onAppearance: () => void;
+export function Workout({ accountId, store, date, startDay, onStarted, onAppearance }: {
+  accountId: string; store: FitnessStore; date: string; startDay?: number; onStarted: () => void; onAppearance: () => void;
 }) {
   const [tab, setTab] = useState(0);
-  const [editing, setEditing] = useState(false);
   const draftScope = workoutDraftScope(accountId, store.account.resetId);
   const [cachedPlan, updateCachedPlan] = useWorkoutDraft<{ plan?: PlanDay[]; rest?: number }>(`${draftScope}:plan-cache`);
   const [session, updateSession] = useWorkoutDraft<ActiveSession>(activeSessionKey(draftScope));
@@ -84,9 +66,7 @@ export function Workout({ accountId, store, date, onBack, startDay, onStarted, o
   const [sessionOpen, setSessionOpen] = useState(false);
   const [sessionError, setSessionError] = useState('');
   const writeAttempt = useRef<number | undefined>(undefined);
-  const [restDeadline, setRestDeadline] = useWorkoutDraft<number>(`${draftScope}:rest:${date}`);
   const [selectedDay, updateSelectedDay] = useWorkoutDraft<number>(`${draftScope}:day:${date}`);
-  const [manualDraft, updateManualDraft] = useWorkoutDraft<WorkoutFormDraft>(`${draftScope}:manual`);
   const planDay = Number.isInteger(selectedDay) && selectedDay >= 0 && selectedDay < 7
     ? selectedDay : startDay ?? planDayIndex(date);
   const ready = store.status === 'ready';
@@ -100,14 +80,12 @@ export function Workout({ accountId, store, date, onBack, startDay, onStarted, o
   const restSetting = ready ? savedRest : savedRest ?? cachedPlan?.rest;
   const defaultRest = typeof restSetting === 'number' && restSetting >= 0 && restSetting <= 3600 ? restSetting : 120;
 
-  function startWorkout(index: number, exerciseIndex?: number) {
+  function startWorkout(index: number) {
     const program = plan[index];
     if (!session && (!canStart || !program?.exercises.length)) return;
     if (!session) {
-      updateSession(previous => previous ?? { ...startSession(program, date, index), index: exerciseIndex ?? 0 });
+      updateSession(previous => previous ?? startSession(program, date, index));
       setSessionError('');
-    } else if (exerciseIndex !== undefined && session.planIndex === index && !session.finish) {
-      updateSession(previous => previous ? { ...previous, index: Math.min(exerciseIndex, previous.exercises.length - 1) } : previous);
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
     setSessionOpen(true);
@@ -144,7 +122,7 @@ export function Workout({ accountId, store, date, onBack, startDay, onStarted, o
 
   if (session && sessionOpen) {
     return <section className="page workout-page">
-      <ActiveWorkout session={session} onAppearance={onAppearance} defaultRest={defaultRest} busy={store.saving}
+      <ActiveWorkout session={session} days={store.data.days} onAppearance={onAppearance} defaultRest={defaultRest} busy={store.saving}
         status={sessionError || (session.finish && !ready ? 'Antrenman cihazda saklandı. Bağlantı gelince kaydedilecek.' : '')}
         update={change => updateSession(previous => previous ? change(previous) : previous)}
         onProgram={() => {
@@ -175,54 +153,17 @@ export function Workout({ accountId, store, date, onBack, startDay, onStarted, o
       {store.status === 'error' && <button type="button" className="secondary" onClick={store.reloadAccount}>Tekrar dene</button>}
     </p>}
     {tab !== 0 && <div className="work-tabs"><Tabs labels={['Program', 'Geçmiş', 'İstatistik']} selected={tab} onSelect={setTab} /></div>}
-    {restDeadline !== undefined && <RestTimer deadline={restDeadline}
-      onExtend={() => setRestDeadline(current => Math.max(current ?? 0, Date.now()) + 30_000)}
-      onClose={() => setRestDeadline(() => undefined)} />}
     <WorkoutContent key={tab} fallback={tab === 0 && <ProgramPreview plan={store.account.workoutPlan} selected={planDay} />}>
       {tab === 0 && <WorkoutProgram selected={planDay} onSelect={day => updateSelectedDay(() => day)}
         date={date} store={store} draftScope={draftScope} onAppearance={onAppearance}
-        plan={plan} restSeconds={defaultRest} canStart={canStart} hasSession={Boolean(session)} onStart={() => startWorkout(planDay)} onExercise={index => startWorkout(planDay, index)} sessionPlanIndex={session?.planIndex}
+        plan={plan} restSeconds={defaultRest} canStart={canStart} hasSession={Boolean(session)} onStart={() => startWorkout(planDay)}
         tools={<div className="workout-tool-grid">
-          <button type="button" className="secondary" onClick={onBack}><Icon name="home"/>Ana sayfa</button>
           <button type="button" className="secondary" onClick={() => setTab(1)}><Icon name="clock"/>Geçmiş</button>
           <button type="button" className="secondary" onClick={() => setTab(2)}><Icon name="chart"/>İstatistik</button>
-          <button type="button" className="secondary" disabled={!ready} onClick={() => setEditing(true)}><Icon name="plus"/>Antrenman ekle</button>
-        </div>}
-        onStartRest={seconds => setRestDeadline(() => seconds ? Date.now() + seconds * 1000 : undefined)} />}
+        </div>} />}
       {tab === 1 && <WorkoutHistory store={store} date={date} />}
       {tab === 2 && <MovementStats store={store} date={date} />}
     </WorkoutContent>
-    <FormDialog open={editing} title="Antrenman ekle" saving={store.saving} submitDisabled={!ready} onClose={() => setEditing(false)}
-      onChange={event => {
-        if (!(event.target instanceof HTMLInputElement)) return;
-        const { name, value } = event.target;
-        updateManualDraft(previous => ({ ...previous, fields: { ...previous?.fields, [name]: value } }));
-      }} onSave={async form => {
-      const name = String(form.get('name')).trim();
-      if (!name) return false;
-      const minutes = Number(form.get('minutes'));
-      const id = manualDraft?.id ?? crypto.randomUUID();
-      const submitted = { ...manualDraft, id };
-      updateManualDraft(() => submitted);
-      const saved = await store.updateDay(String(form.get('date')), previous => {
-        const workouts = previous.workouts ?? [];
-        if (workouts.some(workout => workout?.id === id)) return previous;
-        return { ...previous, workouts: [...workouts, { id, name, ...(minutes ? { minutes } : {}) }] };
-      });
-      if (saved) {
-        updateManualDraft(current => {
-          if (current?.id !== id) return current;
-          return JSON.stringify(current) === JSON.stringify(submitted) ? undefined : { ...current, id: undefined };
-        });
-        setTab(1);
-      }
-      return saved;
-    }}>
-      <Field label="Antrenman adı" name="name" value={manualDraft?.fields?.name} text />
-      <label>Tarih<input name="date" type="date" defaultValue={manualDraft?.fields?.date ?? date} max={date} required /></label>
-      <Field label="Süre (dakika)" name="minutes" value={manualDraft?.fields?.minutes} optional max={1440} />
-      <Feedback message={store.error} />
-    </FormDialog>
   </section>;
 }
 
@@ -267,7 +208,7 @@ function WorkoutLogDetails({ event, onClose }: { event: HistoryEvent; onClose: (
   return <dialog ref={dialog} className="dialog workout-log-dialog" aria-labelledby={titleId} onClose={onClose}>
     <div className="row between">
       <h2 id={titleId}>{event.title}</h2>
-      <button type="button" aria-label="Kapat" onClick={() => dialog.current?.close()}>×</button>
+      <DialogClose onClick={() => dialog.current?.close()} />
     </div>
     <p className="muted"><time dateTime={event.date}>{event.date}</time>{event.details && ` · ${event.details}`}</p>
     <div className="stack">

@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { type ActiveSession, emptySet, readActiveSet } from './activeWorkout';
+import type { FitnessStore } from './data';
+import { findRecordedSet, previousWeekSets, recordedNumber } from './trainingMetrics';
 import { updateRestNotification } from './restNotification';
 import { clock, useCountdown, useElapsed } from './SessionTimer';
-import { Feedback, FormDialog } from './ui';
+import { Feedback, FormDialog, Icon } from './ui';
 
 export function WorkoutFlower() {
   return <svg className="workout-flower" viewBox="0 0 100 100" aria-hidden="true">
@@ -33,8 +35,20 @@ function WorkoutClocks({ start, finish, restUntil, onSkip }: Pick<ActiveSession,
   </div>;
 }
 
-export function ActiveWorkout({ session, update, onFinish, onProgram, onAppearance, onDiscard, busy, status, defaultRest }: {
+export function PreviousWeekButton({ available, disabled, onLoad, unavailableLabel = 'Bir hafta önce bu hareket için kayıt yok.' }: {
+  available: boolean; disabled?: boolean; onLoad: () => void; unavailableLabel?: string;
+}) {
+  return <div className="previous-week-action">
+    <button type="button" className="ryven-list-toggle" disabled={disabled || !available} onClick={onLoad}>
+      <Icon name="clock" size={20} /> Bir hafta önceki veriyi yükle
+    </button>
+    {!available && <small>{unavailableLabel}</small>}
+  </div>;
+}
+
+export function ActiveWorkout({ session, days, update, onFinish, onProgram, onAppearance, onDiscard, busy, status, defaultRest }: {
   session: ActiveSession;
+  days: FitnessStore['data']['days'];
   update: (change: (session: ActiveSession) => ActiveSession) => void;
   onFinish: () => void;
   onProgram: () => void;
@@ -54,6 +68,24 @@ export function ActiveWorkout({ session, update, onFinish, onProgram, onAppearan
   const exerciseDone = exercise.rows.filter(row => row.done).length;
   const current = exercise.rows.findIndex(row => !row.done);
   const locked = Boolean(session.finish);
+  const lastSets = previousWeekSets(days, session.date, exercise, timed);
+  const canLoad = exercise.rows.some((row, index) => !row.done && findRecordedSet(lastSets, index + 1));
+
+  function loadPreviousWeek() {
+    setError('');
+    editExercise(previous => ({
+      ...previous,
+      rows: previous.rows.map((row, index) => {
+        const set = findRecordedSet(lastSets, index + 1);
+        if (row.done || !set) return row;
+        return {
+          ...row,
+          kg: recordedNumber(set.kg)?.toString() ?? '',
+          count: String('seconds' in set ? set.seconds : set.reps),
+        };
+      }),
+    }));
+  }
 
   function skipRest() {
     update(previous => ({ ...previous, restUntil: undefined }));
@@ -146,6 +178,8 @@ export function ActiveWorkout({ session, update, onFinish, onProgram, onAppearan
         </div>;
       })}
     </div>
+    <PreviousWeekButton available={canLoad} disabled={locked || busy} onLoad={loadPreviousWeek}
+      unavailableLabel={lastSets.length ? 'Yüklenecek boş kayıt yok.' : undefined} />
     <div className="workout-set-footer">
       <button className="workout-cta" type="button" disabled={busy || locked} onClick={() => {
         if (!done) setError('Önce en az bir set tamamla.');

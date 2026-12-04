@@ -8,7 +8,7 @@ import { Workout } from './Training';
 import { AccountProfile, AccountSettings, AppearanceOptions, defaultSettings, Notes, updateAccountSettings } from './AccountTools';
 import { Toast } from '../ui/Toast';
 import { Calculators } from '../Calculators';
-import { Feedback, Icon } from './ui';
+import { DialogClose, Feedback, Icon } from './ui';
 import { Progress } from './Progress';
 import { Posture } from './PostureRoutines';
 import { Nutrition } from './Nutrition';
@@ -42,7 +42,7 @@ const commonTools = [
   ['profile', 'user', 'Profil ve ayarlar', 'Kişisel bilgiler ve görünüm'],
   ['app', 'download', 'Uygulama merkezi', 'Sürümler ve APK'],
   ['about', 'info', 'Hakkında', 'Ryven ve Wupard'],
-  ['settings', 'settings', 'Ayarlar', 'Görünüm ve hesap ayarları'],
+  ['settings', 'settings', 'Hesap ayarları', 'Görünüm ve güvenlik'],
 ] as const;
 
 const announcementTool = ['duyuru', 'bell', 'Duyuru Gönder', 'Duyuru yönetimi'] as const;
@@ -176,7 +176,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
           <img className="avatar" src={profile.photoUrl || `${import.meta.env.BASE_URL}fitness/avatar.webp`} alt="" />
         </button>
       </header>
-      {view === 'dashboard' && store.status !== 'loading' && <Home store={store} date={keyDate} name={profile.name} hasActiveSession={Boolean(activeSession)} onNavigate={navigate} onHistory={() => {
+      {view === 'dashboard' && store.status !== 'loading' && <Home store={store} date={keyDate} draftScope={workoutDraftScope(user.id, store.account.resetId)} name={profile.name} hasActiveSession={Boolean(activeSession)} onNavigate={navigate} onHistory={() => {
         navigate('progress');
         setOpenHistory(true);
       }} onStart={() => {
@@ -184,7 +184,8 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
         setStartDay(planDayIndex(keyDate));
       }} />}
       {(view === 'dashboard' || view === 'workout' || view === 'progress' || view === 'app' || view === 'nutrition' || view === 'calculator' || view === 'notes' || view === 'notifications' || view === 'profile' || view === 'posture') && <dialog className="dialog home-appearance-dialog" ref={homeAppearance} aria-labelledby="home-appearance-title">
-        <h2 id="home-appearance-title">Görünüm</h2>
+        <div className="row between"><h2 id="home-appearance-title">Görünüm</h2>
+          <DialogClose onClick={() => homeAppearance.current?.close()} /></div>
         <AppearanceOptions settings={settings} disabled={!ready || store.saving}
           updateSettings={patch => updateAccountSettings(store, patch)} />
         <Feedback message={store.error} />
@@ -195,7 +196,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
       <Feedback className="fitness-status" message={store.error} />
       {ready && view === 'nutrition' && <Nutrition store={store} onAppearance={() => homeAppearance.current?.showModal()} onBack={() => navigate('dashboard')} />}
       {view === 'workout' && store.status !== 'loading' && <Workout key={JSON.stringify([profile.id, store.account.resetId, keyDate])}
-        accountId={profile.id} store={store} date={keyDate} startDay={startDay} onStarted={consumeStart} onAppearance={() => homeAppearance.current?.showModal()} onBack={() => navigate('dashboard')} />}
+        accountId={profile.id} store={store} date={keyDate} startDay={startDay} onStarted={consumeStart} onAppearance={() => homeAppearance.current?.showModal()} />}
       {ready && view === 'posture' && <Posture store={store} date={keyDate} onAppearance={()=>homeAppearance.current?.showModal()} />}
       {ready && view === 'progress' && <Progress store={store} date={keyDate} initialTab={openHistory ? 2 : 0} onAppearance={() => homeAppearance.current?.showModal()} />}
       {view === 'profile' && <AccountProfile user={profile} store={store} onAppearance={()=>homeAppearance.current?.showModal()} onSettings={()=>navigate('settings')} onAbout={()=>navigate('about')} />}

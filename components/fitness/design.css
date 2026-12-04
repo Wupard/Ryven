@@ -1425,6 +1425,7 @@
   pointer-events: none;
 }
 .wfit-design .program-set-row .program-set-input input {
+  width: 100%;
   padding-right: 3.4rem;
   min-height: 42px;
   appearance: textfield;
@@ -2076,3 +2077,55 @@
 .wfit-design *{scrollbar-width:none!important}.wfit-design *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}.wfit-design *::-webkit-scrollbar-thumb,.wfit-design *::-webkit-scrollbar-track{background:transparent!important}@media(max-width:760px){.wfit-design[data-page='settings']{max-width:100%;overflow-x:clip}.wfit-design[data-page='settings'] :is(.main,.page,.account-grid,.card,.account-options,.tool-actions,.appearance-option){min-width:0;max-width:100%;box-sizing:border-box}.wfit-design[data-page='settings'] :is(input,select,button){max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}.wfit-design[data-page='settings'] .account-grid{grid-template-columns:minmax(0,1fr)}.wfit-design[data-page='settings'] .tool-actions{flex-wrap:wrap}.wfit-design[data-page='settings'] .tabs{width:100%;flex-wrap:wrap}.wfit-design[data-page='settings'] .main{overflow-x:clip}}
 
 html,body{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}@media(max-width:760px){.wfit-design:is([data-page='progress'],[data-page='workout']) .main{padding-bottom:calc(145px + env(safe-area-inset-bottom,0px));min-width:0}.wfit-design:is([data-page='progress'],[data-page='workout']) .page{min-width:0;max-width:100%;scroll-padding-bottom:145px}}
+
+.wfit-design :is(.dialog, .expressive-sheet) button.ryven-dialog-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--nav-outline);
+  border-radius: 16px;
+  background: var(--nav-high);
+  color: var(--nav-ink);
+  touch-action: manipulation;
+}
+
+.wfit-design :is(.dialog, .expressive-sheet) button.ryven-dialog-close svg {
+  pointer-events: none;
+}
+
+.wfit-design :is(.dialog, .expressive-sheet) button.ryven-dialog-close:hover {
+  background: var(--nav-container);
+  color: var(--nav-oncontainer);
+}
+
+.wfit-design button.ryven-list-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 10px;
+  padding: 8px 14px;
+  border: 1px solid var(--nav-outline);
+  border-radius: 18px;
+  background: var(--nav-container);
+  color: var(--nav-oncontainer);
+  font-weight: 680;
+}
+
+.ryven-list-toggle[aria-expanded="true"] svg {
+  rotate: -90deg;
+}
+
+@media (max-width: 760px) {
+  html .wfit-design:is(
+    [data-page="app"], [data-page="profile"], [data-page="settings"], [data-page="notifications"],
+    [data-page="notes"], [data-page="posture"], [data-page="calculator"], [data-page="duyuru"]
+  ) > .main {
+    padding-top: calc(24px + max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)));
+  }
+}

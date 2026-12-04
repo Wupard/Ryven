@@ -1,7 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
 
-export type WorkoutFormDraft = { id?: string; fields?: Record<string, string> };
-
 export function workoutDraftScope(accountId: string, resetId?: string) {
   return `ryven:workout-draft:v1:${JSON.stringify([accountId, resetId])}`;
 }

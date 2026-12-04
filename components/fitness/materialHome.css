@@ -291,3 +291,17 @@
   margin-bottom: 12px;
   overflow-wrap: anywhere;
 }
+
+.wfit-design .material-home .home-quick-log {
+  border-radius: 26px 16px 22px 16px;
+  background: var(--nav-container);
+  color: var(--nav-oncontainer);
+}
+
+.wfit-design .material-home .home-quick-log svg {
+  color: inherit;
+}
+
+.wfit-design .material-home .home-quick-log strong {
+  font-size: clamp(15px, 4vw, 20px);
+}

@@ -1,19 +1,14 @@
 import './expressiveFinal.css';
 import { Capacitor } from '@capacitor/core';
 import { AndroidSettings } from './AndroidSettings';
-import React, { ReactNode, useState } from 'react';
-import { AppSettings, User } from '../../types';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { AppSettings, StickyNote, User } from '../../types';
 import { auth, logoutUser, sendPasswordResetEmail } from '../../services/firebase';
 import { dateLabel, FitnessStore } from './data';
-import { MotionList } from './MotionList';
-import { Feedback, Field, FormDialog, Icon, Tabs, Title } from './ui';
+import { DialogClose, Feedback, FormDialog, Icon, Tabs, Title } from './ui';
 
 export { defaultSettings } from './materialAppearance';
 import { defaultSettings } from './materialAppearance';
-
-export function ToolPage({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
-  return <section className="page tool-page"><div className="sectionhead"><h1>{title}</h1>{action}</div>{children}</section>;
-}
 
 export function AccountProfile({ user, store, onAppearance, onSettings, onAbout }: { user: User; store: FitnessStore; onAppearance: () => void; onSettings: () => void; onAbout: () => void }) {
   const [editor, setEditor] = useState({ open: false, revision: 0 });
@@ -145,7 +140,11 @@ export function AccountSettings({ user, settings, store }: { user: User; setting
   const [sending, setSending] = useState(false);
   const canWrite = store.status === 'ready' && !store.saving;
   const updateSettings = (patch: Partial<AppSettings>) => updateAccountSettings(store, patch);
-  return <ToolPage title="Ayarlar">
+  return <section className="page account-settings">
+    <header className="eb-heading">
+      <div><h1>Hesap ayarları</h1></div>
+      <span className="eb-symbol"><Icon name="settings" /></span>
+    </header>
     <div className="account-grid">
       <article className="card stack">
         <Title icon="settings">Uygulama tercihleri</Title>
@@ -178,7 +177,7 @@ export function AccountSettings({ user, settings, store }: { user: User; setting
         <div><button className="secondary danger-action" disabled={!canWrite} onClick={() => setConfirm(true)}>Tüm kayıtları temizle</button></div>
       </article>
     </div>
-    {Capacitor.getPlatform() === 'android' && <AndroidSettings />}
+    {Capacitor.getPlatform() === 'android' && <div className="account-grid native-account-settings"><AndroidSettings /></div>}
     <Feedback className="account-status" role="status" message={status} />
     <FormDialog open={confirm} title="Tüm kayıtları temizle?" submitLabel="Kayıtları kalıcı olarak sil"
       onClose={() => setConfirm(false)} saving={store.saving}
@@ -190,23 +189,146 @@ export function AccountSettings({ user, settings, store }: { user: User; setting
       <p>Bu işlem kalıcıdır. Profil ve uygulama tercihlerin korunur.</p>
       <Feedback message={store.error} />
     </FormDialog>
-  </ToolPage>;
+  </section>;
+}
+
+function NoteCard({ note, ready, onEdit, onActions }: {
+  note: StickyNote; ready: boolean; onEdit: () => void; onActions: () => void;
+}) {
+  const press = useRef<{ timer: number; x: number; y: number } | undefined>(undefined);
+  const longPressed = useRef(false);
+
+  function cancelPress() {
+    if (press.current) window.clearTimeout(press.current.timer);
+    press.current = undefined;
+  }
+
+  useEffect(() => cancelPress, []);
+
+  return <article className="ef-note" data-tone={note.tone ?? '0'}>
+    <button type="button" className="ef-note-open" onClick={event => {
+      if (event.detail > 0 && longPressed.current) return;
+      onEdit();
+    }} onPointerDown={event => {
+      cancelPress();
+      longPressed.current = false;
+      if (!ready || !event.isPrimary || event.button !== 0) return;
+      const { clientX: x, clientY: y, currentTarget } = event;
+      press.current = { x, y, timer: window.setTimeout(() => {
+        cancelPress();
+        longPressed.current = true;
+        currentTarget.focus({ preventScroll: true });
+        onActions();
+      }, 500) };
+    }} onPointerMove={event => {
+      if (press.current && Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) > 10) cancelPress();
+    }} onPointerUp={cancelPress} onPointerCancel={cancelPress} onPointerLeave={cancelPress}
+      onContextMenu={event => {
+        event.preventDefault();
+        cancelPress();
+        if (ready) { longPressed.current = true; onActions(); }
+      }}>
+      <h2>{note.title}</h2><p>{note.text}</p>
+    </button>
+    <div className="ef-note-foot">
+      <small>{new Date(note.createdAt).toLocaleDateString('tr-TR')}{note.pinned ? ' · Sabitlendi' : ''}</small>
+      <button type="button" className="note-options" disabled={!ready} aria-haspopup="dialog"
+        aria-label={`${note.title} seçenekleri`} onClick={onActions}>⋯</button>
+    </div>
+  </article>;
+}
+
+function NoteActions({ note, busy, onClose, onRemove, onPin }: {
+  note: StickyNote; busy: boolean; onClose: () => void; onRemove: () => void; onPin: () => Promise<boolean>;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useLayoutEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
+
+  return <dialog ref={dialog} className="dialog note-actions" aria-labelledby={titleId} onClose={onClose}>
+    <div className="row between"><h2 id={titleId}>{note.title}</h2><DialogClose onClick={() => dialog.current?.close()} /></div>
+    <button type="button" className="secondary" disabled={busy || saving} onClick={async () => {
+      setSaving(true);
+      try {
+        if (await onPin()) dialog.current?.close();
+        else setError('Not güncellenemedi. Tekrar dene.');
+      } finally { setSaving(false); }
+    }}>{note.pinned ? 'Sabitlemeyi kaldır' : 'Notu sabitle'}</button>
+    <button type="button" className="secondary danger-action" disabled={busy || saving} onClick={onRemove}>Notu sil</button>
+    <Feedback message={error} />
+  </dialog>;
 }
 
 export function Notes({ store, onAppearance }: { store: FitnessStore; onAppearance: () => void }) {
- const [editing,setEditing]=useState<string>();
- const [removing,setRemoving]=useState<string>();
- const [query,setQuery]=useState('');
- const [pinned,setPinned]=useState(false);
- const [tone,setTone]=useState('0');
- const notes=store.account.notes ?? [];
- const current=notes.find(note=>note.id===editing);
- const ready=store.status==='ready'&&!store.saving;
- const visible=notes.filter(note=>(!pinned||note.pinned)&& (note.title+' '+note.text).toLocaleLowerCase('tr').includes(query.toLocaleLowerCase('tr')));
- function edit(id:string){setTone(notes.find(note=>note.id===id)?.tone ?? '0');setEditing(id);}
- function cards(items:typeof notes){return <div className="ef-note-grid">{items.map(note=><article className="ef-note" data-tone={note.tone ?? '0'} key={note.id}><button type="button" className="ef-note-open" onClick={()=>edit(note.id)}><h2>{note.title}</h2><p>{note.text}</p></button><div className="ef-note-foot"><small>{new Date(note.createdAt).toLocaleDateString('tr-TR')}</small><button type="button" disabled={!ready} aria-pressed={!!note.pinned} aria-label={note.pinned?'Sabitlemeyi kaldır':'Notu sabitle'} onClick={()=>void store.updateAccount(previous=>({notes:(previous.notes??[]).map(item=>item.id===note.id?{...item,pinned:!item.pinned}:item)}))}>{note.pinned?'★':'☆'}</button></div></article>)}</div>}
- return <section className="page eb-screen ef-notes"><header className="eb-heading"><div><small>RYVEN · KİŞİSEL ALAN</small><h1>Notlar.</h1></div><button type="button" className="eb-round" aria-label="Görünüm" onClick={onAppearance}><Icon name="settings"/></button></header><label className="ef-search"><Icon name="search"/><input aria-label="Not ara" placeholder="Notlarında ara..." value={query} onChange={e=>setQuery(e.target.value)}/></label><div className="ef-chips"><button type="button" aria-pressed={!pinned} onClick={()=>setPinned(false)}>Tümü</button><button type="button" aria-pressed={pinned} onClick={()=>setPinned(true)}>Sabitlenenler</button></div>{visible.some(note=>note.pinned)&&<><h2>Sabitlenenler</h2>{cards(visible.filter(note=>note.pinned))}</>}{visible.some(note=>!note.pinned)&&<><h2>Diğer notlar</h2>{cards(visible.filter(note=>!note.pinned))}</>}{!visible.length&&<div className="eb-panel"> {notes.length?'Eşleşen not bulunamadı.':'Henüz notun yok.'}</div>}<button type="button" disabled={!ready} className="ef-fab" onClick={()=>edit('new')}><Icon name="plus"/>Yeni not</button>
- {editing!==undefined&&<FormDialog open title={current?'Notu düzenle':'Yeni not'} saving={store.saving} onClose={()=>setEditing(undefined)} onSave={form=>{const title=String(form.get('title')).trim(),text=String(form.get('note')).trim();if(!title||!text)return Promise.resolve(false);const note={id:current?.id??crypto.randomUUID(),title,text,createdAt:current?.createdAt??new Date().toISOString(),color:current?.color??'#a4e3cb',pinned:current?.pinned??false,tone};return store.updateAccount(previous=>({notes:current?(previous.notes??[]).map(item=>item.id===current.id?note:item):[note,...previous.notes??[]]}));}}><label>Başlık<input name="title" required maxLength={100} defaultValue={current?.title}/></label><label>Not<textarea name="note" required rows={8} maxLength={3000} defaultValue={current?.text}/></label><small>Kart rengi</small><div className="ef-tones">{['0','1','2'].map(value=><button type="button" key={value} data-tone={value} aria-label={'Renk '+value} aria-pressed={tone===value} onClick={()=>setTone(value)}/>)}</div>{current&&<button type="button" className="secondary" onClick={()=>{setRemoving(current.id);setEditing(undefined);}}>Sil</button>}<Feedback message={store.error}/></FormDialog>}
- <FormDialog open={!!removing} title="Notu sil?" submitLabel="Notu sil" saving={store.saving} onClose={()=>setRemoving(undefined)} onSave={()=>store.updateAccount(previous=>({notes:(previous.notes??[]).filter(note=>note.id!==removing)}))}><p>Seçili not hesabından kaldırılacak.</p><Feedback message={store.error}/></FormDialog>
- </section>;
+  const [editing, setEditing] = useState<string>();
+  const [removing, setRemoving] = useState<string>();
+  const [actions, setActions] = useState<string>();
+  const [query, setQuery] = useState('');
+  const [pinned, setPinned] = useState(false);
+  const [tone, setTone] = useState('0');
+  const notes = store.account.notes ?? [];
+  const current = notes.find(note => note.id === editing);
+  const actionNote = notes.find(note => note.id === actions);
+  const ready = store.status === 'ready' && !store.saving;
+  const visible = notes.filter(note => (!pinned || note.pinned)
+    && (note.title + ' ' + note.text).toLocaleLowerCase('tr').includes(query.toLocaleLowerCase('tr')));
+  const pinnedNotes = visible.filter(note => note.pinned);
+  const otherNotes = visible.filter(note => !note.pinned);
+
+  function edit(id: string) {
+    setTone(notes.find(note => note.id === id)?.tone ?? '0');
+    setEditing(id);
+  }
+
+  function cards(items: StickyNote[]) {
+    return <div className="ef-note-grid">{items.map(note =>
+      <NoteCard key={note.id} note={note} ready={ready} onEdit={() => edit(note.id)} onActions={() => setActions(note.id)} />)}</div>;
+  }
+
+  return <section className="page eb-screen ef-notes">
+    <header className="eb-heading"><div><small>RYVEN · KİŞİSEL ALAN</small><h1>Notlar.</h1></div>
+      <button type="button" className="eb-round" aria-label="Görünüm" onClick={onAppearance}><Icon name="settings" /></button></header>
+    <label className="ef-search"><Icon name="search" /><input aria-label="Not ara" placeholder="Notlarında ara..."
+      value={query} onChange={event => setQuery(event.target.value)} /></label>
+    <div className="ef-chips"><button type="button" aria-pressed={!pinned} onClick={() => setPinned(false)}>Tümü</button>
+      <button type="button" aria-pressed={pinned} onClick={() => setPinned(true)}>Sabitlenenler</button></div>
+    {!!pinnedNotes.length && <><h2>Sabitlenenler</h2>{cards(pinnedNotes)}</>}
+    {!!otherNotes.length && <><h2>Diğer notlar</h2>{cards(otherNotes)}</>}
+    {!visible.length && <div className="eb-panel">{notes.length ? 'Eşleşen not bulunamadı.' : 'Henüz notun yok.'}</div>}
+    <button type="button" disabled={!ready} className="ef-fab" onClick={() => edit('new')}><Icon name="plus" />Yeni not</button>
+    {actionNote && <NoteActions note={actionNote} busy={!ready} onClose={() => setActions(undefined)}
+      onRemove={() => { setActions(undefined); setRemoving(actionNote.id); }}
+      onPin={() => store.updateAccount(previous => ({
+        notes: (previous.notes ?? []).map(note => note.id === actionNote.id ? { ...note, pinned: !note.pinned } : note),
+      }))} />}
+    {editing !== undefined && <FormDialog open title={current ? 'Notu düzenle' : 'Yeni not'} saving={store.saving}
+      submitDisabled={!ready} onClose={() => setEditing(undefined)} onSave={form => {
+        const title = String(form.get('title')).trim();
+        const text = String(form.get('note')).trim();
+        if (!title || !text) return Promise.resolve(false);
+        const contents = { title, text, tone };
+        const note = { ...contents, id: crypto.randomUUID(), createdAt: new Date().toISOString(), color: '#a4e3cb', pinned: false };
+        return store.updateAccount(previous => ({
+          notes: current ? (previous.notes ?? []).map(item => item.id === current.id ? { ...item, ...contents } : item)
+            : [note, ...previous.notes ?? []],
+        }));
+      }}>
+      <label>Başlık<input name="title" required maxLength={100} defaultValue={current?.title} /></label>
+      <label>Not<textarea name="note" required rows={8} maxLength={3000} defaultValue={current?.text} /></label>
+      <small>Kart rengi</small><div className="ef-tones">{['0', '1', '2'].map(value =>
+        <button type="button" key={value} data-tone={value} aria-label={'Renk ' + value}
+          aria-pressed={tone === value} onClick={() => setTone(value)} />)}</div>
+      {current && <button type="button" className="secondary" onClick={() => { setEditing(undefined); setRemoving(current.id); }}>Sil</button>}
+      <Feedback message={store.error} />
+    </FormDialog>}
+    <FormDialog open={!!removing} title="Notu sil?" submitLabel="Notu sil" saving={store.saving} submitDisabled={!ready}
+      onClose={() => setRemoving(undefined)} onSave={() => store.updateAccount(previous => ({
+        notes: (previous.notes ?? []).filter(note => note.id !== removing),
+      }))}>
+      <p>Seçili not hesabından kaldırılacak.</p><Feedback message={store.error} />
+    </FormDialog>
+  </section>;
 }
