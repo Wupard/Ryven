@@ -12,19 +12,16 @@ export function ProgramEditor({ store, selected, initialExercise, onClose }: {
 }) {
   const [target, setTarget] = useState(selected);
   const [error, setError] = useState('');
-  const [draft, setDraft] = useState(() => accountPlan(store.account.workoutPlan)
+  const [originalPlan] = useState(() => accountPlan(store.account.workoutPlan));
+  const [draft, setDraft] = useState(() => originalPlan
     .map((day, index) => ({ ...day, id: day.id ?? day.day, exercises: [...day.exercises.map(exercise => ({
       id: crypto.randomUUID(), group: exercise.group, options: exercise.options.join('\n'),
       sets: String(exercise.sets), target: exercise.target ?? '', timed: exercise.timedOption ?? '', weightStep: String(exercise.weightStepKg ?? 2.5),
       rest: exercise.restSeconds === undefined ? '' : String(exercise.restSeconds / 60),
     })), ...(index === selected && initialExercise === 'new' ? [blankExercise()] : [])] })));
   const current = draft[target];
-  const scrollTarget = React.useCallback((element: HTMLFieldSetElement | null) => {
-    if (!element) return;
-    const frame = requestAnimationFrame(() => element.scrollIntoView({ block: 'nearest' }));
-    return () => cancelAnimationFrame(frame);
-  }, []);
-
+  const focusedIndex = initialExercise === 'new' ? current.exercises.length - 1 : initialExercise;
+  const focused = focusedIndex !== undefined;
   function edit(patch: Partial<typeof current>) {
     setDraft(previous => previous.map((day, index) => index === target ? { ...day, ...patch } : day));
   }
@@ -47,13 +44,23 @@ export function ProgramEditor({ store, selected, initialExercise, onClose }: {
     setTarget(index);
   }
 
-  return <FormDialog open title="Haftalık programı düzenle" onClose={onClose} saving={store.saving} submitDisabled={store.status !== 'ready'}
-    onSave={async () => {
+  const title = initialExercise === 'new' ? 'Hareket ekle' : focused ? 'Hareketi düzenle' : 'Haftalık programı düzenle';
+  return <FormDialog open title={title} onClose={onClose} saving={store.saving} submitDisabled={store.status !== 'ready'}
+    className={focused ? 'workout-edit-dialog' : undefined}
+    actions={focused ? close => <>
+      {initialExercise !== 'new' && <button type="submit" className="workout-delete" name="action" value="delete"
+        formNoValidate disabled={store.saving || store.status !== 'ready'}>Sil</button>}
+      <button type="button" onClick={close}>Vazgeç</button>
+    </> : undefined}
+    onSave={async form => {
+      const deleting = focused && form.get('action') === 'delete';
       const plan: PlanDay[] = [];
       for (const day of draft) {
         const names = new Set<string>();
         const exercises = [];
-        for (const exercise of day.exercises) {
+        const exercisesToSave = deleting && day === current
+          ? day.exercises.filter((_, index) => index !== focusedIndex) : day.exercises;
+        for (const exercise of exercisesToSave) {
           const options = [...new Set(exercise.options.split('\n').map(option => option.trim()).filter(Boolean))];
           const group = exercise.group.trim();
           const sets = Number(exercise.sets);
@@ -94,24 +101,32 @@ export function ProgramEditor({ store, selected, initialExercise, onClose }: {
         });
       }
       setError('');
-      return store.updateAccount(() => ({ workoutPlan: plan }));
+      return store.updateAccount(previous => {
+        if (!focused) return { workoutPlan: plan };
+        const latest = accountPlan(previous.workoutPlan);
+        if (JSON.stringify(latest[selected]) !== JSON.stringify(originalPlan[selected])) {
+          throw new Error('Program day changed before saving');
+        }
+        return { workoutPlan: latest.map((day, index) => index === selected ? plan[selected] : day) };
+      });
     }}>
-    <label>Düzenlenen gün<select value={target} onChange={event => setTarget(Number(event.target.value))}>
-      {draft.map((day, index) => <option key={day.day} value={index}>{day.day}</option>)}
-    </select></label>
-    <label>Yer değiştir<select value="" onChange={event => swapDay(Number(event.target.value))}>
-      <option value="" disabled>Hedef günü seç</option>
-      {draft.map((day, index) => index !== target && <option key={day.day} value={index}>{day.day}</option>)}
-    </select></label>
-    <label>Program adı<input value={current.name} maxLength={80} onChange={event => edit({ name: event.target.value })} /></label>
-    {current.exercises.map((exercise, index) => <fieldset key={exercise.id} className="feature-fields"
-      ref={target === selected && (index === initialExercise || (initialExercise === 'new' && index === current.exercises.length - 1)) ? scrollTarget : undefined}>
-      <legend>{index + 1}. hareket</legend>
-      <label>Hareket adları (her satıra bir seçenek)<textarea rows={2} maxLength={400} value={exercise.options}
+    {!focused && <>
+      <label>Düzenlenen gün<select value={target} onChange={event => setTarget(Number(event.target.value))}>
+        {draft.map((day, index) => <option key={day.day} value={index}>{day.day}</option>)}
+      </select></label>
+      <label>Yer değiştir<select value="" onChange={event => swapDay(Number(event.target.value))}>
+        <option value="" disabled>Hedef günü seç</option>
+        {draft.map((day, index) => index !== target && <option key={day.day} value={index}>{day.day}</option>)}
+      </select></label>
+      <label>Program adı<input value={current.name} maxLength={80} onChange={event => edit({ name: event.target.value })} /></label>
+    </>}
+    {current.exercises.map((exercise, index) => (!focused || index === focusedIndex) && <fieldset key={exercise.id} className="feature-fields">
+      {!focused && <legend>{index + 1}. hareket</legend>}
+      <label>Hareket adı (her satıra bir seçenek)<textarea rows={focused ? 1 : 2} maxLength={400} value={exercise.options}
         onChange={event => updateExercise(exercise.id, { options: event.target.value })} /></label>
       <label>Kas grubu<input value={exercise.group} maxLength={80}
         onChange={event => updateExercise(exercise.id, { group: event.target.value })} /></label>
-      <div className="filter-grid">
+      <div className={focused ? undefined : 'filter-grid'}>
         <label>Set<input type="number" min={1} max={20} value={exercise.sets}
           onChange={event => updateExercise(exercise.id, { sets: event.target.value })} /></label>
         <label>Tekrar hedefi<input value={exercise.target} maxLength={30} placeholder="8–12"
@@ -119,19 +134,22 @@ export function ProgramEditor({ store, selected, initialExercise, onClose }: {
       </div>
       <label>Dinlenme (dk)<input type="number" min={0} max={60} step="any" value={exercise.rest}
         placeholder="Genel dinlenme süresi" onChange={event => updateExercise(exercise.id, { rest: event.target.value })} /></label>
-      <label>Ağırlık artışı (kg, kapatmak için 0)
-        <input type="number" min={0} max={100} step={0.01} required value={exercise.weightStep}
-          onChange={event => updateExercise(exercise.id, { weightStep: event.target.value })} />
-      </label>
-      <label>Süreyle kaydedilen seçenek<input value={exercise.timed} maxLength={100}
-        onChange={event => updateExercise(exercise.id, { timed: event.target.value })} /></label>
-      <div className="feature-actions">
+      <details open={!focused}>
+        <summary>Hareket ayarları</summary>
+        <label>Ağırlık artışı (kg, kapatmak için 0)
+          <input type="number" min={0} max={100} step={0.01} value={exercise.weightStep}
+            onChange={event => updateExercise(exercise.id, { weightStep: event.target.value })} />
+        </label>
+        <label>Süreyle kaydedilen seçenek<input value={exercise.timed} maxLength={100}
+          onChange={event => updateExercise(exercise.id, { timed: event.target.value })} /></label>
+      </details>
+      {!focused && <div className="feature-actions">
         <button type="button" className="secondary" disabled={index === 0} onClick={() => moveExercise(index, -1)}>Yukarı</button>
         <button type="button" className="secondary" disabled={index === current.exercises.length - 1} onClick={() => moveExercise(index, 1)}>Aşağı</button>
         <button type="button" className="secondary" onClick={() => edit({ exercises: current.exercises.filter(item => item.id !== exercise.id) })}>Kaldır</button>
-      </div>
+      </div>}
     </fieldset>)}
-    <button type="button" className="secondary" onClick={() => edit({ exercises: [...current.exercises, blankExercise()] })}>Hareket ekle</button>
+    {!focused && <button type="button" className="secondary" onClick={() => edit({ exercises: [...current.exercises, blankExercise()] })}>Hareket ekle</button>}
     <Feedback message={error || store.error} />
   </FormDialog>;
 }

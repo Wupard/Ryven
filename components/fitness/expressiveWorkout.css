@@ -1,4 +1,4 @@
-.wfit-design[data-page='workout'] .main {
+.wfit-design[data-page='workout'] {
   background: var(--nav-bg);
 }
 
@@ -173,6 +173,78 @@
   pointer-events: none;
 }
 
+.wfit-design .program-screen button {
+  font: inherit;
+  border: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.wfit-design .program-screen :is(.workout-round, .workout-exercise button) {
+  color: var(--nav-ink);
+  background: var(--nav-outline);
+}
+.wfit-design .program-screen .workout-cta { font-weight: 650; }
+.wfit-design .program-screen .workout-cta:disabled { opacity: .5; }
+.wfit-design .program-screen :is(h1, .workout-sectionhead h2, p) { margin: 0; }
+
+.workout-tools { margin-top: 20px; }
+.workout-tools > summary {
+  color: var(--nav-muted);
+  cursor: pointer;
+  font-size: 12px;
+  padding-block: 8px;
+}
+
+.wfit-design .workout-edit-dialog {
+  width: min(90%, 420px);
+  padding: 24px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--nav-surface);
+  color: var(--nav-ink);
+  font: 14px/normal 'Roboto Flex Variable', Roboto, system-ui, sans-serif;
+}
+.wfit-design .workout-edit-dialog h2 { font-size: 25px; letter-spacing: -.8px; }
+.wfit-design .workout-edit-dialog .feature-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.wfit-design .workout-edit-dialog label {
+  display: grid;
+  gap: 8px;
+  margin-block: 12px;
+  color: inherit;
+}
+.wfit-design .workout-edit-dialog :is(input, textarea) {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid var(--nav-outline);
+  border-radius: 14px;
+  background: var(--nav-surface);
+  color: var(--nav-ink);
+  font: inherit;
+}
+.wfit-design .workout-edit-dialog form { gap: 0; margin-top: 0; }
+.wfit-design .workout-edit-dialog .dialog-actions { display: flex; gap: 8px; margin-top: 16px; }
+.wfit-design .workout-edit-dialog .dialog-actions button {
+  flex: 1;
+  width: auto;
+  margin: 0;
+  border: 0;
+  border-radius: 24px;
+  padding: 13px 8px;
+  background: var(--nav-container);
+  color: var(--nav-oncontainer);
+}
+.wfit-design .workout-edit-dialog .dialog-actions .primary { order: 1; }
+.wfit-design .workout-edit-dialog .dialog-actions .workout-delete {
+  order: -1;
+  background: var(--nav-outline);
+  color: var(--nav-ink);
+}
+
 .workout-secondary-actions { display: grid; gap: 8px; margin-top: 16px; }
 .workout-secondary-actions summary { cursor: pointer; padding: 8px 0; }
 
@@ -255,6 +327,7 @@
   .wfit-design[data-page='workout'] .main {
     padding-top: max(18px, env(safe-area-inset-top));
     padding-inline: 14px;
+    padding-bottom: max(125px, var(--navigation-reserve));
   }
 }
 
@@ -262,6 +335,7 @@
   .wfit-design .expressive-workout button {
     transition: background .22s, border-radius .35s cubic-bezier(.2, 0, 0, 1), transform .2s;
   }
+  .wfit-design .program-screen button:active:not(:disabled) { transform: scale(.94); }
   .workout-progress span { transition: width .45s cubic-bezier(.2, 0, 0, 1); }
   .workout-exercise, .expressive-workout .workout-hero { animation: workout-enter .35s cubic-bezier(.2, 0, 0, 1) both; }
 

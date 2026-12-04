@@ -460,11 +460,7 @@ export function WorkoutProgram({ selected, onSelect, date, store, onStartRest, d
     </div>
     <div className="workout-exercises" key={selected}>
       {program.exercises.map((exercise, index) => <article className="workout-exercise" key={JSON.stringify([exercise.group, exercise.options, index])}>
-        <span className="workout-exercise-symbol" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M6 18 18 6M9 6h9v9" />
-          </svg>
-        </span>
+        <span className="workout-exercise-symbol" aria-hidden="true">↗</span>
         <div className="workout-exercise-description">
           <h3>{exercise.options.join(' veya ')}</h3>
           <small>{exercise.sets} set{exercise.target ? ` · ${exercise.target} tekrar` : exercise.timedOption ? ' · Süreli' : ''}
@@ -477,27 +473,30 @@ export function WorkoutProgram({ selected, onSelect, date, store, onStartRest, d
       </article>)}
       {program.exercises.length === 0 && <p>Bu gün için planlanmış hareket yok.</p>}
     </div>
-    <div className="workout-secondary-actions">
-      {tools}
-      <button type="button" className="secondary" disabled={!canEdit} onClick={() => setEditing('all')}>Programı düzenle</button>
-      <label className="workout-rest-setting">
-        <span className="workout-rest-icon"><Icon name="clock" size={20} /></span>
-        <span className="workout-rest-label">Set arası dinlenme</span>
-        <span className="workout-rest-control">
-          <select value={restSeconds} disabled={!canEdit}
-            onChange={event => { const restSeconds = Number(event.target.value); void store.updateAccount(() => ({ restSeconds })); }}>
-            {[...new Set([...restOptions, restSeconds])].sort((a, b) => a - b).map(value => <option key={value} value={value}>{value ? `${minutesFormat.format(value / 60)} dk` : 'Kapalı'}</option>)}
-          </select>
-          <Icon name="chevron" size={15} />
-        </span>
-      </label>
-      <button type="button" className="secondary" disabled={!restSeconds} onClick={startRest}>Dinlenme sayacını başlat</button>
-      <details>
-        <summary>Tarihli set kaydı ve ekstra hareketler</summary>
-        <ProgramDay key={JSON.stringify(program)} store={store} program={program} date={date} onSet={startRest}
-          draftScope={`${draftScope}:program:${JSON.stringify(program.id ?? program.day)}`} />
-      </details>
-    </div>
+    <details className="workout-tools">
+      <summary>Antrenman araçları</summary>
+      <div className="workout-secondary-actions">
+        {tools}
+        <button type="button" className="secondary" disabled={!canEdit} onClick={() => setEditing('all')}>Programı düzenle</button>
+        <label className="workout-rest-setting">
+          <span className="workout-rest-icon"><Icon name="clock" size={20} /></span>
+          <span className="workout-rest-label">Set arası dinlenme</span>
+          <span className="workout-rest-control">
+            <select value={restSeconds} disabled={!canEdit}
+              onChange={event => { const restSeconds = Number(event.target.value); void store.updateAccount(() => ({ restSeconds })); }}>
+              {[...new Set([...restOptions, restSeconds])].sort((a, b) => a - b).map(value => <option key={value} value={value}>{value ? `${minutesFormat.format(value / 60)} dk` : 'Kapalı'}</option>)}
+            </select>
+            <Icon name="chevron" size={15} />
+          </span>
+        </label>
+        <button type="button" className="secondary" disabled={!restSeconds} onClick={startRest}>Dinlenme sayacını başlat</button>
+        <details>
+          <summary>Tarihli set kaydı ve ekstra hareketler</summary>
+          <ProgramDay key={JSON.stringify(program)} store={store} program={program} date={date} onSet={startRest}
+            draftScope={`${draftScope}:program:${JSON.stringify(program.id ?? program.day)}`} />
+        </details>
+      </div>
+    </details>
     {editing !== undefined && <ProgramEditor store={store} selected={selected} initialExercise={editing === 'all' ? undefined : editing}
       onClose={() => setEditing(undefined)} />}
   </div>;

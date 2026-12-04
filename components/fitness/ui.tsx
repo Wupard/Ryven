@@ -36,9 +36,10 @@ export function Feedback({ message, className = '', role = 'alert' }: {
   </p>;
 }
 
-export function FormDialog({ title, children, open, onClose, onSave, onChange, saving, submitDisabled, submitLabel = 'Kaydet' }: {
+export function FormDialog({ title, children, open, onClose, onSave, onChange, saving, submitDisabled, submitLabel = 'Kaydet', className = '', actions }: {
   title: string; children: ReactNode; open: boolean; onClose: () => void; onSave: (data: FormData) => Promise<boolean>; saving: boolean; submitDisabled?: boolean; submitLabel?: string;
-  onChange?: React.FormEventHandler<HTMLFormElement>;
+  onChange?: React.FormEventHandler<HTMLFormElement>; className?: string;
+  actions?: (close: () => void) => ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -61,23 +62,25 @@ export function FormDialog({ title, children, open, onClose, onSave, onChange, s
     onClose();
   }
 
-  return <dialog ref={dialog} className="dialog" aria-labelledby={titleId}
+  const submit = <button type="submit" className="primary" disabled={saving || submitDisabled}>{saving ? 'Kaydediliyor…' : submitLabel}</button>;
+
+  return <dialog ref={dialog} className={className ? `dialog ${className}` : 'dialog'} aria-labelledby={titleId}
     onCancel={event => { event.preventDefault(); close(); }}>
-    <div className="row between"><h2 id={titleId}>{title}</h2><button type="button" onClick={close} aria-label="Kapat">×</button></div>
+    <div className="row between"><h2 id={titleId}>{title}</h2>{!actions && <button type="button" onClick={close} aria-label="Kapat">×</button>}</div>
     <form ref={form} onChange={onChange} onSubmit={async event => {
       event.preventDefault();
       if (saving || submitDisabled || submitting.current) return;
       const submittedSession = session.current;
       submitting.current = true;
       try {
-        const saved = await onSave(new FormData(event.currentTarget));
+        const saved = await onSave(new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter));
         if (saved && session.current === submittedSession && dialog.current?.open) close();
       } finally {
         if (session.current === submittedSession) submitting.current = false;
       }
     }}>
       {children}
-      <button className="primary" disabled={saving || submitDisabled}>{saving ? 'Kaydediliyor…' : submitLabel}</button>
+      {actions ? <div className="dialog-actions">{submit}{actions(close)}</div> : submit}
     </form>
   </dialog>;
 }
