@@ -33,7 +33,7 @@ function ExerciseRow({ exercise, lifts, previous, readOnly, onSave, draftKey }: 
   const name = draft && exercise.options.includes(draft.name) ? draft.name
     : lifts.find(lift => exercise.options.includes(lift.name))?.name ?? exercise.options[0];
   const [error, setError] = useState('');
-  const [savingSet, setSavingSet] = useState(false);
+  const [savingSet, setSavingSet] = useState<number>();
   const savedSets = recordedSets(lifts.find(lift => lift.name === name));
   const savedRows = Array.from({ length: exercise.sets }, (_, index) => findRecordedSet(savedSets, index + 1));
   const timed = name === exercise.timedOption;
@@ -81,7 +81,7 @@ function ExerciseRow({ exercise, lifts, previous, readOnly, onSave, draftKey }: 
       ...(kg === undefined ? {} : { kg }),
       ...(timed ? { seconds: count } : { reps: count }),
     };
-    setSavingSet(true);
+    setSavingSet(index);
     try {
       if (!await onSave({ name, group: exercise.group, sets: [set] }, !savedRows[index])) {
         setError('Set kaydedilemedi. Tekrar dene.');
@@ -103,7 +103,7 @@ function ExerciseRow({ exercise, lifts, previous, readOnly, onSave, draftKey }: 
         return { ...previous, sets };
       });
     } finally {
-      setSavingSet(false);
+      setSavingSet(undefined);
     }
   }
 
@@ -136,11 +136,12 @@ function ExerciseRow({ exercise, lifts, previous, readOnly, onSave, draftKey }: 
         const previousSet = findRecordedSet(lastSets, index + 1);
         const previousKg = recordedNumber(previousSet?.kg);
         const original = setDraft(saved);
-        const unchanged = !!saved && row.kg === original.kg && row.count === original.count;
-        const action = unchanged ? 'set kaydedildi' : saved ? 'seti güncelle' : 'seti kaydet';
+        const submitting = savingSet === index;
+        const unchanged = !submitting && !!saved && row.kg === original.kg && row.count === original.count;
+        const action = submitting ? 'set kaydediliyor' : unchanged ? 'set kaydedildi' : saved ? 'seti güncelle' : 'seti kaydet';
         return <form className="program-set-row" key={index} onSubmit={event => {
           event.preventDefault();
-          if (!readOnly && !unchanged && !savingSet) void saveSet(index);
+          if (!readOnly && !unchanged && savingSet === undefined) void saveSet(index);
         }}>
           <span>{index + 1}. set</span>
           <label className="program-set-input">
@@ -155,7 +156,7 @@ function ExerciseRow({ exercise, lifts, previous, readOnly, onSave, draftKey }: 
               onChange={event => updateSet(index, 'count', event.target.value)} />
             <span aria-hidden="true">{timed ? 'sn' : 'tekrar'}</span>
           </label>
-          <button className="program-set-confirm" type="submit" data-saved={unchanged} disabled={readOnly || unchanged || savingSet}
+          <button className="program-set-confirm" type="submit" data-saved={unchanged} disabled={readOnly || unchanged || savingSet !== undefined}
             aria-label={`${name}, ${index + 1}. ${action}`} title={`${index + 1}. ${action}`}>
             <Icon name="check" size={19} />
           </button>
@@ -299,8 +300,7 @@ function ProgramSets({ store, program, date, onSet, draftScope, onStartRequest }
   store: FitnessStore; program: PlanDay; date: string; onSet?: () => void; draftScope: string; onStartRequest?: () => void;
 }) {
   const history = useMemo(() => liftSessions(store.data.days, shiftDate(date, -1)).reverse(), [store.data.days, date]);
-  const [pending, setPending] = useState<Array<(day: Day) => Day>>([]);
-  const day = pending.reduce((current, change) => change(current), store.data.days?.[date] ?? {});
+  const day = store.data.days?.[date] ?? {};
   const workout = findProgramWorkout(recordedWorkouts(day), program);
   const malformedRecords = (day.workouts != null && !Array.isArray(day.workouts)) ||
     (workout?.lifts != null && !Array.isArray(workout.lifts));
@@ -377,15 +377,10 @@ function ProgramSets({ store, program, date, onSet, draftScope, onStartRequest }
       return { ...day, workouts: existing ? workouts.map(entry => entry === existing ? nextWorkout : entry) : [...workouts, nextWorkout] };
     };
 
-    setPending(previous => [...previous, change]);
-    try {
-      const saved = await store.updateDay(date, change, { enqueue: true });
-      if (saved && editedMinutes !== undefined) updateMinutes(current => current === editedMinutes ? undefined : current);
-      if (saved && isNew) onSet?.();
-      return saved;
-    } finally {
-      setPending(previous => previous.filter(item => item !== change));
-    }
+    const saved = await store.updateDay(date, change, { enqueue: true });
+    if (saved && editedMinutes !== undefined) updateMinutes(current => current === editedMinutes ? undefined : current);
+    if (saved && isNew) onSet?.();
+    return saved;
   }
 
   return <>
