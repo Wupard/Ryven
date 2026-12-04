@@ -82,14 +82,14 @@ export function Workout({ accountId, store, date, onBack }: {
   const ready = store.status === 'ready';
   const statusMessage = {
     loading: 'Antrenman kayıtların yükleniyor…',
-    offline: 'Çevrimdışısın. Programı inceleyebilirsin. Kayıt eklemek için bağlantını kontrol et.',
+    offline: store.canSaveWorkout ? 'Çevrimdışısın. Antrenmanlar cihazda kaydedilecek.' : 'Bu hesapla çevrimdışı kayıt için önce internete bağlan.',
     error: 'Antrenman kayıtları alınamadı. Tekrar denemek için sayfayı yenile.',
   };
   return <section className="page workout-page">
     <div className="sectionhead">
       <button className="round mobileonly" aria-label="Ana Sayfa" onClick={onBack}><Icon name="back" /></button>
       <h1>Antrenman</h1>
-      <button className="round" aria-label="Antrenman ekle" disabled={!ready} onClick={() => setEditing(true)}><Icon name="plus" /></button>
+      <button className="round" aria-label="Antrenman ekle" disabled={!store.canSaveWorkout} onClick={() => setEditing(true)}><Icon name="plus" /></button>
     </div>
     {!ready && <p className="fitness-status" role="status">{statusMessage[store.status]}</p>}
     <div className="work-tabs"><Tabs labels={['Program', 'Geçmiş', 'İstatistik']} selected={tab} onSelect={setTab} /></div>
@@ -103,7 +103,7 @@ export function Workout({ accountId, store, date, onBack }: {
       {tab === 1 && <WorkoutHistory store={store} date={date} />}
       {tab === 2 && <MovementStats store={store} date={date} />}
     </WorkoutContent>
-    <FormDialog open={editing} title="Antrenman ekle" saving={store.saving} submitDisabled={!ready} onClose={() => setEditing(false)}
+    <FormDialog open={editing} title="Antrenman ekle" saving={false} submitDisabled={!store.canSaveWorkout} onClose={() => setEditing(false)}
       onChange={event => {
         if (!(event.target instanceof HTMLInputElement)) return;
         const { name, value } = event.target;
@@ -115,10 +115,8 @@ export function Workout({ accountId, store, date, onBack }: {
       const id = manualDraft?.id ?? crypto.randomUUID();
       const submitted = { ...manualDraft, id };
       updateManualDraft(() => submitted);
-      const saved = await store.updateDay(String(form.get('date')), previous => {
-        const workouts = previous.workouts ?? [];
-        if (workouts.some(workout => workout?.id === id)) return previous;
-        return { ...previous, workouts: [...workouts, { id, name, ...(minutes ? { minutes } : {}) }] };
+      const saved = store.queueWorkout({
+        date: String(form.get('date')), workout: { id, name, ...(minutes ? { minutes } : {}) },
       });
       if (saved) {
         updateManualDraft(current => {
@@ -210,38 +208,40 @@ function WorkoutHistory({ store, date }: { store: FitnessStore; date: string }) 
   const accountEvents: HistoryEvent[] = (store.account.historyLog ?? []).filter(event => typeof event?.date === 'string')
     .map(event => ({ ...event, source: 'historyLog' }));
   const history = [...completed, ...accountEvents].sort((a, b) => b.date.localeCompare(a.date));
+  const pending = (event: HistoryEvent) => Boolean(event.workout && store.isWorkoutPending(event.date, event.workout));
   return <div className="stack"><LiftHistory days={store.data.days} date={date} plan={accountPlan(store.account.workoutPlan)} /><article className="card">
       <div className="row between workout-history-head">
         <Title icon="clock">Antrenman geçmişi</Title>
-        {history.length > 0 && <button type="button" className="secondary danger-action" disabled={!ready || store.saving}
+        {history.length > 0 && <button type="button" className="secondary danger-action" disabled={!ready || store.saving || store.hasPendingWorkouts}
           onClick={() => setClearing(true)}>Geçmişi temizle</button>}
       </div>
       <MotionList rows={history.map(event => {
         const lifts = recordedLifts(event.workout);
         const sets = lifts.reduce((count, lift) => count + recordedSets(lift).length, 0);
+        const syncStatus = event.workout && store.workoutSyncStatus(event.date, event.workout);
         return <div className="logrow workout-log-row" key={JSON.stringify([event.source, event.date, event.id])}
           data-motion-version={`${event.title}|${event.date}|${event.details ?? ''}|${lifts.length}|${sets}`}>
           <button type="button" className="workout-log-button" aria-haspopup="dialog" onClick={() => setSelected(event)}>
             <span><strong>{event.title}</strong><small>
               <time dateTime={event.date}>{event.date.split('-').reverse().join('.')}</time>
               {event.details && ` · ${event.details}`}{lifts.length > 0 && ` · ${lifts.length} hareket · ${sets} set`}
-            </small></span>
+            </small>{syncStatus && <small className="workout-sync-status">{syncStatus}</small>}</span>
             <Icon name="chevron" size={16} />
           </button>
-          <button type="button" className="secondary danger-action" aria-haspopup="dialog" disabled={!ready || store.saving}
+          <button type="button" className="secondary danger-action" aria-haspopup="dialog" disabled={!ready || store.saving || pending(event)}
             aria-label={`${event.title} kaydını sil`} onClick={() => setDeleting(event)}>Sil</button>
         </div>;
       })} empty={<p className="empty">Henüz antrenman kaydı yok.</p>} />
     </article>
     {selected && <WorkoutLogDetails event={selected} onClose={() => setSelected(undefined)} />}
     <FormDialog open={Boolean(deleting)} title="Antrenman kaydı silinsin mi?" submitLabel="Kaydı sil"
-      onClose={() => setDeleting(undefined)} saving={store.saving} submitDisabled={!ready}
+      onClose={() => setDeleting(undefined)} saving={store.saving} submitDisabled={!ready || Boolean(deleting && pending(deleting))}
       onSave={() => deleting ? deleteHistoryEvent(store, deleting) : Promise.resolve(false)}>
       {deleting && <p><strong>{deleting.title}</strong> · <time dateTime={deleting.date}>{deleting.date.split('-').reverse().join('.')}</time></p>}
       <Feedback message={store.error} />
     </FormDialog>
     <FormDialog open={clearing} title="Antrenman geçmişi temizlensin mi?" submitLabel="Geçmişi sil"
-      onClose={() => setClearing(false)} saving={store.saving} submitDisabled={!ready} onSave={() => store.updateAccount(clearedWorkoutHistory)}>
+      onClose={() => setClearing(false)} saving={store.saving} submitDisabled={!ready || store.hasPendingWorkouts} onSave={() => store.updateAccount(clearedWorkoutHistory)}>
       <p>Antrenman ve kaldırış kayıtları hesabından kalıcı olarak silinecek.</p>
       <Feedback message={store.error} />
     </FormDialog>

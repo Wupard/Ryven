@@ -2410,3 +2410,10 @@
 
 .wfit-design .announcement-issue { padding-block: 12px; overflow-wrap: anywhere; }
 .wfit-design .announcement-issue p { white-space: pre-line; }
+
+.wfit-design .workout-sync-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 600;
+}

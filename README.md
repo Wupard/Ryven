@@ -54,3 +54,13 @@ Kurulabilir sürümler [GitHub Releases](https://github.com/Wupard/Ryven/release
 3. `Wupard/Ryven` deposunda **Settings → Webhooks** altında `https://www.wupard.xyz/Ryven/api/announcement-events` adresine `application/json` tipinde, aynı sırrı kullanan bir webhook ekle. **Issues** ve **Releases** olaylarını seç. İzin veren Android cihazlar, yeni `duyuru` etiketli yönetici mesajlarını ve yayımlanan APK sürümlerini alır.
 
 Düzenlemek veya silmek, daha önce cihazlara ulaşmış Android bildirimlerini geri çekmez. Duyuru listesi önbellek yenilendiğinde güncellenir.
+
+#### Android FCM doğrulaması
+
+Ayarlar'daki **Test bildirimi gönder** düğmesi cihazda yerel bildirim oluşturur. İmzalı webhook ve gönderim isteğini ağ kullanmadan sınamak için Node.js 24 ile `node --experimental-test-module-mocks --test tests/announcement-webhook.test.mjs` çalıştır.
+
+Gerçek teslimat testi için GitHub webhook'u, Vercel işlevi, Firebase projesi ve Android derlemesi aynı yalıtılmış test ortamına yönelmelidir. Test ortamındaki duyuru listesi de aynı test olayını kullanmalı ve FCM konusuna yalnızca izinli Android test cihazı abone olmalıdır. Üretim göndereni `ryven-announcements` konusuna yayın yapar. Tek cihaz hedefleme ve yalıtılmış ortam bu depoda hazır değildir. Üretim deposunda bir test duyurusu yayımlamak veya gerçek bir duyuruyu yeniden teslim etmek üretim abonelerine ulaşabilir.
+
+1. Test derlemesinde bildirim iznini verip aboneliği tamamla. Uygulamayı son kullanılanlardan kaldır ve ekranı kilitle. Android'in **Zorla durdur** seçeneğini kullanma.
+2. Test kaynağında yeni, benzersiz bir duyuru oluştur. GitHub teslimat kaydında Vercel'in olayı aldığını, Vercel kayıtlarında FCM gönderiminin hata vermediğini ve cihazda duyurunun bildirim tepsisine geldiğini sırayla doğrula.
+3. Uygulamayı aç. Aynı duyuruyu arka plan denetimi tekrar gördüğünde ikinci bir bildirim oluşmadığını doğrula. GitHub teslimat kimliği ve duyuru kimliği test kanıtı için yeterlidir. Kimlik bilgileri veya cihaz token'ları kayda alınmaz.
