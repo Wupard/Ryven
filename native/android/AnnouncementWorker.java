@@ -75,15 +75,20 @@ public final class AnnouncementWorker extends Worker {
             var saved = new JSONArray(prefs.getString("seen", "[]"));
             for (int i = 0; i < saved.length(); i++) seen.add(saved.getString(i));
 
+            var inbox = new java.util.LinkedHashMap<String, JSONObject>();
+            var previous = new JSONArray(prefs.getString("inbox", "[]"));
+            for (int i = 0; i < previous.length(); i++) { var item = previous.getJSONObject(i); inbox.put(item.getString("id"), item); }
             for (int i = notices.length() - 1; i >= 0; i--) {
                 var notice = notices.getJSONObject(i);
                 var id = notice.getString("id");
+                if (NOTICE_URL.matcher(notice.getString("url")).matches()) inbox.put(id, notice);
                 if (notice.getLong("publishedAt") <= enabledSince || seen.contains(id)
                     || (notice.has("versionCode") && notice.getLong("versionCode") <= installed)) continue;
                 if (showNotification(context, notice)) seen.add(id);
             }
             while (seen.size() > 128) seen.remove(seen.iterator().next());
-            prefs.edit().putString("seen", new JSONArray(seen).toString()).apply();
+            while (inbox.size() > 128) inbox.remove(inbox.keySet().iterator().next());
+            prefs.edit().putString("seen", new JSONArray(seen).toString()).putString("inbox", new JSONArray(inbox.values()).toString()).apply();
         }
     }
 

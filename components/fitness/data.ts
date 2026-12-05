@@ -1,6 +1,6 @@
 import type { PlanDay } from './workoutPlan';
 import { useEffect, useRef, useState } from 'react';
-import { doc, onSnapshot, runTransaction } from 'firebase/firestore';
+import { doc, getDocFromServer, onSnapshot, runTransaction } from 'firebase/firestore';
 import { AppSettings, HistoryEvent, PRCalcResult, StickyNote } from '../../types';
 import { auth, db } from '../../services/firebase';
 import { clearWorkoutDrafts, workoutDraftScope } from './workoutDraft';
@@ -115,6 +115,12 @@ export function useFitness(userId: string) {
     setLoadRevision(revision => revision + 1);
   }
 
+  async function refreshAccount() {
+    if (pendingWrite.current) await pendingWrite.current;
+    await getDocFromServer(doc(db, 'users', userId));
+    if (status === 'error') setLoadRevision(revision => revision + 1);
+  }
+
   async function updateAccount(change: (previous: AccountData) => Partial<AccountData>, { enqueue = false } = {}) {
     const previousWrite = pendingWrite.current;
     if ((!enqueue && previousWrite) || status !== 'ready' || auth.currentUser?.uid !== userId) return false;
@@ -175,7 +181,7 @@ export function useFitness(userId: string) {
     return saved;
   }
 
-  return { account, data: account.fitness ?? {}, status, saving, error, saveRevision, reloadAccount, write, updateDay, updateAccount, resetRecords };
+  return { account, data: account.fitness ?? {}, status, saving, error, saveRevision, reloadAccount, refreshAccount, write, updateDay, updateAccount, resetRecords };
 }
 
 export type FitnessStore = ReturnType<typeof useFitness>;

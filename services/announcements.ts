@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { App } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
 
 export type Announcement = {
@@ -14,6 +15,7 @@ export const AnnouncementNotifications = registerPlugin<{
   getStatus(): Promise<{ enabled: boolean }>;
   setEnabled(options: { enabled: boolean }): Promise<{ enabled: boolean }>;
   refresh(): Promise<void>;
+  getReceived(): Promise<{ notices: Announcement[] }>;
   sendTest(): Promise<{ shown: boolean }>;
 }>('AnnouncementNotifications');
 
@@ -43,16 +45,51 @@ const feedUrl = Capacitor.isNativePlatform()
 
 let lastResponse: { loadedAt: number; notices: Announcement[] } | undefined;
 let pending: Promise<Announcement[]> | undefined;
+const listeners = new Set<(notices: Announcement[]) => void>();
 
-export function loadAnnouncements() {
-  if (lastResponse && Date.now() - lastResponse.loadedAt < 120_000) return Promise.resolve(lastResponse.notices);
-  pending ??= fetch(feedUrl, { signal: AbortSignal.timeout(8000) })
-    .then(async response => {
+export function subscribeAnnouncements(listener: (notices: Announcement[]) => void) {
+  listeners.add(listener);
+  if (lastResponse) listener(lastResponse.notices);
+  return () => { listeners.delete(listener); };
+}
+
+async function receivedNotices(): Promise<Announcement[]> {
+  if (!Capacitor.isNativePlatform()) return [];
+  try {
+    const { notices } = await AnnouncementNotifications.getReceived();
+    return notices.map(n => ({ ...n, publishedAt: Number(n.publishedAt),
+      ...(n.versionCode === undefined ? {} : { versionCode: Number(n.versionCode) }) }));
+  } catch { return []; }
+}
+
+export function loadAnnouncements(force = false): Promise<Announcement[]> {
+  if (pending) return pending;
+  if (!force && lastResponse && Date.now() - lastResponse.loadedAt < 30_000) return Promise.resolve(lastResponse.notices);
+  pending = (async () => {
+    const native = await receivedNotices();
+    let remote: Announcement[];
+    try {
+      const response = await fetch(feedUrl, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
       if (!response.ok) throw new Error('Notifications unavailable');
-      const { notices } = await response.json() as { notices: Announcement[] };
-      lastResponse = { loadedAt: Date.now(), notices };
-      return notices;
-    })
-    .finally(() => { pending = undefined; });
+      const payload = await response.json() as { notices: Announcement[] };
+      remote = payload.notices;
+    } catch (error) {
+      if (!native.length && !lastResponse) throw error;
+      remote = lastResponse?.notices ?? [];
+    }
+    const notices = [...new Map([...native, ...remote].map(n => [n.id, n])).values()]
+      .sort((a, b) => b.publishedAt - a.publishedAt);
+    lastResponse = { loadedAt: Date.now(), notices };
+    listeners.forEach(listener => listener(notices));
+    return notices;
+  })().finally(() => { pending = undefined; });
   return pending;
+}
+
+export const refreshAnnouncements = () => loadAnnouncements(true);
+
+export function watchAnnouncementResume(refresh: () => void) {
+  if (!Capacitor.isNativePlatform()) return () => {};
+  const handle = App.addListener('appStateChange', ({ isActive }) => { if (isActive) refresh(); });
+  return () => { void handle.then(listener => listener.remove()).catch(() => {}); };
 }

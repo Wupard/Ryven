@@ -21,7 +21,8 @@ import { MobileNavigation, type Destination } from './MobileNavigation';
 import { AndroidDownload } from './AndroidDownload';
 import { NotificationBell } from './NotificationBell';
 import { AnnouncementComposer } from './AnnouncementComposer';
-import { isAnnouncementAdmin } from '../../services/announcements';
+import { isAnnouncementAdmin, refreshAnnouncements } from '../../services/announcements';
+import { PullToRefresh } from './PullToRefresh';
 import { useMaterialAppearance } from './materialAppearance';
 import './design.css';
 import './material.css';
@@ -155,6 +156,10 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
       <nav className="nav sidebar-tools" aria-label="Diğer araçlar"><NavItems items={expanded ? tools : tools.slice(0, 2)} view={view} onNavigate={navigate} /></nav>
     </aside>
     <main className="main">
+      <PullToRefresh view={view} refresh={async () => {
+        const results = await Promise.allSettled([store.refreshAccount(), refreshAnnouncements()]);
+        if (results.some(result => result.status === 'rejected')) throw new Error('Yenileme başarısız');
+      }} />
       <header className="top workspace-header">{view === 'dashboard'
         ? <h1 className="workspace-title">Ryven<span>.</span></h1>
         : <h1 className="workspace-title" id={view === 'about' ? 'about-heading' : undefined}>{pageTitle}</h1>}

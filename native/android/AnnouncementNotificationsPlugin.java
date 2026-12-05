@@ -65,6 +65,14 @@ public final class AnnouncementNotificationsPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void getReceived(PluginCall call) {
+        try {
+            var notices = new org.json.JSONArray(AnnouncementWorker.preferences(getContext()).getString("inbox", "[]"));
+            call.resolve(new JSObject().put("notices", notices));
+        } catch (Exception error) { call.reject("Could not read announcements"); }
+    }
+
+    @PluginMethod
     public void sendTest(PluginCall call) {
         try {
             call.resolve(new JSObject().put("shown", AnnouncementWorker.postTestNotification(getContext())));

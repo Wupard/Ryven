@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { loadAnnouncements, type Announcement } from '../../services/announcements';
+import { loadAnnouncements, subscribeAnnouncements, watchAnnouncementResume, type Announcement } from '../../services/announcements';
 import { Icon } from './ui';
 import './expressiveFinal.css';
 
@@ -23,7 +23,13 @@ export function NotificationBell({ accountId, open, onToggle, page = false }: {
   const trigger = useRef<HTMLButtonElement>(null);
   const storage = 'ryven:announcements:read:' + accountId;
   const [seen, setSeen] = useState(() => readIds(storage));
-  useEffect(() => { if (open) setSeen(readIds(storage)); }, [open, storage]);
+  useEffect(() => {
+    const sync = () => setSeen(readIds(storage));
+    sync();
+    window.addEventListener('ryven:announcement-read', sync);
+    window.addEventListener('storage', sync);
+    return () => { window.removeEventListener('ryven:announcement-read', sync); window.removeEventListener('storage', sync); };
+  }, [open, storage]);
   const [notices, setNotices] = useState<Announcement[]>();
   const [failed, setFailed] = useState(false);
   const [filter,setFilter]=useState('all');
@@ -32,18 +38,24 @@ export function NotificationBell({ accountId, open, onToggle, page = false }: {
     let active = true;
     function refresh() {
       if (document.hidden) return;
-      void loadAnnouncements().then(data => {
+      void loadAnnouncements(true).then(data => {
         if (!active) return;
         setNotices(data);
         setFailed(false);
       }).catch(() => { if (active) setFailed(true); });
     }
 
+    const unsubscribe = subscribeAnnouncements(data => { if (active) { setNotices(data); setFailed(false); } });
+    const stopResume = watchAnnouncementResume(refresh);
     refresh();
+    window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refresh);
-    const timer = window.setInterval(refresh, 120_000);
+    const timer = window.setInterval(refresh, 30_000);
     return () => {
       active = false;
+      unsubscribe();
+      stopResume();
+      window.removeEventListener('focus', refresh);
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', refresh);
     };
@@ -52,7 +64,7 @@ export function NotificationBell({ accountId, open, onToggle, page = false }: {
   function markRead(ids: string[]) {
     const next = [...new Set([...ids, ...seen])].slice(0, 100);
     setSeen(next);
-    try { localStorage.setItem(storage, JSON.stringify(next)); } catch { /* Keep the in-session state. */ }
+    try { localStorage.setItem(storage, JSON.stringify(next)); window.dispatchEvent(new Event('ryven:announcement-read')); } catch { /* Keep the in-session state. */ }
   }
 
   const unread = notices?.filter(notice => !seen.includes(notice.id)) ?? [];
