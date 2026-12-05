@@ -8,6 +8,7 @@ import { ProgramEditor } from './ProgramEditor';
 import { findRecordedSet, metric, recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setCountLabel, setLabel, shiftDate, previousWeekSets, weightIncrease } from './trainingMetrics';
 import { PreviousWeekButton, WorkoutFlower } from './ActiveWorkout';
 import { useWorkoutDraft } from './workoutDraft';
+import { type ActiveExercise, type ActiveSession, readActiveSet } from './activeWorkout';
 
 type SetDraft = { kg: string; count: string };
 type DraftField = { value: string; override?: true };
@@ -260,6 +261,30 @@ function ProgramExercise({ store, program, exercise, date, draftScope, onEdit, r
     readOnly={readOnly} onSave={saveLift} onEdit={onEdit} restSeconds={restSeconds} alwaysOpen={alwaysOpen} />;
 }
 
+function ActiveProgramExercise({ exercise, restSeconds, onOpen, onEdit }: {
+  exercise: ActiveExercise; restSeconds: number; onOpen: () => void; onEdit?: () => void;
+}) {
+  const timed = exercise.name === exercise.timedOption;
+  const completed = exercise.rows.filter((row, index) => row.done && readActiveSet(row, index + 1, timed)).length;
+  const GroupIcon = exerciseGroupIcons.get(exercise.group.trim().toLocaleLowerCase('tr'));
+  return <li className="workout-exercise">
+    <button className="workout-exercise-open" type="button" onClick={onOpen}>
+      <span className="workout-exercise-symbol">{GroupIcon
+        ? <GroupIcon size={23} aria-hidden="true" /> : <Icon name="dumbbell" size={23} />}</span>
+      <span className="workout-exercise-description">
+        <strong className="workout-exercise-name">{exercise.name}</strong>
+        <small>{exercise.group} · {completed}/{exercise.rows.length} set
+          {timed ? ' · Süreli' : exercise.target ? ` · ${exercise.target} tekrar` : ''}
+          {' · '}{minutesFormat.format((exercise.restSeconds ?? restSeconds) / 60)} dk
+        </small>
+      </span>
+      <Icon name="chevron" size={17} />
+    </button>
+    {onEdit && <button className="workout-exercise-edit" type="button" aria-label={`${exercise.name} hareketini düzenle`}
+      onClick={onEdit}>⋯</button>}
+  </li>;
+}
+
 export function QuickWorkoutLog({ store, date, draftScope, onClose }: {
   store: FitnessStore; date: string; draftScope: string; onClose: () => void;
 }) {
@@ -303,13 +328,14 @@ export function QuickWorkoutLog({ store, date, draftScope, onClose }: {
 const weekdayNames = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
 export function WorkoutProgram({ selected, onSelect, date, store, draftScope, onStart,
-  hasSession, tools, plan, restSeconds, canStart }: {
+  session, tools, plan, restSeconds, canStart }: {
   selected: number; onSelect: (index: number) => void; date: string; store: FitnessStore;
-  draftScope: string; onStart: () => void; hasSession: boolean; tools: React.ReactNode;
+  draftScope: string; onStart: (index?: number) => void; session?: ActiveSession; tools: React.ReactNode;
   plan: readonly PlanDay[]; restSeconds: number; canStart: boolean;
 }) {
   const [editing, setEditing] = useState<number | 'new' | 'all'>();
   const program = plan[selected] ?? plan[planDayIndex(date)];
+  const activeProgram = session?.planIndex === selected ? session : undefined;
   const today = planDayIndex(date);
   const canEdit = store.status === 'ready' && !store.saving;
   const setCount = program.exercises.reduce((sum, exercise) => sum + exercise.sets, 0);
@@ -327,14 +353,21 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
       <small>{selected === today ? 'Bugünkü program' : `${weekdayNames[selected]} · Program`}</small>
       <h2>{program.name}</h2>
       <p>{program.exercises.length} hareket · {setCount} set</p>
-      <button type="button" className="workout-cta" disabled={!hasSession && (!setCount || !canStart)}
-        onClick={onStart}><span aria-hidden="true">▶</span>{hasSession ? 'Antrenmana devam et' : 'Antrenmana başla'}</button>
+      <button type="button" className="workout-cta" disabled={!session && (!setCount || !canStart)}
+        onClick={() => onStart()}><span aria-hidden="true">▶</span>{session ? 'Antrenmana devam et' : 'Antrenmana başla'}</button>
     </section>
     <div className="workout-sectionhead"><h2>Hareketler</h2>
       <button className="workout-round" type="button" aria-label="Hareket ekle" disabled={!canEdit}
         onClick={() => setEditing('new')}>＋</button>
     </div>
-    {program.exercises.length ? <ul className="workout-exercises" key={selected}>
+    {activeProgram ? <ul className="workout-exercises" key={activeProgram.id}>
+      {activeProgram.exercises.map((exercise, index) => {
+        const planned = program.exercises[index];
+        const canEditExercise = canEdit && planned?.group === exercise.group && planned.options.includes(exercise.name);
+        return <ActiveProgramExercise key={index} exercise={exercise} restSeconds={restSeconds}
+          onOpen={() => onStart(index)} onEdit={canEditExercise ? () => setEditing(index) : undefined} />;
+      })}
+    </ul> : program.exercises.length ? <ul className="workout-exercises" key={selected}>
       {program.exercises.map((exercise, index) => <ProgramExercise
         key={JSON.stringify([exercise.group, exercise.options, index])}
         exercise={exercise} program={program} date={date} store={store} draftScope={draftScope}

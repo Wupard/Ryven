@@ -180,8 +180,13 @@
 .workout-secondary-actions summary { cursor: pointer; padding: 8px 0; }
 
 .active-workout-screen .workout-hero {
+  margin-block-start: 12px;
   border-radius: 34px 34px 18px 34px;
   padding: 20px;
+}
+.wfit-design .active-workout-screen .workout-hero .workout-exercise-target {
+  margin-block: 0 12px;
+  font-weight: 650;
 }
 .wfit-design .active-workout-screen .workout-hero h2 {
   font-size: 38px;

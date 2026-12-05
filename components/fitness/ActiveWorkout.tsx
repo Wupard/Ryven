@@ -104,6 +104,9 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
       <WorkoutFlower />
       <small>Aktif oturum</small>
       <h2>{exercise.name}</h2>
+      <p className="workout-exercise-target">{exercise.sets} set
+        {timed ? ' · Süreli' : exercise.target ? ` · ${exercise.target} tekrar` : ''}
+      </p>
       <p>{session.index + 1}/{session.exercises.length} hareket · {done}/{rows.length} set</p>
       <div className="workout-progress" role="progressbar" aria-label="Antrenman ilerlemesi" aria-valuenow={done} aria-valuemax={rows.length}>
         <span style={{ width: `${100 * done / rows.length}%` }} />

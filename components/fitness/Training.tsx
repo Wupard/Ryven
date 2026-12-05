@@ -155,7 +155,11 @@ export function Workout({ accountId, store, date, startDay, onStarted }: {
     <WorkoutContent key={tab} fallback={tab === 0 && <ProgramPreview plan={store.account.workoutPlan} selected={planDay} />}>
       {tab === 0 && <WorkoutProgram selected={planDay} onSelect={day => updateSelectedDay(() => day)}
         date={date} store={store} draftScope={draftScope}
-        plan={plan} restSeconds={defaultRest} canStart={canStart} hasSession={Boolean(session)} onStart={() => startWorkout(planDay)}
+        plan={plan} restSeconds={defaultRest} canStart={canStart} session={session}
+        onStart={index => {
+          if (index !== undefined) updateSession(previous => previous ? { ...previous, index } : previous);
+          startWorkout(planDay);
+        }}
         tools={<div className="workout-tool-grid">
           <button type="button" className="secondary" onClick={() => setTab(1)}><Icon name="clock"/>Geçmiş</button>
           <button type="button" className="secondary" onClick={() => setTab(2)}><Icon name="chart"/>İstatistik</button>
