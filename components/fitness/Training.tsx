@@ -6,7 +6,7 @@ import { DismissibleDialog, DialogClose, Feedback, FormDialog, Icon, Tabs, Title
 import { LiftHistory, WorkoutProgram } from './WorkoutProgram';
 import { accountPlan, type PlanDay, planDayIndex } from './workoutPlan';
 import { recordedLifts, recordedSets, recordedWorkouts } from './trainingMetrics';
-import { ActiveWorkout, WorkoutHeading } from './ActiveWorkout';
+import { ActiveWorkout } from './ActiveWorkout';
 import { type ActiveSession, activeSessionKey, appendWorkout, startSession, workoutEntry } from './activeWorkout';
 import './expressiveWorkout.css';
 import { useWorkoutDraft, workoutDraftScope } from './workoutDraft';
@@ -55,8 +55,8 @@ function ProgramPreview({ plan, selected }: { plan: FitnessStore['account']['wor
   </>;
 }
 
-export function Workout({ accountId, store, date, startDay, onStarted, onAppearance }: {
-  accountId: string; store: FitnessStore; date: string; startDay?: number; onStarted: () => void; onAppearance: () => void;
+export function Workout({ accountId, store, date, startDay, onStarted }: {
+  accountId: string; store: FitnessStore; date: string; startDay?: number; onStarted: () => void;
 }) {
   const [tab, setTab] = useState(0);
   const draftScope = workoutDraftScope(accountId, store.account.resetId);
@@ -122,7 +122,7 @@ export function Workout({ accountId, store, date, startDay, onStarted, onAppeara
 
   if (session && sessionOpen) {
     return <section className="page workout-page">
-      <ActiveWorkout session={session} days={store.data.days} onAppearance={onAppearance} defaultRest={defaultRest} busy={store.saving}
+      <ActiveWorkout session={session} days={store.data.days} defaultRest={defaultRest} busy={store.saving}
         status={sessionError || (session.finish && !ready ? 'Antrenman cihazda saklandı. Bağlantı gelince kaydedilecek.' : '')}
         update={change => updateSession(previous => previous ? change(previous) : previous)}
         onProgram={() => {
@@ -148,14 +148,13 @@ export function Workout({ accountId, store, date, startDay, onStarted, onAppeara
     error: 'Antrenman kayıtları alınamadı.',
   };
   return <section className="page workout-page">
-    {tab !== 0 && <div className="expressive-workout"><WorkoutHeading onAppearance={onAppearance} /></div>}
     {!ready && <p className="fitness-status" role="status">{statusMessage[store.status]}
       {store.status === 'error' && <button type="button" className="secondary" onClick={store.reloadAccount}>Tekrar dene</button>}
     </p>}
     {tab !== 0 && <div className="work-tabs"><Tabs labels={['Program', 'Geçmiş', 'İstatistik']} selected={tab} onSelect={setTab} /></div>}
     <WorkoutContent key={tab} fallback={tab === 0 && <ProgramPreview plan={store.account.workoutPlan} selected={planDay} />}>
       {tab === 0 && <WorkoutProgram selected={planDay} onSelect={day => updateSelectedDay(() => day)}
-        date={date} store={store} draftScope={draftScope} onAppearance={onAppearance}
+        date={date} store={store} draftScope={draftScope}
         plan={plan} restSeconds={defaultRest} canStart={canStart} hasSession={Boolean(session)} onStart={() => startWorkout(planDay)}
         tools={<div className="workout-tool-grid">
           <button type="button" className="secondary" onClick={() => setTab(1)}><Icon name="clock"/>Geçmiş</button>

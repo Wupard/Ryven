@@ -1,11 +1,9 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import type { ViewState } from '../../types';
 import { dateLabel, posturePlan, toggleItem, totals, type FitnessStore, type RoutinePeriod } from './data';
-import { DailyChecklist } from './DailyChecklist';
 import { completedPosture, postureProgress, postureRoutine } from './PostureRoutines';
-import { measurements } from './Progress';
-import { WeeklySummary } from './TrainingInsights';
-import { metric, shiftDate, strengthChange, weeklyTraining, workoutCalendar } from './trainingMetrics';
+import { MealEntryDialog } from './Nutrition';
+import { metric, shiftDate, signedPercent, strengthChange, strengthDirection, strengthLabel, weeklyTraining, workoutCalendar } from './trainingMetrics';
 import { accountPlan, planDayIndex } from './workoutPlan';
 import { DismissibleDialog, Check, DialogClose, Feedback, Icon } from './ui';
 import { QuickWorkoutLog } from './WorkoutProgram';
@@ -15,9 +13,9 @@ const dayLabels = {
   complete: 'Tamamlandı',
   partial: 'Kısmi kayıt',
   rest: 'Dinlenme',
-  today: 'Bugün',
   missing: 'Kayıt yok',
 };
+const calendarDates = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' });
 const periods: Record<RoutinePeriod, string> = { morning: 'Sabah', evening: 'Akşam' };
 
 function HomePosture({ store, date }: { store: FitnessStore; date: string }) {
@@ -85,7 +83,7 @@ function HomePosture({ store, date }: { store: FitnessStore; date: string }) {
 export function Home({ store, date, draftScope, name, hasActiveSession, onNavigate, onStart, onHistory }: {
   store: FitnessStore; date: string; draftScope: string; name: string; hasActiveSession: boolean; onNavigate: (view: ViewState) => void; onStart: () => void; onHistory: () => void;
 }) {
-  const [quickLog, setQuickLog] = useState(false);
+  const [quickLog, setQuickLog] = useState<'workout' | 'nutrition'>();
   const days = store.data.days ?? {};
   const today = days[date] ?? {};
   const plan = accountPlan(store.account.workoutPlan);
@@ -94,6 +92,8 @@ export function Home({ store, date, draftScope, name, hasActiveSession, onNaviga
   const hasProgram = program.exercises.length > 0;
   const setCount = program.exercises.reduce((sum, exercise) => sum + exercise.sets, 0);
   const calendar = workoutCalendar(days, plan, date);
+  const calendarRange = calendarDates.formatRange(
+    new Date(shiftDate(date, -29) + 'T12:00:00'), new Date(date + 'T12:00:00'));
   const logged = calendar.filter(day => day.status === 'complete').length;
   const week = weeklyTraining(days, date);
   const previousWeek = weeklyTraining(days, shiftDate(date, -7));
@@ -107,12 +107,15 @@ export function Home({ store, date, draftScope, name, hasActiveSession, onNaviga
   const strengthEnd = 16 - Math.max(-13, Math.min(13, (strength.change ?? 0) / 2));
   const { kcal, protein, carbs, fat } = totals(today.meals);
   const goals = store.data.goals;
-  const latestWeight = measurements(days).filter(entry => entry.date <= date && typeof entry.weight === 'number').at(-1);
+  const weightDate = Object.keys(days).filter(key => key <= date && typeof days[key].measurement?.weight === 'number').sort().at(-1);
+  const latestWeight = weightDate && days[weightDate].measurement?.weight;
   const hasMeals = !!today.meals?.length;
-  const signed = strength.change === undefined ? '—' : `${strength.change > 0 ? '+' : ''}${metric(strength.change)}%`;
+  const signed = strength.change === undefined ? '—' : signedPercent(strength.change);
 
   return <section className="page material-home" id="home" aria-label="Ana sayfa">
-    <p className="home-greeting">Merhaba, {name}</p>
+    <div className="home-greeting">
+      <p>Merhaba, {name}</p><time dateTime={date}>{dateLabel(new Date(date + 'T12:00:00'))}</time>
+    </div>
     <article className="card hero workout-home">
       <div className="row between"><strong>Bugünkü antrenman</strong>
         <span className="home-chip">{hasActiveSession ? 'Sürüyor' : calendar.at(-1)?.status === 'complete' ? 'Tamamlandı' : hasProgram ? 'Hazır' : 'Dinlenme'}</span>
@@ -129,8 +132,18 @@ export function Home({ store, date, draftScope, name, hasActiveSession, onNaviga
     </article>
 
     <div className="home-stats" aria-label="Bu haftanın antrenman kayıtları">
-      <button type="button" className="home-stat home-quick-log" aria-haspopup="dialog" onClick={() => setQuickLog(true)}>
-        <Icon name="plus" size={24} /><strong>Hızlı kayıt</strong><small>Set ekle</small>
+      <button type="button" className="home-stat home-quick-log" aria-haspopup="dialog" onClick={event => {
+        event.currentTarget.focus({ preventScroll: true });
+        setQuickLog('workout');
+      }}>
+        <Icon name="dumbbell" size={24} /><strong>Hızlı set kaydı</strong>
+      </button>
+      <button type="button" className="home-stat home-quick-log" aria-haspopup="dialog"
+        disabled={store.status !== 'ready'} onClick={event => {
+          event.currentTarget.focus({ preventScroll: true });
+          setQuickLog('nutrition');
+        }}>
+        <Icon name="food" size={24} /><strong>Hızlı diyet kaydı</strong>
       </button>
       <button type="button" className="home-stat" onClick={onHistory}>
         <Icon name="chart" size={24} /><strong>{week.reps === undefined ? '—' : metric(week.reps)}</strong><small>Tekrar</small>
@@ -142,29 +155,44 @@ export function Home({ store, date, draftScope, name, hasActiveSession, onNaviga
     </div>
 
     <article className="card home-consistency">
-      <div className="row between"><h2>Son 30 gün</h2>
+      <div className="row between"><div><h2>Son 30 gün</h2><small>{calendarRange}</small></div>
         <button type="button" className="home-link" onClick={onHistory} aria-label={`${logged} tamamlanan antrenman, geçmişi aç`}>
           {logged} antrenman <Icon name="chevron" size={15} />
         </button>
       </div>
-      <ol className="completion-grid" aria-label="Günlük antrenman durumu">{calendar.map(({ date, status }) =>
-        <li key={date} data-status={status} aria-label={`${dateLabel(new Date(date + 'T12:00:00'))}, ${dayLabels[status]}`}
-          title={`${date}: ${dayLabels[status]}`} />)}</ol>
-      <ul className="completion-legend" aria-label="Durum renkleri">{(Object.keys(dayLabels) as (keyof typeof dayLabels)[]).map(status =>
-        <li key={status} data-status={status}>{dayLabels[status]}</li>)}</ul>
+      <div className="completion-weekdays" aria-hidden="true">
+        {['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pa'].map(day => <span key={day}>{day}</span>)}
+      </div>
+      <ol className="completion-grid" aria-label="Günlük antrenman durumu">
+        {calendar.map(({ date: day, status }, index) => {
+          const dayStatus = status === 'today' ? 'missing' : status;
+          const label = `${dateLabel(new Date(day + 'T12:00:00'))} · ${dayLabels[dayStatus]}`;
+          return <li key={day} data-status={dayStatus} aria-current={day === date ? 'date' : undefined}
+            style={index === 0 ? { gridColumnStart: planDayIndex(day) + 1 } : undefined} title={label}>
+            <span aria-hidden="true">{Number(day.slice(-2))}</span>
+            <span className="completion-day-label">{label}</span>
+          </li>;
+        })}
+      </ol>
+      <ul className="completion-legend" aria-label="Antrenman durumları">
+        {(['complete', 'partial', 'rest', 'missing'] as const).map(status =>
+          <li key={status} data-status={status}>{dayLabels[status]}</li>)}
+        <li className="completion-today-key">Bugün</li>
+      </ul>
     </article>
 
     <div className="home-pair">
-      <article className="card home-strength">
+      <article className="card home-strength" data-direction={strength.change === undefined ? undefined : strengthDirection(strength.change)}>
         <h2>Güç gelişimi</h2>
         <strong className="home-reading">{signed}</strong>
         {strength.change !== undefined && <svg className="home-trend" viewBox="0 0 100 32" preserveAspectRatio="none"
-          role="img" aria-label={`İki dört haftalık dönem arasındaki değişim ${signed}`}>
+          role="img" aria-label={`Son 14 günde değişim ${signed}`}>
           <path d={`M3 16 L97 ${strengthEnd}`} />
         </svg>}
-        <small>{strength.movements ? `8 hafta · ${strength.movements} ortak hareket` : '8 hafta · Karşılaştırmaya yetecek kayıt yok'}</small>
+        <small>{strength.change === undefined ? 'Son 14 gün · Karşılaştırmaya yetecek kayıt yok'
+          : `${strengthLabel(strength.change)} · Son 14 gün · ${strength.movements} hareket`}</small>
         <details><summary>Hesaplama yöntemi</summary>
-          <p>Son sekiz hafta iki eşit döneme ayrılır. Her iki dönemde de kaydı bulunan hareketlerin en yüksek tahmini 1RM değerlerindeki değişim ortalanır.
+          <p>Son 14 günde, her hareketin ilk ve son geçerli seansındaki en yüksek tahmini 1RM karşılaştırılır. Hareketlerin yüzde değişimlerinin ortalaması gösterilir.
             Tek tekrarda kayıtlı ağırlık, 2–10 tekrarda Epley (kg × (1 + tekrar / 30)) kullanılır.</p>
         </details>
       </article>
@@ -203,18 +231,13 @@ export function Home({ store, date, draftScope, name, hasActiveSession, onNaviga
           </article>)}
       </div>
       <article className="card home-weight">
-        <div className="row between"><h3>Vücut ağırlığı</h3>
-          <button type="button" className="home-link" onClick={() => onNavigate('progress')}>Gelişim <Icon name="chevron" size={15} /></button>
-        </div>
-        <strong className="home-reading">{latestWeight?.weight === undefined ? '—' : `${metric(latestWeight.weight)} kg`}</strong>
-        <small>{latestWeight ? dateLabel(new Date(latestWeight.date + 'T12:00:00')) : 'Ölçüm kaydı yok'}</small>
+        <h3>Vücut ağırlığı</h3>
+        <strong className="home-reading">{typeof latestWeight === 'number' ? `${metric(latestWeight)} kg` : '—'}</strong>
+        <small>{weightDate ? dateLabel(new Date(weightDate + 'T12:00:00')) : 'Ölçüm kaydı yok'}</small>
       </article>
     </section>
 
-    {quickLog && <QuickWorkoutLog store={store} date={date} draftScope={draftScope} onClose={() => setQuickLog(false)} />}
-    <details className="home-extra"><summary>Diğer takipler</summary>
-      <DailyChecklist store={store} date={date} onNavigate={onNavigate} />
-      <WeeklySummary store={store} date={date} />
-    </details>
+    {quickLog === 'workout' && <QuickWorkoutLog store={store} date={date} draftScope={draftScope} onClose={() => setQuickLog(undefined)} />}
+    {quickLog === 'nutrition' && <MealEntryDialog store={store} date={date} quick onClose={() => setQuickLog(undefined)} />}
   </section>;
 }

@@ -1,3 +1,4 @@
+import { Activity, ArrowDownToLine, ArrowLeftRight, ArrowUpToLine, BicepsFlexed, Footprints, Hand, MoveUp, MoveVertical, Zap } from 'lucide-react';
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { dateLabel, Day, FitnessStore, Lift, LiftSet, WorkoutEntry } from './data';
 import { DismissibleDialog, DialogClose, Feedback, Icon, Title } from './ui';
@@ -5,7 +6,7 @@ import { accountPlan, completedExercises, dateFilter, planDayIndex, planGroups, 
 
 import { ProgramEditor } from './ProgramEditor';
 import { findRecordedSet, metric, recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setCountLabel, setLabel, shiftDate, previousWeekSets, weightIncrease } from './trainingMetrics';
-import { PreviousWeekButton, WorkoutFlower, WorkoutHeading } from './ActiveWorkout';
+import { PreviousWeekButton, WorkoutFlower } from './ActiveWorkout';
 import { useWorkoutDraft } from './workoutDraft';
 
 type SetDraft = { kg: string; count: string };
@@ -13,6 +14,21 @@ type DraftField = { value: string; override?: true };
 type DraftRows = Record<number, Partial<Record<keyof SetDraft, DraftField>>>;
 type ExerciseDraft = { name: string; sets: Record<string, DraftRows> };
 const minutesFormat = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
+
+const exerciseGroupIcons = new Map<string, typeof Activity>([
+  ['göğüs', ArrowUpToLine],
+  ['sırt', ArrowDownToLine],
+  ['omuz', MoveUp],
+  ['arka omuz', ArrowLeftRight],
+  ['biceps', BicepsFlexed],
+  ['triceps', Zap],
+  ['bilek', Hand],
+  ['ön bacak', MoveVertical],
+  ['arka bacak', Footprints],
+  ['arka bacak / kalça', Footprints],
+  ['kalf', Footprints],
+  ['karın', Activity],
+]);
 
 function setDraft(set?: LiftSet): SetDraft {
   const count = set && ('seconds' in set ? set.seconds : set.reps);
@@ -126,10 +142,12 @@ function ExerciseRow({ exercise, lifts, days, date, readOnly, onSave, draftKey, 
     });
   }
 
+  const GroupIcon = exerciseGroupIcons.get(exercise.group.trim().toLocaleLowerCase('tr'));
   return <li className="workout-exercise">
     {!alwaysOpen && <button className="workout-exercise-open" type="button" aria-expanded={expanded} aria-controls={panelId}
       aria-label={`${name} set kaydını aç`} onClick={() => setOpen(value => !value)}>
-      <span className="workout-exercise-symbol"><Icon name="dumbbell" size={23} /></span>
+      <span className="workout-exercise-symbol">{GroupIcon
+        ? <GroupIcon size={23} aria-hidden="true" /> : <Icon name="dumbbell" size={23} />}</span>
       <span className="workout-exercise-description">
         <strong className="workout-exercise-name">{title}</strong>
         <small>{exercise.group} · {savedSets.length}/{exercise.sets} set
@@ -285,9 +303,9 @@ export function QuickWorkoutLog({ store, date, draftScope, onClose }: {
 const weekdayNames = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
 export function WorkoutProgram({ selected, onSelect, date, store, draftScope, onStart,
-  onAppearance, hasSession, tools, plan, restSeconds, canStart }: {
+  hasSession, tools, plan, restSeconds, canStart }: {
   selected: number; onSelect: (index: number) => void; date: string; store: FitnessStore;
-  draftScope: string; onStart: () => void; onAppearance: () => void; hasSession: boolean; tools: React.ReactNode;
+  draftScope: string; onStart: () => void; hasSession: boolean; tools: React.ReactNode;
   plan: readonly PlanDay[]; restSeconds: number; canStart: boolean;
 }) {
   const [editing, setEditing] = useState<number | 'new' | 'all'>();
@@ -297,7 +315,6 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
   const setCount = program.exercises.reduce((sum, exercise) => sum + exercise.sets, 0);
 
   return <div className="expressive-workout program-screen">
-    <WorkoutHeading onAppearance={onAppearance} />
     <div className="workout-week" aria-label="Program günü">
       {plan.map(({ day, exercises }, index) => <button key={day} type="button" aria-label={day} aria-pressed={index === selected}
         onClick={() => onSelect(index)}>

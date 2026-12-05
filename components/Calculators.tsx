@@ -9,7 +9,6 @@ import { getTranslation } from '../translations';
 interface CalculatorsProps {
   onSavePr?: (pr: PRCalcResult) => Promise<boolean>;
   language: Language;
-  onAppearance?: () => void;
 }
 
 const FloatingInput = ({ label, value, onChange, placeholder, type = "number", suffix, step = "any" }: any) => {
@@ -318,7 +317,7 @@ const MacroCalc = ({ language }: any) => {
   );
 }
 
-export const Calculators: React.FC<CalculatorsProps> = ({ onSavePr, language, onAppearance }) => {
+export const Calculators: React.FC<CalculatorsProps> = ({ onSavePr, language }) => {
   const [activeTab, setActiveTab] = useState(0);
   const labels = ['1RM','BMI','BMR','TDEE','kg / lb',language === 'tr' ? 'Yağ oranı' : 'Body fat',language === 'tr' ? 'Güç değişimi' : 'Strength',language === 'tr' ? 'Makrolar' : 'Macros'];
   const desc = ['Tahmini maksimum ağırlık','Vücut kitle indeksi','Bazal metabolizma','Günlük enerji ihtiyacı','Birim dönüştürme','Navy yöntemi','Performans karşılaştırması','Kalori ve makro hedefleri'];
@@ -340,7 +339,6 @@ export const Calculators: React.FC<CalculatorsProps> = ({ onSavePr, language, on
     if(activeTab===0)setPr({oneRepMax:Math.round(value),weight,reps});
   }
   return <section className="page eb-screen eb-calculators">
-    <header className="eb-heading"><div><small>RYVEN / ARAÇLAR</small><h1>{getTranslation(language,'calculators')}</h1></div>{onAppearance && <button className="eb-round" type="button" aria-label="Görünüm" onClick={onAppearance}><Icon name="settings" /></button>}</header>
     <section className="eb-hero" aria-live="polite"><div className="eb-row"><small>{desc[activeTab]}</small><span className="eb-symbol"><Icon name={activeTab===0?'dumbbell':'chart'} size={30}/></span></div><div className="eb-big">{activeTab<4&&result!==undefined?result.toLocaleString('tr-TR',{maximumFractionDigits:1}):'—'} {activeTab<4&&result!==undefined&&<small>{activeTab===0?'kg':activeTab===1?'kg/m²':'kcal'}</small>}</div><p>{result===undefined?'Değerleri girerek hesapla.':'Tahmini değer · kişisel ölçüm değildir.'}</p></section>
     <div className="eb-tools" role="group" aria-label="Hesaplayıcı seçimi">{labels.map((label,index)=><button type="button" key={label} aria-pressed={activeTab===index} onClick={()=>{setActiveTab(index);setResult(undefined);setPr(undefined);setError('');setSaved(false);}}><span className="eb-symbol"><Icon name={index===0?'dumbbell':'chart'} /></span><span><b>{label}</b><small>{desc[index]}</small></span></button>)}</div>
     <div className="eb-section"><h2>{labels[activeTab]} hesaplama</h2><small>{activeTab===0?'Epley':activeTab>=2&&activeTab<=3?'Mifflin–St Jeor':''}</small></div>

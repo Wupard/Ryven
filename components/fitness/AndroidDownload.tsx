@@ -20,7 +20,7 @@ const installSteps = [
   ['Ryven’i yükle', 'Android izin isterse dosyayı açtığın uygulamaya bu kaynaktan yükleme izni ver ve Yükle’ye dokun.'],
 ] as const;
 
-export function AndroidDownload({ onAppearance }: { onAppearance: () => void }) {
+export function AndroidDownload() {
   const native = Capacitor.getPlatform() === 'android';
   const [installed, setInstalled] = useState<string>();
   const [list, setList] = useState<Release[]>([]);
@@ -77,7 +77,6 @@ export function AndroidDownload({ onAppearance }: { onAppearance: () => void }) 
   useEffect(() => { void check(); }, []);
 
   return <section className="page expressive-app-center">
-    <header className="eac-row eac-heading"><div><small>RYVEN · GÜNCELLEMELER</small><h1>Uygulama merkezi</h1></div><button type="button" className="eac-round" aria-label="Görünüm" onClick={onAppearance}><Icon name="settings" size={23} /></button></header>
     <section className="eac-hero"><div className="eac-row"><div><small>Android uygulaması</small><h3>Ryven</h3></div><span className="eac-symbol"><Icon name="download" size={38} /></span></div>
       <div className="eac-version">{(native ? installed : latest?.tag_name.replace('android-v', '')) ?? (busy ? '…' : '—')}</div>
       <small>{native ? 'Yüklü sürüm' : 'Son Android sürümü'}</small>

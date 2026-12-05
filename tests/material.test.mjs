@@ -21,19 +21,30 @@ test('1RM uses singles and Epley from 2 through 10 reps', () => {
   assert.equal(metrics.estimatedMax({ number: 1, kg: 10, seconds: 20 }), undefined);
 });
 
-test('strength compares the same movements in both periods and counts unloaded sets separately', () => {
+test('two-week strength uses first and last valid sessions for each movement', () => {
+  const row = (kg, group) => lift('Row', [set(1, kg, 1)], group);
   const days = {
-    '2026-11-01': saved(lift('Row', [set(1, 80, 5)]), lift('Pull-up', [set(1, 10, 5)])),
-    '2026-11-07': saved(lift('Row', [set(1, 88, 5)]), lift('Squat', [set(1, 140, 3)]),
-      lift('Pull-up', [set(1, 20, 5)]), lift('Core', [set(1, 0, 10)])),
-    '2026-12-05': saved(lift('Row', [set(1, 200, 3)])),
+    '2026-11-20': saved(row(200)),
+    '2026-11-21': saved(row(10), row(20, 'Omuz'), lift('Press', [set(1, 40, 5)])),
+    '2026-11-26': saved(row(30)),
+    [day]: saved(row(20), row(10, 'Omuz'), lift('Press', [set(1, 0, 5), { number: 2, kg: 60, seconds: 20 }])),
+    '2026-12-05': saved(row(200)),
   };
-  const result = metrics.strengthChange(days, day);
-  assert.equal(result.movements, 1);
-  assert.ok(Math.abs(result.change - 10) < 1e-9);
-  assert.equal(result.bodyweightSets, 2);
-  assert.equal(result.unloadedSets, 1);
-  assert.equal(metrics.strengthChange({ [day]: days['2026-11-07'] }, day).change, undefined);
+  assert.deepEqual(metrics.strengthChange(days, day), { change: 25, movements: 2 });
+  assert.deepEqual(metrics.strengthChange({ [day]: days[day] }, day), { change: undefined, movements: 0 });
+});
+
+test('strength tracks increases, losses and equal estimates, including two sessions on the same day', () => {
+  const workout = (id, kg) => ({ id, name: 'Kayıt', lifts: [lift('Row', [set(1, kg, 1)])] });
+  for (const [first, latest, expected] of [[10, 20, 100], [20, 10, -50], [10, 10, 0]]) {
+    const days = { [day]: { workouts: [workout('first', first), workout('latest', latest)] } };
+    assert.deepEqual(metrics.strengthChange(days, day), { change: expected, movements: 1 });
+  }
+  assert.equal(metrics.sessionMax([set(1, 10, 1), set(2, 20, 1), set(3, 30, 11)]), 20);
+  const valid = { date: '2026-11-21', max: 10 };
+  const result = metrics.compareStrength([valid, { date: day }]);
+  assert.equal(result.latest, valid);
+  assert.equal(result.change, undefined);
 });
 
 test('30-day calendar distinguishes rest, partial, legacy completed, and current day', () => {

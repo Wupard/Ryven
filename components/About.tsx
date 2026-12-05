@@ -1,4 +1,4 @@
-import { Activity, ArrowUpRight, BarChart3, BookOpen, Info, CodeXml, Compass, Dumbbell, Github, Instagram, Mail, Target, Utensils } from 'lucide-react';
+import { Activity, ArrowUpRight, BarChart3, BookOpen, CodeXml, Compass, Dumbbell, Github, Instagram, Mail, Target, Utensils } from 'lucide-react';
 import type { Language } from '../types';
 import styles from './About.module.css';
 
@@ -68,6 +68,8 @@ const features = [
     ['posture', Activity],
 ] as const;
 
+export const aboutTitle = (language: Language) => copy[language].title;
+
 export function About({ language }: { language: Language }) {
     const text = copy[language];
     const contacts = [
@@ -78,11 +80,6 @@ export function About({ language }: { language: Language }) {
 
     return (
         <section className={styles.about} lang={language} aria-labelledby="about-heading">
-            <header className={styles.heading}>
-                <h1 id="about-heading">{text.title}</h1>
-                <Info className={styles.icon} aria-hidden="true" />
-            </header>
-
             <section className={`${styles.card} ${styles.hero}`}>
                 <span className={styles.logo} role="img" aria-label={text.logo} style={{ maskImage: `url(${import.meta.env.BASE_URL}ryven-mark.png)`, WebkitMaskImage: `url(${import.meta.env.BASE_URL}ryven-mark.png)` }} />
                 <div className={styles.brand}>RYVEN</div>

@@ -323,28 +323,6 @@
   line-height: 1.5;
   margin: 12px 4px;
 }
-.wfit-design .expressive-navigation .context {
-  padding: 22px;
-  border-radius: 28px;
-  width: min(90%,340px);
-  inset: 0;
-  margin: auto;
-  max-height: 90dvh;
-}
-.wfit-design .expressive-navigation .context button {
-  display: block;
-  background: var(--nav-high);
-  width: 100%;
-  text-align: left;
-  padding: 15px;
-  border-radius: 16px;
-  margin-top: 8px;
-}
-.wfit-design .expressive-navigation .context h2 {
-  font-size: 21px;
-  margin-bottom: 15px;
-}
-
 .wfit-design .expressive-navigation .expressive-sheet {
   translate: 0 var(--navigation-drag, 0px);
   min-height: 0;
@@ -382,8 +360,11 @@ html:has(.expressive-sheet[open]) { overflow: hidden; }
 
 .wfit-design .expressive-navigation .item[aria-current='page']{background:var(--nav-container);color:var(--nav-oncontainer)}
 .wfit-design .expressive-navigation .pinitem[aria-current='page']{outline:2px solid var(--nav-primary);outline-offset:-2px}
-.wfit-design .expressive-navigation .context[open]{animation: none}
 
-.wfit-design .expressive-navigation [data-drop-zone]{transition:background .2s,outline .2s;min-height:54px}.wfit-design .expressive-navigation [data-drag-over=true]{outline:2px dashed var(--nav-primary);outline-offset:2px;background:var(--nav-container)}.wfit-design .expressive-navigation .nav-drag-preview{position:fixed;z-index:20;pointer-events:none;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;padding:16px 20px;border-radius:24px;background:var(--nav-primary);color:var(--nav-on);box-shadow:0 8px 25px #0005;white-space:nowrap}.wfit-design .expressive-navigation .pinitem{touch-action:none}.wfit-design .expressive-navigation .item{touch-action:none}.wfit-design .expressive-navigation .sheetbody{touch-action:pan-y}
+.wfit-design .expressive-navigation [data-drop-zone]{transition:background .2s,outline .2s;min-height:54px}.wfit-design .expressive-navigation [data-drag-over=true]{outline:2px dashed var(--nav-primary);outline-offset:2px;background:var(--nav-container)}.wfit-design .expressive-navigation .nav-drag-preview{position:fixed;z-index:20;pointer-events:none;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;padding:16px 20px;border-radius:24px;background:var(--nav-primary);color:var(--nav-on);box-shadow:0 8px 25px #0005;white-space:nowrap}
 
-.wfit-design .expressive-navigation .item{touch-action:pan-y}.wfit-design .expressive-navigation .item[data-editing=true]{touch-action:none}
+.wfit-design .expressive-navigation :is(.pinitem, .item) {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

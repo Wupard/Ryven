@@ -12,13 +12,6 @@ export function WorkoutFlower() {
   </svg>;
 }
 
-export function WorkoutHeading({ active, onAppearance }: { active?: boolean; onAppearance: () => void }) {
-  return <header className="expressive-workout-heading">
-    <div><small>{active ? 'SET SET İLERLE' : 'ANTRENMAN'}</small><h1>{active ? 'Antrenman' : 'Program'}</h1></div>
-    <button type="button" className="workout-round" aria-label="Görünüm" aria-haspopup="dialog" onClick={onAppearance}>◐</button>
-  </header>;
-}
-
 function WorkoutClocks({ start, finish, restUntil, onSkip }: Pick<ActiveSession, 'start' | 'finish' | 'restUntil'> & {
   onSkip: () => void;
 }) {
@@ -46,13 +39,12 @@ export function PreviousWeekButton({ available, disabled, onLoad, unavailableLab
   </div>;
 }
 
-export function ActiveWorkout({ session, days, update, onFinish, onProgram, onAppearance, onDiscard, busy, status, defaultRest }: {
+export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDiscard, busy, status, defaultRest }: {
   session: ActiveSession;
   days: FitnessStore['data']['days'];
   update: (change: (session: ActiveSession) => ActiveSession) => void;
   onFinish: () => void;
   onProgram: () => void;
-  onAppearance: () => void;
   onDiscard: () => void;
   busy: boolean;
   status: string;
@@ -107,7 +99,6 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onAp
   }
 
   return <div className="expressive-workout active-workout-screen">
-    <WorkoutHeading active onAppearance={onAppearance} />
     <button type="button" className="workout-soft" onClick={onProgram} aria-label="Normal programa dön">← Programa dön</button>
     <section className="workout-hero">
       <WorkoutFlower />

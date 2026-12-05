@@ -1,4 +1,3 @@
-:global(.wfit-design[data-page='about']) { background: var(--nav-bg); }
 .about {
     --about-card: var(--nav-surface);
     --about-hero: color-mix(in srgb,var(--nav-surface) 85%,var(--nav-primary));
@@ -13,19 +12,17 @@
     --about-arrow: var(--nav-muted);
     max-width: 574px;
     margin-inline: auto;
-    padding: 28px 16px 45px;
+    padding: 0 0 45px;
     display: grid;
     gap: 13px;
     color: var(--about-text);
     font: 13px/1.65 'Roboto Flex Variable',Roboto,system-ui,sans-serif;
 }
-:global(.wfit-design) .about :is(h1,h2) { color: inherit; font-family: inherit; margin: 0; font-weight: 700; }
-:global(.wfit-design) .about h1 { font-size: 20px; letter-spacing: -.55px; }
+:global(.wfit-design) .about h2 { color: inherit; font-family: inherit; margin: 0; font-weight: 700; }
 :global(.wfit-design) .about h2 { font-size: 15px; line-height: 1.4; letter-spacing: -.2px; }
 :global(.wfit-design) .about p { color: var(--about-body); margin: 0; }
 :global(.wfit-design) .about small { color: var(--about-muted); font-size: 11px; }
-.heading,.sectionTitle,.profile,.link { display: flex; align-items: center; gap: 9px; }
-.heading { justify-content: space-between; margin-bottom: 1px; }
+.sectionTitle,.profile,.link { display: flex; align-items: center; gap: 9px; }
 .card { background: var(--about-card); border: 1px solid var(--about-border); border-radius: 22px; padding: 16px; display: grid; gap: 12px; }
 .hero { background: var(--about-hero); text-align: center; justify-items: center; padding: 36px 32px 30px; gap: 0; }
 .logo { display: block; width: 64px; height: 54px; background: var(--about-accent); mask-size: contain; mask-position: center; mask-repeat: no-repeat; -webkit-mask-size: contain; -webkit-mask-position: center; -webkit-mask-repeat: no-repeat; }
@@ -53,5 +50,5 @@
 .footer { text-align: center; display: grid; gap: 3px; padding: 8px; }
 .footer i { font-size: 13px; }
 @media(max-width:360px) { .hero { padding: 25px 15px; } :global(.wfit-design) .about .slogan { font-size: 21px; } }
-@media(max-width:760px) { :global(.wfit-design[data-page='about'] .main) { max-width: 574px; padding-inline: 0; padding-bottom: max(100px,var(--navigation-reserve)); } :global(.wfit-design[data-page='about'] .main>.top) { display: none; } }
+@media(max-width:760px) { :global(.wfit-design[data-page='about'] .main) { max-width: 574px; padding-inline: 0; padding-bottom: max(100px,var(--navigation-reserve)); } }
 @media(prefers-reduced-motion:no-preference) { .card { animation: aboutAppear .35s ease both; } @keyframes aboutAppear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } } }

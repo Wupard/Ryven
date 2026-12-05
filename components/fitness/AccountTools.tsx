@@ -20,7 +20,7 @@ export function AccountProfile({ user, store, onAppearance, onSettings, onAbout 
   const workoutDates = workoutDays.map(([date]) => date).sort();
   const lastWorkout = workoutDates[workoutDates.length - 1];
 
-  return <section className="page eb-screen ef-profile"><header className="eb-heading"><div><small>RYVEN / HESAP</small><h1>Profil ve ayarlar</h1></div><button type="button" className="eb-round" aria-label="Görünüm" onClick={onAppearance}><Icon name="settings"/></button></header>
+  return <section className="page eb-screen ef-profile">
     <div className="stack">
       <article className="eb-hero profile-hero">
         <div className="account-profile">
@@ -141,10 +141,6 @@ export function AccountSettings({ user, settings, store }: { user: User; setting
   const canWrite = store.status === 'ready' && !store.saving;
   const updateSettings = (patch: Partial<AppSettings>) => updateAccountSettings(store, patch);
   return <section className="page account-settings">
-    <header className="eb-heading">
-      <div><h1>Hesap ayarları</h1></div>
-      <span className="eb-symbol"><Icon name="settings" /></span>
-    </header>
     <div className="account-grid">
       <article className="card stack">
         <Title icon="settings">Uygulama tercihleri</Title>
@@ -262,7 +258,7 @@ function NoteActions({ note, busy, onClose, onRemove, onPin }: {
   </DismissibleDialog>;
 }
 
-export function Notes({ store, onAppearance }: { store: FitnessStore; onAppearance: () => void }) {
+export function Notes({ store }: { store: FitnessStore }) {
   const [editing, setEditing] = useState<string>();
   const [removing, setRemoving] = useState<string>();
   const [actions, setActions] = useState<string>();
@@ -289,8 +285,6 @@ export function Notes({ store, onAppearance }: { store: FitnessStore; onAppearan
   }
 
   return <section className="page eb-screen ef-notes">
-    <header className="eb-heading"><div><small>RYVEN · KİŞİSEL ALAN</small><h1>Notlar.</h1></div>
-      <button type="button" className="eb-round" aria-label="Görünüm" onClick={onAppearance}><Icon name="settings" /></button></header>
     <label className="ef-search"><Icon name="search" /><input aria-label="Not ara" placeholder="Notlarında ara..."
       value={query} onChange={event => setQuery(event.target.value)} /></label>
     <div className="ef-chips"><button type="button" aria-pressed={!pinned} onClick={() => setPinned(false)}>Tümü</button>

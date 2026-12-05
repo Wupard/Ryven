@@ -92,7 +92,7 @@ function RoutineEditor({ store, period, steps, onClose }: {
   </FormDialog>;
 }
 
-export function Posture({ store, date, onAppearance }: { store: FitnessStore; date: string; onAppearance: () => void }) {
+export function Posture({ store, date }: { store: FitnessStore; date: string }) {
   const [period, setPeriod] = useState<RoutinePeriod>('morning');
   const [editing, setEditing] = useState(false);
   const [session, setSession] = useState<{ steps: RoutineStep[]; index: number; deadline: number }>();
@@ -125,7 +125,7 @@ export function Posture({ store, date, onAppearance }: { store: FitnessStore; da
   const counts=postureProgress(store.account,day);
   const done=counts.reduce((sum,c)=>sum+c.done,0),total=counts.reduce((sum,c)=>sum+c.total,0);
   const percent=total?Math.round(done/total*100):0;
-  return <section className="page eb-screen ef-posture"><header className="eb-heading"><div><small>RYVEN · GÜNLÜK RUTİN</small><h1>Postür</h1><small>Sabah ve akşam rutinlerin</small></div><button type="button" className="eb-round" aria-label="Görünüm" onClick={onAppearance}><Icon name="settings"/></button></header><section className="eb-hero"><small>Bugünkü ilerleme</small><div className="eb-row"><div><div className="eb-big">%{percent}</div><p>{done} / {total} hareket tamamlandı</p></div><span className="eb-symbol"><Icon name="person" size={34}/></span></div><Meter percent={percent} color="var(--nav-primary)"/></section><div className="eb-macros"><article><small>Sabah</small><strong>{counts[0].done}/{counts[0].total}</strong></article><article><small>Akşam</small><strong>{counts[1].done}/{counts[1].total}</strong></article><article><small>Toplam</small><strong>{done}</strong></article></div><div className="stack posturelist">
+  return <section className="page eb-screen ef-posture"><section className="eb-hero"><small>Bugünkü ilerleme</small><div className="eb-row"><div><div className="eb-big">%{percent}</div><p>{done} / {total} hareket tamamlandı</p></div><span className="eb-symbol"><Icon name="person" size={34}/></span></div><Meter percent={percent} color="var(--nav-primary)"/></section><div className="eb-macros"><article><small>Sabah</small><strong>{counts[0].done}/{counts[0].total}</strong></article><article><small>Akşam</small><strong>{counts[1].done}/{counts[1].total}</strong></article><article><small>Toplam</small><strong>{done}</strong></article></div><div className="stack posturelist">
       <div className="ef-routine-tabs">
         {(Object.keys(periods) as RoutinePeriod[]).map(item => <button type="button" className="secondary" key={item}
           aria-pressed={period === item} disabled={!!session || store.saving}

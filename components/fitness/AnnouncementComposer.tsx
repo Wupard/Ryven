@@ -134,7 +134,6 @@ export function AnnouncementComposer({ accountId }: { accountId: string }) {
   }
 
   return <section className="page stack">
-    <div className="sectionhead"><h1>Duyuru Gönder</h1></div>
     <Feedback message={error} />
     {message && <p className="muted" role="status">{message}</p>}
     <form className="card stack announcement-composer" key={editing?.number ?? 'new'} onSubmit={compose}>

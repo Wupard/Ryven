@@ -79,10 +79,11 @@ export function weightIncrease(sets: LiftSet[], plannedSets: number, target: str
 }
 
 export function estimatedMax(set: LiftSet) {
-  const reps = 'reps' in set ? recordedNumber(set.reps) : undefined;
+  const reps = 'reps' in set && !('seconds' in set) ? recordedNumber(set.reps) : undefined;
   const kg = recordedNumber(set.kg);
   if (reps === undefined || !Number.isInteger(reps) || reps < 1 || reps > 10 || kg === undefined || kg <= 0) return undefined;
-  return reps === 1 ? kg : kg * (1 + reps / 30);
+  const max = reps === 1 ? kg : kg * (1 + reps / 30);
+  return Number.isFinite(max) ? max : undefined;
 }
 
 export function bestSet(sets: LiftSet[]) {
@@ -128,40 +129,40 @@ export function workoutCalendar(days: Record<string, Day>, plan: readonly PlanDa
   });
 }
 
-function isBodyweight(name: string) {
-  return /body[ -]?weight|vücut ağırlığı|pull[ -]?up|chin[ -]?up|push[ -]?up|şınav|\bdips?\b|barfiks|hanging leg raise|plank|ab wheel/i.test(name);
+export function sessionMax(sets: LiftSet[]) {
+  return sets.reduce<number | undefined>((max, set) => {
+    const estimate = estimatedMax(set);
+    return estimate !== undefined && estimate > (max ?? 0) ? estimate : max;
+  }, undefined);
 }
 
+export function compareStrength<T extends { date: string; max?: number }>(sessions: T[]) {
+  const valid = sessions.filter((session): session is T & { max: number } => session.max !== undefined);
+  const latest = valid.at(-1);
+  const first = valid.length > 1 ? valid[0] : undefined;
+  const change = first && latest ? (latest.max / first.max - 1) * 100 : undefined;
+  return { first, latest, change, valid };
+}
+
+export const strengthDirection = (change: number) => change > 0 ? 'gain' : change < 0 ? 'loss' : 'steady';
+export const strengthLabel = (change: number) =>
+  ({ gain: 'Güç artışı', loss: 'Güç kaybı', steady: 'Değişim yok' })[strengthDirection(change)];
+export const signedPercent = (change: number) => `${change > 0 ? '+' : ''}${metric(change)}%`;
+
 export function strengthChange(days: Record<string, Day>, through: string) {
-  const start = shiftDate(through, -55);
-  const midpoint = shiftDate(through, -27);
-  const periods = [new Map<string, number>(), new Map<string, number>()];
-  let bodyweightSets = 0;
-  let unloadedSets = 0;
-  for (const { date, lift } of liftSessions(days, through, start)) {
-    const period = periods[date < midpoint ? 0 : 1];
+  const sessions = new Map<string, { date: string; max: number }[]>();
+  for (const { date, lift } of liftSessions(days, through, shiftDate(through, -13))) {
+    const max = sessionMax(recordedSets(lift));
+    if (max === undefined) continue;
     const key = movementKey(lift);
-    for (const set of recordedSets(lift)) {
-      if (isBodyweight(lift.name)) {
-        bodyweightSets++;
-        continue;
-      }
-      const kg = recordedNumber(set.kg);
-      if (kg === undefined || kg <= 0) {
-        unloadedSets++;
-        continue;
-      }
-      const max = estimatedMax(set);
-      if (max !== undefined && max > (period.get(key) ?? 0)) period.set(key, max);
-    }
+    const history = sessions.get(key) ?? [];
+    history.push({ date, max });
+    sessions.set(key, history);
   }
-  const changes = [...periods[0]].flatMap(([key, previous]) => {
-    const current = periods[1].get(key);
-    return current === undefined ? [] : [(current / previous - 1) * 100];
-  });
+  const changes = [...sessions.values()].flatMap(history => compareStrength(history).change ?? []);
   return {
     change: changes.length ? changes.reduce((sum, value) => sum + value, 0) / changes.length : undefined,
-    movements: changes.length, bodyweightSets, unloadedSets,
+    movements: changes.length,
   };
 }
 

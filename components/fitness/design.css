@@ -856,7 +856,6 @@
     font-size: 12px;
     padding: 9px 12px;
   }
-  .wfit-design:not([data-page=home]) .top { display: none; }
   .wfit-design .workoutbanner { padding: 19px; }
   .wfit-design .workoutbanner h1 { font-size: 32px; }
   .wfit-design .exercise {
@@ -2119,13 +2118,4 @@ html,body{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar{d
 
 .ryven-list-toggle[aria-expanded="true"] svg {
   rotate: -90deg;
-}
-
-@media (max-width: 760px) {
-  html .wfit-design:is(
-    [data-page="app"], [data-page="profile"], [data-page="settings"], [data-page="notifications"],
-    [data-page="notes"], [data-page="posture"], [data-page="calculator"], [data-page="duyuru"]
-  ) > .main {
-    padding-top: calc(24px + max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)));
-  }
 }

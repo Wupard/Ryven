@@ -26,47 +26,54 @@ export function MobileNavigation({
 }: Props) {
   const sheetId = useId();
   const titleId = useId();
-  const contextTitleId = useId();
   const [editing, setEditing] = useState(false);
-  const [action, setAction] = useState<Destination>();
   const [notice, setNotice] = useState('');
   const sheet = useRef<HTMLDialogElement>(null);
-  const context = useRef<HTMLDialogElement>(null);
+  const sheetBody = useRef<HTMLDivElement>(null);
   const grip = useRef<HTMLButtonElement>(null);
   const editButton = useRef<HTMLButtonElement>(null);
   const swipe = useRef<{ id: number; x: number; y: number }>(undefined);
   const suppressClick = useRef(false);
   const held = useRef(false);
-  const [dragging,setDragging]=useState<ViewState>();
-  const [dragTarget,setDragTarget]=useState<'pins'|'list'>();
-  const [dragPosition,setDragPosition]=useState({x:0,y:0});
-  const drag=useRef<{item:Destination;pointer:number;active:boolean;x:number;y:number;timer:number}|undefined>(undefined);
-  function clearDrag(){if(drag.current)window.clearTimeout(drag.current.timer);drag.current=undefined;setDragging(undefined);setDragTarget(undefined);}
-  function zoneAt(x:number,y:number){const element=document.elementFromPoint(x,y);return element?.closest('[data-drop-zone="pins"]')?'pins':element?.closest('[data-drop-zone="list"]')?'list':undefined;}
-  const press = useRef<{ timer: number; x: number; y: number }>(undefined);
+  const [dragging, setDragging] = useState<Destination>();
+  const [dragTarget, setDragTarget] = useState<string>();
+  const [dragPosition, setDragPosition] = useState({ x: 0, y: 0 });
+  const press = useRef<{ pointer: number; x: number; y: number; timer: number; dragging: boolean }>(undefined);
 
-  function cancelPress() {
-    if (press.current) window.clearTimeout(press.current.timer);
+  function clearPress() {
+    window.clearTimeout(press.current?.timer);
     press.current = undefined;
+    setDragging(undefined);
+    setDragTarget(undefined);
   }
 
-  useEffect(() => cancelPress, []);
+  function zoneAt(x: number, y: number) {
+    return document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop-zone]')?.dataset.dropZone;
+  }
+
   useLayoutEffect(() => {
     const dialog = sheet.current;
     if (open && !dialog?.open) dialog?.showModal();
     if (!open && dialog?.open) {
-      context.current?.close();
+      clearPress();
       dialog.close();
-      setAction(undefined);
       setEditing(false);
       setNotice('');
     }
   }, [open]);
 
-  useLayoutEffect(() => {
-    if (action && !context.current?.open) context.current?.showModal();
-    if (!action && context.current?.open) context.current.close();
-  }, [action]);
+  useEffect(() => {
+    const body = sheetBody.current;
+    // Allow native scrolling until a long press starts a drag.
+    function preventDragScroll(event: TouchEvent) {
+      if (press.current?.dragging && event.cancelable) event.preventDefault();
+    }
+    body?.addEventListener('touchmove', preventDragScroll, { passive: false });
+    return () => {
+      body?.removeEventListener('touchmove', preventDragScroll);
+      window.clearTimeout(press.current?.timer);
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -88,42 +95,63 @@ export function MobileNavigation({
     (open ? editButton.current : grip.current)?.focus();
   }
 
-  function showAction(item: Destination) {
-    held.current = true;
-    setNotice('');
-    setAction(item);
-  }
-
-  function holdHandlers(item: Destination) {
+  function holdHandlers(item: Destination, canDrag = true) {
+    const id = item[0];
     return {
-      onPointerDown(event: React.PointerEvent) {
+      onPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
         if (!event.isPrimary || event.button !== 0) return;
-        if(open && (editing || pins.includes(item[0]))){clearDrag();held.current=false;const pointer=event.pointerId,x=event.clientX,y=event.clientY;const node=event.currentTarget;drag.current={item,pointer,x,y,active:false,timer:window.setTimeout(()=>{if(!drag.current)return;drag.current.active=true;held.current=true;setDragging(item[0]);setDragPosition({x,y});try{node.setPointerCapture(pointer);}catch{}},400)};return;}
-        cancelPress();
+        clearPress();
         held.current = false;
-        press.current = { x: event.clientX, y: event.clientY, timer: window.setTimeout(() => {
-          cancelPress();
-          showAction(item);
-        }, 550) };
+        const { pointerId, clientX: x, clientY: y, currentTarget: button } = event;
+        const timer = window.setTimeout(() => {
+          const current = press.current;
+          if (current?.pointer !== pointerId) return;
+          held.current = true;
+          if (!canDrag) return;
+          current.dragging = true;
+          button.setPointerCapture(pointerId);
+          setNotice('');
+          setDragging(item);
+          setDragPosition({ x, y });
+        }, 400);
+        press.current = { pointer: pointerId, x, y, timer, dragging: false };
       },
       onPointerMove(event: React.PointerEvent) {
-        if(drag.current?.pointer===event.pointerId){if(drag.current.active){setDragPosition({x:event.clientX,y:event.clientY});setDragTarget(zoneAt(event.clientX,event.clientY));}else if(Math.abs(event.clientX-drag.current.x)+Math.abs(event.clientY-drag.current.y)>12)clearDrag();return;}
-        if (press.current && Math.abs(event.clientX - press.current.x) + Math.abs(event.clientY - press.current.y) > 12) {
-          cancelPress();
+        const current = press.current;
+        if (current?.pointer !== event.pointerId) return;
+        const { clientX: x, clientY: y } = event;
+        if (current.dragging) {
+          setDragPosition({ x, y });
+          setDragTarget(zoneAt(x, y));
+        } else if (Math.hypot(x - current.x, y - current.y) > 10) {
+          clearPress();
         }
       },
-      onPointerUp(event:React.PointerEvent){const current=drag.current;if(current?.pointer===event.pointerId){if(current.active){const zone=zoneAt(event.clientX,event.clientY);if((zone==='pins'&&!pins.includes(item[0]))||(zone==='list'&&pins.includes(item[0])))toggle(item[0]);else if(!zone)setNotice('Kısayolu sabitlenenler veya diğer bölümler alanına bırak.');held.current=true;}clearDrag();}cancelPress();},
-      onPointerLeave(){cancelPress();if(drag.current&&!drag.current.active)clearDrag();},
-      onPointerCancel(){cancelPress();clearDrag();},
+      onPointerUp(event: React.PointerEvent) {
+        const current = press.current;
+        if (current?.pointer !== event.pointerId) return;
+        if (current.dragging) {
+          const zone = zoneAt(event.clientX, event.clientY);
+          const target = pins.includes(id) ? 'list' : 'pins';
+          if (zone === target) toggle(id);
+        }
+        clearPress();
+      },
+      onPointerLeave() {
+        if (!press.current?.dragging) clearPress();
+      },
+      onPointerCancel: clearPress,
+      onLostPointerCapture: clearPress,
       onContextMenu(event: React.MouseEvent) {
         event.preventDefault();
-        cancelPress();
-        if(!open || !editing)showAction(item);
       },
       onClick(event: React.MouseEvent) {
-        if (held.current && event.detail > 0) { held.current = false; return; }
-        if (editing) toggle(item[0]);
-        else onNavigate(item[0]);
+        if (held.current && event.detail > 0) {
+          held.current = false;
+          return;
+        }
+        if (canDrag && editing) toggle(id);
+        else onNavigate(id);
       },
     };
   }
@@ -182,7 +210,7 @@ export function MobileNavigation({
       <div className="dockrow">
         {shortcuts.map(item => <button key={item[0]} type="button" className={view === item[0] ? 'active' : ''}
           aria-current={view === item[0] ? 'page' : undefined} aria-label={item[2]}
-          {...holdHandlers(item)}><NavigationIcon id={item[0]} /></button>)}
+          {...holdHandlers(item, false)}><NavigationIcon id={item[0]} /></button>)}
         {otherActive && <button type="button" className="active dock-other" aria-label="Diğer bölümler, mevcut bölüm"
           aria-current="page" aria-haspopup="dialog" aria-controls={sheetId} aria-expanded={open}
           onClick={event => onOpen(event.currentTarget)}>
@@ -200,13 +228,13 @@ export function MobileNavigation({
           <DialogClose autoFocus onClick={onClose} />
         </div>
       </div>
-      <div className="sheetbody">
+      <div className="sheetbody" ref={sheetBody}>
         <div className="sectionhead">
           <strong>Alt bara sabitlenenler</strong>
           <button ref={editButton} type="button" className="edit" aria-pressed={editing}
             onClick={() => { setEditing(!editing); setNotice(''); }}>{editing ? 'Bitti' : 'Düzenle'}</button>
         </div>
-        <div className="pinned" data-drop-zone="pins" data-drag-over={dragTarget==='pins'}>
+        <div className="pinned" data-drop-zone="pins" data-drag-over={dragTarget === 'pins'}>
           {shortcuts.map(item => <button key={item[0]} type="button" className="pinitem" {...holdHandlers(item)}
             aria-label={editing ? `${item[2]} sabitlemesini kaldır` : undefined}
             aria-current={view === item[0] ? 'page' : undefined}>
@@ -216,13 +244,13 @@ export function MobileNavigation({
           {!shortcuts.length && <div className="empty">Henüz sabitlenen bölüm yok.</div>}
         </div>
         <p className="hint">{editing ? 'Kısayolu kaldırmak için −, eklemek için + kullan. En fazla 3 bölüm.'
-          : 'Düzenle’ye dokun, bir bölüme basılı tut ve yukarı sürükle. Kaldırmak için aşağıya bırak.'}</p>
+          : 'Sabitlemek için bir bölüme basılı tutup yukarı sürükle. Kaldırmak için aşağıya bırak.'}</p>
         {notice && <p className="hint" role="status">{notice}</p>}
         {syncError && <p className="hint" role="status">Kısayollar bu cihazda saklandı. <button className="edit"
           type="button" onClick={onRetry}>Senkronizasyonu tekrar dene</button></p>}
         <div className="sectionhead"><strong>Tüm diğer bölümler</strong><small>{remaining.length} bölüm</small></div>
-        <div className="list" data-drop-zone="list" data-drag-over={dragTarget==='list'}>
-          {remaining.map(item => <button key={item[0]} type="button" className="item" data-editing={editing} {...holdHandlers(item)}
+        <div className="list" data-drop-zone="list" data-drag-over={dragTarget === 'list'}>
+          {remaining.map(item => <button key={item[0]} type="button" className="item" {...holdHandlers(item)}
             aria-label={editing ? `${item[2]} bölümünü alt bara sabitle` : undefined}
             aria-current={view === item[0] ? 'page' : undefined}>
             <span className="itemicon"><NavigationIcon id={item[0]} /></span>
@@ -233,18 +261,9 @@ export function MobileNavigation({
           </button>)}
         </div>
       </div>
-      {dragging && <div className="nav-drag-preview" style={{left:dragPosition.x,top:dragPosition.y}} aria-hidden="true"><NavigationIcon id={dragging}/>{destinations.find(item=>item[0]===dragging)?.[2]}</div>}
-    </DismissibleDialog>
-
-    <DismissibleDialog ref={context} className="expressive-sheet context" aria-labelledby={contextTitleId}
-      onDismiss={() => setAction(undefined)} onCancel={event => { event.preventDefault(); setAction(undefined); }}>
-      <h2 id={contextTitleId}>{action?.[2]}</h2>
-      <button type="button" onClick={() => {
-        context.current?.close();
-        if (action) toggle(action[0]);
-        setAction(undefined);
-      }}>{action && pins.includes(action[0]) ? 'Sabitlemeyi kaldır' : 'Alt bara sabitle'}</button>
-      <button type="button" onClick={() => setAction(undefined)}>Vazgeç</button>
+      {dragging && <div className="nav-drag-preview" style={{ left: dragPosition.x, top: dragPosition.y }} aria-hidden="true">
+        <NavigationIcon id={dragging[0]} />{dragging[2]}
+      </div>}
     </DismissibleDialog>
   </div>;
 }

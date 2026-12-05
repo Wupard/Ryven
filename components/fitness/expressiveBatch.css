@@ -1,1 +1,98 @@
 .wfit-design .eb-screen{display:block;width:min(100%,520px);margin:auto;color:var(--nav-ink);font:15px/1.45 'Roboto Flex Variable',Roboto,system-ui,sans-serif}.eb-heading,.eb-row,.eb-section{display:flex;align-items:center;justify-content:space-between;gap:12px}.eb-heading{margin-bottom:20px}.wfit-design .eb-heading h1{font-size:clamp(30px,8vw,36px);line-height:1.1;letter-spacing:-1.5px;font-weight:790;margin:5px 0 0}.eb-heading small{letter-spacing:1.7px;font-size:11px;font-weight:650}.wfit-design .eb-round{width:48px;height:48px;border-radius:20px;background:var(--nav-surface);color:var(--nav-ink);display:grid;place-items:center;border:0;padding:0;flex:none}.eb-hero{padding:22px;background:var(--nav-container);color:var(--nav-oncontainer);border-radius:34px 34px 14px 34px;display:grid;gap:12px}.eb-hero small{color:inherit;opacity:.85}.eb-hero p{margin:0;color:inherit}.eb-big{font-size:clamp(36px,10vw,58px);font-weight:820;letter-spacing:-2px;line-height:1.1}.eb-big small{font-size:18px;letter-spacing:0}.eb-ring{width:110px;flex:none}.eb-calfoot span{font-size:12px}.eb-calfoot b{display:block;font-size:18px}.eb-section{margin:25px 0 12px}.wfit-design .eb-section h2{font-size:23px;letter-spacing:-.7px;margin:0;font-weight:750}.eb-section small,.eb-screen .muted{color:var(--nav-muted)}.eb-macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.eb-macros article{background:var(--nav-surface);border-radius:22px;padding:15px 8px;display:grid;gap:6px;text-align:center;min-width:0}.eb-macros article:first-child{border-radius:30px 12px 12px 30px}.eb-macros article:last-child{border-radius:12px 30px 30px 12px}.eb-macros strong{font-size:23px;letter-spacing:-.7px}.eb-macros small{font-size:11px}.eb-panel{background:var(--nav-surface);border-radius:28px;padding:17px;margin:7px 0}.eb-panel h3{margin:0;font-size:18px}.eb-meal{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;border-top:1px solid var(--nav-outline)}.eb-meal small{display:block;color:var(--nav-muted);font-size:12px}.eb-meal button{border-radius:50%;width:36px;height:36px;padding:0;flex:none}.wfit-design .eb-primary{background:var(--nav-primary);color:var(--nav-on);border:0;border-radius:100px;padding:12px 16px;font-weight:730;min-height:44px}.eb-wide{width:100%;margin:12px 0}.eb-symbol{width:48px;height:48px;border-radius:22px 35px 22px 35px;display:grid;place-items:center;background:var(--nav-primary);color:var(--nav-on);flex:none}.eb-hero .eb-symbol{width:68px;height:68px}.eb-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}.wfit-design .eb-tools button{display:flex;align-items:center;text-align:left;gap:9px;padding:12px;min-height:90px;background:var(--nav-surface);color:var(--nav-ink);border:0;border-radius:26px 12px 12px 26px}.wfit-design .eb-tools button:nth-child(even){border-radius:12px 26px 26px 12px}.wfit-design .eb-tools button[aria-pressed=true]{background:var(--nav-container);color:var(--nav-oncontainer);border-radius:30px}.eb-tools b,.eb-tools small{display:block}.eb-tools b{font-size:18px}.eb-tools small{font-size:11px;line-height:1.3}.eb-tools .eb-symbol{width:38px;height:38px}.eb-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.eb-fields input,.eb-fields select{width:100%;min-width:0;background:var(--nav-outline);color:var(--nav-ink);border:0;border-radius:16px;padding:15px;font-size:20px}.eb-fields label{font-size:13px}.eb-calculators .calc-result{background:var(--nav-container);color:var(--nav-oncontainer);border-radius:24px}.wfit-design.eb-login{min-height:100svh;background:var(--nav-bg);color:var(--nav-ink)}.eb-login-main{width:min(100%,480px);min-height:100svh;margin:auto;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:space-between;gap:28px}.eb-login-main header b{letter-spacing:3px;font-size:13px}.eb-login-intro{display:grid;justify-items:center;text-align:center;gap:24px}.eb-login-mark{display:grid;place-items:center;width:154px;height:154px;background:var(--nav-container);border-radius:52px 52px 24px 52px;box-shadow:0 14px 34px #0003}.eb-login-mark img{object-fit:contain}.wfit-design .eb-login-intro h1{font-size:clamp(38px,9vw,52px);line-height:1.02;letter-spacing:-2.1px;font-weight:780;margin:0;text-align:center}.eb-login-intro h1 span{color:var(--nav-primary)}.eb-login-intro p{max-width:330px;font-size:16px;line-height:1.55;color:var(--nav-muted);margin:0}.eb-signin{display:grid;gap:14px}.wfit-design .eb-google{width:100%;display:flex;align-items:center;justify-content:center;gap:13px;min-height:60px;border:0;border-radius:100px;background:var(--nav-primary);color:var(--nav-on);font-size:16px;font-weight:680}.eb-google span{background:#fff;border-radius:50%;width:32px;height:32px;display:grid;place-items:center}.eb-google svg{width:20px;height:20px}.eb-signin p{display:flex;justify-content:center;align-items:center;gap:6px;color:var(--nav-muted);font-size:12px;text-align:center;margin:0}.wfit-design .eb-email-toggle{background:none;border:0;color:var(--nav-muted);font-size:12px;padding:6px}.eb-login-main footer{text-align:center;font-size:11px;color:var(--nav-muted)}.eb-login-email{width:100%}.eb-skeleton{display:grid!important;gap:10px}.eb-sk-card{display:grid;gap:12px;padding:18px;border-radius:26px;background:var(--nav-surface)}.eb-sk-card.eb-row{display:flex}.eb-sk-hero{background:var(--nav-container);padding:22px;border-radius:32px 32px 16px 32px}.eb-sk{height:12px;background:var(--nav-outline);border-radius:100px;position:relative;overflow:hidden}.eb-sk-hero .eb-sk{background:color-mix(in srgb,var(--nav-primary) 22%,transparent)}.eb-sk.big{height:38px;width:45%;border-radius:13px}.eb-sk.title{height:19px;width:65%}.eb-sk.medium{width:62%}.eb-sk.short{width:36%}.eb-sk.circle{width:50px;height:50px;border-radius:18px;flex:none}.eb-sk-grow{flex:1;display:grid;gap:9px}.eb-sk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.eb-sk-grid .eb-sk-card{padding:13px;min-width:0}.eb-sk-chart{display:flex;align-items:end;height:105px;gap:9px}.eb-sk-chart .eb-sk{flex:1;border-radius:8px 8px 3px 3px}.eb-sk-loader{height:7px;border-radius:99px;background:var(--nav-outline);position:relative;overflow:hidden}.eb-startup{min-height:100svh;padding:24px;background:var(--nav-bg)}@media(prefers-reduced-motion:no-preference){.eb-sk:after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 15%,color-mix(in srgb,var(--nav-primary) 13%,transparent) 50%,transparent 85%);transform:translateX(-110%);animation:eb-shimmer 1.65s ease-in-out infinite}.eb-sk-loader:before{content:'';position:absolute;left:-40%;width:40%;height:100%;background:var(--nav-primary);border-radius:99px;animation:eb-linear 1.7s infinite}@keyframes eb-shimmer{to{transform:translateX(110%)}}@keyframes eb-linear{to{left:110%}}}@media(max-width:760px){.wfit-design:is([data-page='calculator'],[data-page='nutrition']) .main{padding:24px 16px max(120px,var(--navigation-reserve))}.wfit-design:is([data-page='calculator'],[data-page='nutrition']) .main>.top{display:none}}@media(max-width:350px){.eb-tools button{gap:6px!important;padding:9px!important}.eb-tools .eb-symbol{width:30px;height:30px}.eb-ring{width:85px}.eb-macros strong{font-size:18px}}
+.wfit-design .nutrition-overview {
+  display: grid;
+  gap: 16px;
+  padding: clamp(12px, 4vw, 22px);
+  border: 1px solid var(--border);
+  border-radius: 30px;
+  background: var(--card);
+  color: var(--text);
+}
+
+.wfit-design .nutrition-date {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 5px;
+  align-items: center;
+}
+.wfit-design .nutrition-date .round,
+.wfit-design .nutrition-date-label {
+  height: auto;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  background: var(--field-bg);
+  color: var(--text);
+}
+.wfit-design .nutrition-date .round { width: 44px; padding: 0; }
+.wfit-design .nutrition-date-label {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+
+.nutrition-energy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(76px, 24vw, 118px);
+  align-items: center;
+  gap: 8px;
+  padding: clamp(12px, 4vw, 20px);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  border-radius: 23px 23px 23px 10px;
+}
+.wfit-design .nutrition-energy h2 { font-size: .88rem; font-weight: 650; color: inherit; }
+.wfit-design .nutrition-energy p { margin-block: 5px; color: inherit; }
+.nutrition-calories { font-variant-numeric: tabular-nums; }
+.nutrition-calories strong {
+  font-size: clamp(27px, 9vw, 48px);
+  line-height: 1.1;
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
+}
+.nutrition-gauge { display: grid; place-items: center; }
+.nutrition-gauge > * { grid-area: 1 / 1; }
+.nutrition-gauge svg { width: 100%; }
+.nutrition-gauge span { font-size: clamp(.9rem, 4vw, 1.25rem); font-weight: 780; }
+.nutrition-gauge circle { fill: none; stroke: currentColor; stroke-width: 9px; }
+.nutrition-gauge-track { opacity: .2; }
+.nutrition-gauge-fill { stroke-linecap: round; }
+
+.nutrition-macros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 82px), 1fr));
+  gap: 6px;
+}
+.nutrition-macros article {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  padding: 9px;
+  border-radius: 15px;
+  background: var(--field-bg);
+}
+.nutrition-macros small { color: var(--muted); overflow-wrap: anywhere; }
+.nutrition-macros strong { font-size: 1.05rem; overflow-wrap: anywhere; }
+.wfit-design .nutrition-macros .bar { background: var(--nav-outline); }
+.nutrition-actions, .nutrition-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.wfit-design .nutrition-actions button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding-inline: 6px;
+  text-align: center;
+  white-space: normal;
+}
+.nutrition-actions svg, .nutrition-date-label svg { flex: none; }
+.wfit-design .nutrition-log-date { margin: 0; }
+.wfit-design .eb-diet .eb-panel { border: 1px solid var(--border); background: var(--card); color: var(--text); }
+.wfit-design .eb-diet .eb-meal button { color: var(--md-error); }
