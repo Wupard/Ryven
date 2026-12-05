@@ -18,6 +18,54 @@ const dayLabels = {
 const calendarDates = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' });
 const periods: Record<RoutinePeriod, string> = { morning: 'Sabah', evening: 'Akşam' };
 
+function WorkoutCalendar({ calendar, date, onHistory }: {
+  calendar: ReturnType<typeof workoutCalendar>; date: string; onHistory: () => void;
+}) {
+  const [selection, setSelection] = useState<string>();
+  const selected = calendar.find(day => day.date === selection) ?? calendar.at(-1)!;
+  const selectedStatus = selected.status === 'today' ? 'missing' : selected.status;
+  const logged = calendar.filter(day => day.status === 'complete').length;
+  const range = calendarDates.formatRange(
+    new Date(shiftDate(date, -29) + 'T12:00:00'), new Date(date + 'T12:00:00'));
+
+  return <article className="card home-consistency" aria-labelledby="home-calendar-title">
+    <header className="home-calendar-header">
+      <span className="home-calendar-icon"><Icon name="calendar" size={21} /></span>
+      <div><h2 id="home-calendar-title">Son 30 gün</h2><small>{range}</small></div>
+      <button type="button" className="home-link" onClick={onHistory} aria-label={`${logged} tamamlanan antrenman, geçmişi aç`}>
+        {logged} antrenman <Icon name="chevron" size={16} />
+      </button>
+    </header>
+    <div className="home-calendar-body">
+      <div className="completion-weekdays" aria-hidden="true">
+        {['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'].map(day => <span key={day}>{day}</span>)}
+      </div>
+      <ol className="completion-grid" aria-label="Günlük antrenman durumu">
+        {calendar.map(({ date: day, status }, index) => {
+          const dayStatus = status === 'today' ? 'missing' : status;
+          const label = `${dateLabel(new Date(day + 'T12:00:00'))} · ${dayLabels[dayStatus]}`;
+          return <li key={day} style={index === 0 ? { gridColumnStart: planDayIndex(day) + 1 } : undefined}>
+            <button type="button" data-status={dayStatus} aria-current={day === date ? 'date' : undefined}
+              aria-pressed={selected.date === day} aria-label={label} onClick={() => setSelection(day)}>
+              <time dateTime={day} aria-hidden="true">{Number(day.slice(-2))}</time>
+              <span className="completion-marker" aria-hidden="true" />
+            </button>
+          </li>;
+        })}
+      </ol>
+    </div>
+    <div className="home-calendar-selection" aria-live="polite">
+      <time dateTime={selected.date}>{selected.date === date ? 'Bugün · ' : ''}{calendarDates.format(new Date(selected.date + 'T12:00:00'))}</time>
+      <span data-status={selectedStatus}>{dayLabels[selectedStatus]}</span>
+    </div>
+    <ul className="completion-legend" aria-label="Antrenman durumları">
+      {(['complete', 'partial', 'rest', 'missing'] as const).map(status =>
+        <li key={status} data-status={status}>{dayLabels[status]}</li>)}
+      <li className="completion-today-key">Bugün</li>
+    </ul>
+  </article>;
+}
+
 function HomePosture({ store, date }: { store: FitnessStore; date: string }) {
   const [period, setPeriod] = useState<RoutinePeriod>();
   const sheet = useRef<HTMLDialogElement>(null);
@@ -92,9 +140,6 @@ export function Home({ store, date, draftScope, name, hasActiveSession, onNaviga
   const hasProgram = program.exercises.length > 0;
   const setCount = program.exercises.reduce((sum, exercise) => sum + exercise.sets, 0);
   const calendar = workoutCalendar(days, plan, date);
-  const calendarRange = calendarDates.formatRange(
-    new Date(shiftDate(date, -29) + 'T12:00:00'), new Date(date + 'T12:00:00'));
-  const logged = calendar.filter(day => day.status === 'complete').length;
   const week = weeklyTraining(days, date);
   const previousWeek = weeklyTraining(days, shiftDate(date, -7));
   const repetitionChange = week.reps !== undefined && previousWeek.reps ? 100 * (week.reps / previousWeek.reps - 1) : undefined;
@@ -154,32 +199,7 @@ export function Home({ store, date, draftScope, name, hasActiveSession, onNaviga
       </button>
     </div>
 
-    <article className="card home-consistency">
-      <div className="row between"><div><h2>Son 30 gün</h2><small>{calendarRange}</small></div>
-        <button type="button" className="home-link" onClick={onHistory} aria-label={`${logged} tamamlanan antrenman, geçmişi aç`}>
-          {logged} antrenman <Icon name="chevron" size={15} />
-        </button>
-      </div>
-      <div className="completion-weekdays" aria-hidden="true">
-        {['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pa'].map(day => <span key={day}>{day}</span>)}
-      </div>
-      <ol className="completion-grid" aria-label="Günlük antrenman durumu">
-        {calendar.map(({ date: day, status }, index) => {
-          const dayStatus = status === 'today' ? 'missing' : status;
-          const label = `${dateLabel(new Date(day + 'T12:00:00'))} · ${dayLabels[dayStatus]}`;
-          return <li key={day} data-status={dayStatus} aria-current={day === date ? 'date' : undefined}
-            style={index === 0 ? { gridColumnStart: planDayIndex(day) + 1 } : undefined} title={label}>
-            <span aria-hidden="true">{Number(day.slice(-2))}</span>
-            <span className="completion-day-label">{label}</span>
-          </li>;
-        })}
-      </ol>
-      <ul className="completion-legend" aria-label="Antrenman durumları">
-        {(['complete', 'partial', 'rest', 'missing'] as const).map(status =>
-          <li key={status} data-status={status}>{dayLabels[status]}</li>)}
-        <li className="completion-today-key">Bugün</li>
-      </ul>
-    </article>
+    <WorkoutCalendar calendar={calendar} date={date} onHistory={onHistory} />
 
     <div className="home-pair">
       <article className="card home-strength" data-direction={strength.change === undefined ? undefined : strengthDirection(strength.change)}>

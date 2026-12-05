@@ -65,15 +65,15 @@ function ExerciseRow({ exercise, lifts, days, date, readOnly, onSave, draftKey, 
   const countLabel = timed ? 'Süre (sn)' : 'Tekrar';
   const title = name !== exercise.options[0] || draftRows || savedSets.length ? name : exercise.options.join(' veya ');
 
-  function updateSet(index: number, field: keyof SetDraft, value: string, propagate = true) {
+  function updateSet(index: number, field: keyof SetDraft, value: string) {
     setError('');
     updateDraft(previous => {
       const sets = { ...previous?.sets };
       const nextRows = { ...sets[name] };
       for (let i = 0; i < savedRows.length; i++) {
         const override = nextRows[i]?.[field]?.override;
-        if (i === index || (propagate && index === 0 && !savedRows[i] && !override)) {
-          nextRows[i] = { ...nextRows[i], [field]: { value, ...(override || !propagate || index > 0 ? { override: true } : {}) } };
+        if (i === index || (field === 'kg' && index === 0 && !savedRows[i] && !override)) {
+          nextRows[i] = { ...nextRows[i], [field]: { value, ...(override || index > 0 ? { override: true } : {}) } };
         }
       }
       sets[name] = nextRows;
@@ -262,7 +262,7 @@ function ProgramExercise({ store, program, exercise, date, draftScope, onEdit, r
 }
 
 function ActiveProgramExercise({ exercise, restSeconds, onOpen, onEdit }: {
-  exercise: ActiveExercise; restSeconds: number; onOpen: () => void; onEdit?: () => void;
+  exercise: ActiveExercise; restSeconds?: number; onOpen: () => void; onEdit?: () => void;
 }) {
   const timed = exercise.name === exercise.timedOption;
   const completed = exercise.rows.filter((row, index) => row.done && readActiveSet(row, index + 1, timed)).length;
@@ -275,7 +275,7 @@ function ActiveProgramExercise({ exercise, restSeconds, onOpen, onEdit }: {
         <strong className="workout-exercise-name">{exercise.name}</strong>
         <small>{exercise.group} · {completed}/{exercise.rows.length} set
           {timed ? ' · Süreli' : exercise.target ? ` · ${exercise.target} tekrar` : ''}
-          {' · '}{minutesFormat.format((exercise.restSeconds ?? restSeconds) / 60)} dk
+          {restSeconds ? ` · ${minutesFormat.format(restSeconds / 60)} dk` : ' · Dinlenme kapalı'}
         </small>
       </span>
       <Icon name="chevron" size={17} />
@@ -364,7 +364,8 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
       {activeProgram.exercises.map((exercise, index) => {
         const planned = program.exercises[index];
         const canEditExercise = canEdit && planned?.group === exercise.group && planned.options.includes(exercise.name);
-        return <ActiveProgramExercise key={index} exercise={exercise} restSeconds={restSeconds}
+        return <ActiveProgramExercise key={index} exercise={exercise}
+          restSeconds={activeProgram.restDisabled ? undefined : activeProgram.restSeconds ?? exercise.restSeconds ?? restSeconds}
           onOpen={() => onStart(index)} onEdit={canEditExercise ? () => setEditing(index) : undefined} />;
       })}
     </ul> : program.exercises.length ? <ul className="workout-exercises" key={selected}>

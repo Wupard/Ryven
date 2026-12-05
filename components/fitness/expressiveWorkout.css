@@ -231,6 +231,49 @@
   background: var(--nav-surface);
 }
 .workout-tile:nth-child(even) { border-radius: 12px 32px 32px 32px; }
+.workout-timer-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.workout-timer-heading svg { flex-shrink: 0; color: var(--nav-muted); }
+.wfit-design .expressive-workout .workout-timer-trigger {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.wfit-design .expressive-workout .workout-timer-trigger:focus-visible {
+  outline: 2px solid var(--nav-primary);
+  outline-offset: -3px;
+}
+.wfit-design .expressive-workout .workout-skip {
+  position: relative;
+  z-index: 1;
+  background: var(--nav-container);
+  color: var(--nav-oncontainer);
+}
+.workout-tile[data-enabled='false'] .workout-value {
+  font-size: 1.25rem;
+  letter-spacing: 0;
+  color: var(--nav-muted);
+}
+.wfit-design .workout-timer-dialog .workout-timer-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.wfit-design .workout-timer-option input[type='checkbox'] { flex: none; width: 22px; height: 22px; }
+.active-workout-screen .workout-hero h2 { scroll-margin-top: 6rem; }
 .workout-value {
   font-size: 28px;
   font-weight: 780;
@@ -449,6 +492,35 @@
 .wfit-design .active-workout-screen .workout-set-footer {
   margin-top: 15px;
 }
+.workout-stepper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(3px, 1.8vw, 10px);
+  padding: 5px;
+  border: 1px solid var(--nav-outline);
+  border-radius: 24px;
+  background: var(--nav-surface);
+  font-variant-numeric: tabular-nums;
+}
+.workout-stepper > span { font-weight: 750; white-space: nowrap; }
+.workout-stepper > span small { color: var(--nav-muted); }
+.wfit-design .workout-stepper button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 46px;
+  padding: 0 5px;
+  border-radius: 18px 9px 9px 18px;
+  background: var(--nav-container);
+  color: var(--nav-oncontainer);
+  font-size: clamp(.72rem, 3.3vw, .9rem);
+  font-weight: 700;
+}
+.wfit-design .workout-stepper button:last-child { border-radius: 9px 18px 18px 9px; }
+.wfit-design .workout-stepper button:disabled { opacity: .45; }
+.workout-stepper button svg { flex: none; }
 .wfit-design .active-workout-screen .workout-set-footer .workout-cta {
   display: flex;
   align-items: center;

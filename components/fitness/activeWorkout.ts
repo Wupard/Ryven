@@ -5,7 +5,7 @@ export function activeSessionKey(scope: string) {
   return `${scope}:active-session`;
 }
 
-export type ActiveSet = { id: string; kg: string; count: string; done: boolean };
+export type ActiveSet = { id: string; kg: string; count: string; done: boolean; kgOverride?: boolean };
 export type ActiveExercise = PlannedExercise & { name: string; rows: ActiveSet[] };
 
 export type ActiveSession = {
@@ -13,6 +13,9 @@ export type ActiveSession = {
   date: string;
   start: number;
   finish?: number;
+  elapsed?: { milliseconds: number; resumedAt?: number };
+  restDisabled?: boolean;
+  restSeconds?: number;
   restUntil?: number;
   index: number;
   planIndex: number;
@@ -24,13 +27,48 @@ export function emptySet(): ActiveSet {
   return { id: crypto.randomUUID(), kg: '', count: '', done: false };
 }
 
-export function startSession(program: PlanDay, date: string, planIndex: number): ActiveSession {
+export function setActiveWeight(rows: ActiveSet[], index: number, kg: string, timed: boolean): ActiveSet[] {
+  return rows.map((row, rowIndex) => {
+    if (rowIndex === index) {
+      const next = { ...row, kg, kgOverride: index > 0 };
+      return { ...next, done: row.done && Boolean(readActiveSet(next, index + 1, timed)) };
+    }
+    if (index === 0 && !row.done && !(row.kgOverride ?? Boolean(row.kg))) {
+      return { ...row, kg, kgOverride: false };
+    }
+    return row;
+  });
+}
+
+export type WorkoutTimerPreferences = { elapsedEnabled?: boolean; restEnabled?: boolean; restSeconds?: number };
+
+export function startSession(program: PlanDay, date: string, planIndex: number, timers?: WorkoutTimerPreferences): ActiveSession {
   return {
     id: crypto.randomUUID(), date, start: Date.now(), index: 0, planIndex,
+    ...(timers?.elapsedEnabled === false ? { elapsed: { milliseconds: 0 } } : {}),
+    ...(timers?.restEnabled === false ? { restDisabled: true } : {}),
+    ...(timers?.restSeconds !== undefined ? { restSeconds: timers.restSeconds } : {}),
     program: { day: program.day, id: program.id ?? program.day, name: program.name },
     exercises: program.exercises.map(exercise => ({
       ...exercise, name: exercise.options[0], rows: Array.from({ length: exercise.sets }, emptySet),
     })),
+  };
+}
+
+export function elapsedParts(session: ActiveSession) {
+  return session.elapsed ?? { milliseconds: 0, resumedAt: session.start };
+}
+
+export function elapsedMilliseconds(session: ActiveSession, now: number) {
+  const { milliseconds, resumedAt } = elapsedParts(session);
+  return milliseconds + (resumedAt === undefined ? 0 : Math.max(0, now - resumedAt));
+}
+
+export function setElapsedEnabled(session: ActiveSession, enabled: boolean, now: number): ActiveSession {
+  if (enabled === (elapsedParts(session).resumedAt !== undefined)) return session;
+  return {
+    ...session,
+    elapsed: { milliseconds: elapsedMilliseconds(session, now), resumedAt: enabled ? now : undefined },
   };
 }
 
@@ -53,11 +91,15 @@ export function workoutEntry(session: ActiveSession): WorkoutEntry | undefined {
     return sets.length ? [{ name: exercise.name, group: exercise.group, sets }] : [];
   });
   if (!lifts.length) return undefined;
-  const durationSeconds = Math.max(0, Math.floor((session.finish - session.start) / 1000));
+  const milliseconds = elapsedMilliseconds(session, session.finish);
+  const durationSeconds = Math.floor(milliseconds / 1000);
   return {
     id: session.id, name: session.program.name, programId: session.program.id, programDay: session.program.day,
     lifts, completed: true,
-    durationSeconds, minutes: Math.min(1440, Math.max(1, Math.round(durationSeconds / 60))),
+    durationSeconds,
+    ...(milliseconds > 0 || elapsedParts(session).resumedAt !== undefined
+      ? { minutes: Math.min(1440, Math.max(1, Math.round(durationSeconds / 60))) }
+      : {}),
   };
 }
 

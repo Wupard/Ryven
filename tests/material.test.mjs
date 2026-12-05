@@ -110,6 +110,37 @@ test('active workout retains timed sets and stores the finished session only onc
   assert.deepEqual(first.meals, []);
 });
 
+test('first-set weight fills unfinished sets and preserves manual weights and repetitions', async () => {
+  const { setActiveWeight } = await vite.ssrLoadModule('/components/fitness/activeWorkout.ts');
+  const rows = [
+    { id: 'first', kg: '', count: '8', done: false },
+    { id: 'second', kg: '', count: '6', done: false },
+    { id: 'third', kg: '', count: '', done: false },
+    { id: 'complete', kg: '40', count: '5', done: true },
+  ];
+  const filled = setActiveWeight(rows, 0, '55.5', false);
+  assert.deepEqual(filled.map(row => [row.kg, row.count]), [['55.5', '8'], ['55.5', '6'], ['55.5', ''], ['40', '5']]);
+  const changed = setActiveWeight(setActiveWeight(filled, 1, '50', false), 0, '60', false);
+  assert.deepEqual(changed.map(row => row.kg), ['60', '50', '60', '40']);
+});
+
+test('pausing workout timing excludes the paused interval from the saved duration', async () => {
+  const { setElapsedEnabled, startSession, workoutEntry } = await vite.ssrLoadModule('/components/fitness/activeWorkout.ts');
+  const program = { day: 'Cuma', name: 'Kuvvet', exercises: [{ group: 'Sırt', options: ['Row'], sets: 1 }] };
+  const session = startSession(program, day, 4);
+  session.exercises[0].rows[0] = { id: 'row', kg: '40', count: '8', done: true };
+  const paused = setElapsedEnabled(session, false, session.start + 20_000);
+  assert.equal(workoutEntry({ ...paused, finish: session.start + 90_000 }).durationSeconds, 20);
+  const resumed = setElapsedEnabled(paused, true, session.start + 90_000);
+  assert.equal(workoutEntry({ ...resumed, finish: session.start + 120_000 }).durationSeconds, 50);
+  const untimed = startSession(program, day, 4, { elapsedEnabled: false, restEnabled: false, restSeconds: 45 });
+  assert.equal(untimed.restDisabled, true);
+  assert.equal(untimed.restSeconds, 45);
+  const entry = workoutEntry({ ...untimed, exercises: session.exercises, finish: untimed.start + 180_000 });
+  assert.equal(entry.durationSeconds, 0);
+  assert.equal(entry.minutes, undefined);
+});
+
 test('previous-week set loading matches the exact date, muscle group and set type', () => {
   const press = { name: 'Press', group: 'Göğüs' };
   const valid = { number: '1', kg: '42.5', reps: '8' };

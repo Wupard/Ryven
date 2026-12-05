@@ -14,7 +14,7 @@
 }
 
 .wfit-design .material-home .card { padding: 15px; }
-.wfit-design .material-home :is(.home-consistency, .home-weight) :is(h2, h3) { font-size: .95rem; }
+.wfit-design .material-home .home-weight h3 { font-size: .95rem; }
 .wfit-design .material-home > .workout-home {
   order: 0;
   min-height: 0;
@@ -104,32 +104,98 @@
   gap: 5px;
 }
 
+.wfit-design .material-home .home-consistency {
+  min-width: 0;
+  border-radius: 28px;
+  padding: clamp(11px, 3.6vw, 19px);
+  border: 1px solid var(--border);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--md-primary) 9%, var(--card)), var(--card) 54%);
+}
+
+.wfit-design .home-calendar-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(5px, 2vw, 10px);
+  margin-bottom: 13px;
+}
+
+.wfit-design .home-calendar-header h2 {
+  margin: 0;
+  font-size: clamp(1rem, 4.5vw, 1.22rem);
+  line-height: 1.15;
+}
+
+.wfit-design .home-calendar-header small { font-size: .75rem; }
+
+.wfit-design .home-calendar-icon {
+  display: grid;
+  place-items: center;
+  width: clamp(32px, 9vw, 43px);
+  height: clamp(32px, 9vw, 43px);
+  border-radius: 14px;
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+.wfit-design .home-calendar-header .home-link {
+  min-height: 36px;
+  padding-inline: 7px;
+  background: var(--field-bg);
+  white-space: nowrap;
+}
+
+.wfit-design .home-calendar-body {
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--field-bg) 60%, var(--card));
+}
+
 .wfit-design .completion-weekdays {
-  margin-block: 12px 6px;
+  margin-block: 2px 7px;
   color: var(--muted);
   text-align: center;
   font-size: .72rem;
   font-weight: 650;
 }
 
-.wfit-design .material-home .completion-grid li {
+.wfit-design .material-home .completion-grid button {
   display: grid;
+  grid-template-rows: auto 4px;
+  align-content: center;
   place-items: center;
-  height: clamp(27px, 8vw, 39px);
-  border: 1px solid var(--home-day-border, var(--border));
-  border-radius: 10px;
-  background: var(--home-day-fill, var(--field-bg));
+  gap: 3px;
+  width: 100%;
+  min-height: clamp(34px, 10vw, 44px);
+  padding: 2px;
+  border: 1px solid var(--home-day-border, transparent);
+  border-radius: 11px;
+  background: var(--home-day-fill, var(--card));
   color: var(--home-day-text, var(--text));
   font-size: .78rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
 
-.wfit-design .material-home .completion-grid li[aria-current='date'] {
-  outline: 2px solid var(--md-primary);
-  outline-offset: 1px;
-  font-weight: 850;
+.wfit-design .material-home .completion-grid button:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
 }
+
+.wfit-design .material-home .completion-grid button[aria-pressed='true'] {
+  outline: 1px solid var(--md-primary);
+  outline-offset: 1px;
+}
+
+.wfit-design .material-home .completion-grid button:focus-visible {
+  outline: 2px solid var(--md-primary);
+  outline-offset: 2px;
+}
+
+.wfit-design .completion-grid [aria-current='date'] { font-weight: 850; border-color: var(--md-primary); }
+.wfit-design .completion-marker { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.wfit-design [data-status='missing'] .completion-marker { opacity: 0; }
+.wfit-design .completion-grid [aria-current='date'] .completion-marker { width: 10px; opacity: 1; }
 
 .wfit-design .material-home [data-status='complete'] {
   --home-day-fill: var(--md-primary);
@@ -150,7 +216,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 5px 10px;
-  margin-top: 10px;
+  margin-top: 9px;
   font-size: .73rem;
   color: var(--muted);
 }
@@ -166,16 +232,30 @@
 }
 
 .wfit-design .completion-legend .completion-today-key::before {
-  border: 2px solid var(--md-primary);
+  height: 3px;
+  border: 0;
+  border-radius: 4px;
+  background: currentColor;
 }
 
-.wfit-design .completion-day-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.wfit-design .home-calendar-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 9px 2px 0;
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+.wfit-design .home-calendar-selection span {
+  padding: 3px 8px;
+  border-radius: 100px;
+  background: var(--home-day-fill, var(--field-bg));
+  color: var(--home-day-text, var(--muted));
+  font-size: .74rem;
+  font-weight: 650;
 }
 
 .wfit-design .material-home .home-link {

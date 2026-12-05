@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { type ActiveSession, emptySet, readActiveSet } from './activeWorkout';
+import { ArrowLeft, ArrowRight, Settings2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { type ActiveSession, emptySet, elapsedMilliseconds, elapsedParts, readActiveSet, setActiveWeight, setElapsedEnabled, type WorkoutTimerPreferences } from './activeWorkout';
 import type { FitnessStore } from './data';
 import { findRecordedSet, previousWeekSets, recordedNumber } from './trainingMetrics';
 import { updateRestNotification } from './restNotification';
@@ -12,19 +13,67 @@ export function WorkoutFlower() {
   </svg>;
 }
 
-function WorkoutClocks({ start, finish, restUntil, onSkip }: Pick<ActiveSession, 'start' | 'finish' | 'restUntil'> & {
-  onSkip: () => void;
+type TimerKind = 'elapsed' | 'rest';
+
+function TimerTile({ label, value, enabled, decorative, onSettings, children }: {
+  label: string; value: string; enabled: boolean; decorative?: boolean; onSettings?: () => void;
+  children?: React.ReactNode;
 }) {
-  const elapsed = useElapsed(finish ? undefined : start);
-  const rest = useCountdown(restUntil) ?? 0;
-  return <div className="workout-clock-grid">
-    <div className="workout-tile"><small>Geçen süre</small><div className="workout-value" role="timer">
-      {clock(finish ? Math.max(0, Math.floor((finish - start) / 1000)) : elapsed).padStart(5, '0')}
-    </div></div>
-    <div className="workout-tile"><WorkoutFlower /><small>Dinlenme</small>
-      <div className="workout-value" role="timer" aria-label="Kalan dinlenme">{clock(rest).padStart(5, '0')}</div>
-      <button type="button" className="workout-soft" disabled={!rest} onClick={onSkip}>Atla</button>
+  const press = useRef<{ x: number; y: number; timeout: number } | undefined>(undefined);
+  function cancelPress() {
+    window.clearTimeout(press.current?.timeout);
+    press.current = undefined;
+  }
+  useEffect(() => cancelPress, []);
+
+  return <div className="workout-tile" data-enabled={enabled}>
+    {decorative && <WorkoutFlower />}
+    <div className="workout-timer-heading"><small>{label}</small>
+      {onSettings && <Settings2 size={16} aria-hidden="true" />}
     </div>
+    <div className="workout-value" role={enabled ? 'timer' : undefined} aria-label={enabled ? label : undefined}>
+      {enabled ? value : 'Kapalı'}
+    </div>
+    {onSettings && <button type="button" className="workout-timer-trigger" aria-label={`${label} ayarları`}
+      aria-haspopup="dialog" onClick={onSettings} onContextMenu={event => event.preventDefault()}
+      onPointerDown={event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        cancelPress();
+        const button = event.currentTarget;
+        press.current = {
+          x: event.clientX, y: event.clientY,
+          timeout: window.setTimeout(() => {
+            cancelPress();
+            button.focus({ preventScroll: true });
+            onSettings();
+          }, 500),
+        };
+      }}
+      onPointerMove={event => {
+        const origin = press.current;
+        if (origin && Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 10) cancelPress();
+      }}
+      onPointerCancel={cancelPress} onPointerUp={cancelPress} onPointerLeave={cancelPress} />}
+    {children}
+  </div>;
+}
+
+function WorkoutClocks({ session, onSkip, onSettings }: {
+  session: ActiveSession; onSkip: () => void; onSettings: (timer: TimerKind) => void;
+}) {
+  const { milliseconds, resumedAt } = elapsedParts(session);
+  const elapsed = useElapsed(session.finish || resumedAt === undefined ? undefined : resumedAt - milliseconds);
+  const elapsedValue = session.finish
+    ? Math.floor(elapsedMilliseconds(session, session.finish) / 1000)
+    : resumedAt === undefined ? Math.floor(milliseconds / 1000) : elapsed;
+  const rest = useCountdown(session.restDisabled ? undefined : session.restUntil) ?? 0;
+  return <div className="workout-clock-grid">
+    <TimerTile label="Geçen süre" value={clock(elapsedValue).padStart(5, '0')} enabled={resumedAt !== undefined}
+      onSettings={session.finish ? undefined : () => onSettings('elapsed')} />
+    <TimerTile label="Dinlenme" value={clock(rest).padStart(5, '0')} enabled={!session.restDisabled} decorative
+      onSettings={session.finish ? undefined : () => onSettings('rest')}>
+      {rest > 0 && <button type="button" className="workout-soft workout-skip" onClick={onSkip}>Atla</button>}
+    </TimerTile>
   </div>;
 }
 
@@ -39,7 +88,7 @@ export function PreviousWeekButton({ available, disabled, onLoad, unavailableLab
   </div>;
 }
 
-export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDiscard, busy, status, defaultRest }: {
+export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDiscard, busy, status, defaultRest, onTimerPreference }: {
   session: ActiveSession;
   days: FitnessStore['data']['days'];
   update: (change: (session: ActiveSession) => ActiveSession) => void;
@@ -49,10 +98,13 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
   busy: boolean;
   status: string;
   defaultRest: number;
+  onTimerPreference: (preference: WorkoutTimerPreferences) => void;
 }) {
   const [error, setError] = useState('');
   const [removing, setRemoving] = useState<number>();
   const [discarding, setDiscarding] = useState(false);
+  const [timerSettings, setTimerSettings] = useState<{ kind: TimerKind; enabled: boolean }>();
+  const exerciseHeading = useRef<HTMLHeadingElement>(null);
   const exercise = session.exercises[session.index];
   const timed = exercise.name === exercise.timedOption;
   const rows = session.exercises.flatMap(item => item.rows);
@@ -60,6 +112,7 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
   const exerciseDone = exercise.rows.filter(row => row.done).length;
   const current = exercise.rows.findIndex(row => !row.done);
   const locked = Boolean(session.finish);
+  const restSeconds = session.restSeconds ?? exercise.restSeconds ?? defaultRest;
   const lastSets = previousWeekSets(days, session.date, exercise, timed);
   const canLoad = exercise.rows.some((row, index) => !row.done && findRecordedSet(lastSets, index + 1));
 
@@ -73,6 +126,7 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
         return {
           ...row,
           kg: recordedNumber(set.kg)?.toString() ?? '',
+          kgOverride: index > 0,
           count: String('seconds' in set ? set.seconds : set.reps),
         };
       }),
@@ -89,6 +143,39 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
     update(previous => ({ ...previous, index: Math.min(previous.exercises.length - 1, Math.max(0, previous.index + offset)) }));
   }
 
+  function selectFromFooter(offset: number) {
+    select(offset);
+    requestAnimationFrame(() => {
+      exerciseHeading.current?.focus({ preventScroll: true });
+      exerciseHeading.current?.scrollIntoView({ block: 'start' });
+    });
+  }
+
+  function openTimerSettings(kind: TimerKind) {
+    setTimerSettings({ kind, enabled: kind === 'elapsed' ? elapsedParts(session).resumedAt !== undefined : !session.restDisabled });
+  }
+
+  async function saveTimerSettings(form: FormData) {
+    if (!timerSettings || locked) return false;
+    const { kind, enabled } = timerSettings;
+    const now = Date.now();
+    if (kind === 'elapsed') {
+      update(previous => setElapsedEnabled(previous, enabled, now));
+      onTimerPreference({ elapsedEnabled: enabled });
+      return true;
+    }
+    const value = form.get('restSeconds');
+    const seconds = enabled && typeof value === 'string' ? Number(value) : restSeconds;
+    if (enabled && (!Number.isInteger(seconds) || seconds < 0 || seconds > 3600)) return false;
+    const changed = seconds !== restSeconds;
+    const restUntil = !enabled || seconds === 0 ? undefined
+      : changed && (session.restUntil ?? 0) > now ? now + seconds * 1000 : session.restUntil;
+    update(previous => ({ ...previous, restDisabled: !enabled, restSeconds: changed ? seconds : previous.restSeconds, restUntil }));
+    onTimerPreference({ restEnabled: enabled, ...(changed ? { restSeconds: seconds } : {}) });
+    if (restUntil !== session.restUntil) updateRestNotification(restUntil);
+    return true;
+  }
+
   function editExercise(change: (previous: typeof exercise) => typeof exercise, restUntil?: number) {
     if (locked) return;
     update(previous => ({
@@ -103,7 +190,7 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
     <section className="workout-hero">
       <WorkoutFlower />
       <small>Aktif oturum</small>
-      <h2>{exercise.name}</h2>
+      <h2 ref={exerciseHeading} tabIndex={-1}>{exercise.name}</h2>
       <p className="workout-exercise-target">{exercise.sets} set
         {timed ? ' · Süreli' : exercise.target ? ` · ${exercise.target} tekrar` : ''}
       </p>
@@ -117,12 +204,14 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
           onClick={() => select(1)}>→</button>
       </div>
     </section>
-    <WorkoutClocks {...session} onSkip={skipRest} />
+    <WorkoutClocks session={session} onSkip={skipRest} onSettings={openTimerSettings} />
 
     <div className="workout-sectionhead">
       <div><h2>Setler</h2><small className="workout-set-counter" aria-live="polite">{exerciseDone} / {exercise.rows.length} set tamamlandı</small></div>
       <button type="button" className="workout-round workout-add-set" disabled={locked || exercise.rows.length >= 30}
-        onClick={() => editExercise(previous => ({ ...previous, rows: [...previous.rows, emptySet()] }))}>
+        onClick={() => editExercise(previous => ({
+          ...previous, rows: [...previous.rows, { ...emptySet(), kg: previous.rows[0].kg, kgOverride: false }],
+        }))}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <path d="M12 5v14M5 12h14" />
         </svg>Set ekle
@@ -143,7 +232,8 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
             <input aria-label={`Set ${index + 1} kilogram`} type="number" inputMode="decimal" min={0} step="any"
               value={row.kg} readOnly={locked} placeholder="—" onChange={event => {
                 const kg = event.target.value;
-                change({ kg, done: row.done && Boolean(readActiveSet({ ...row, kg }, index + 1, timed)) });
+                setError('');
+                editExercise(previous => ({ ...previous, rows: setActiveWeight(previous.rows, index, kg, timed) }));
               }} /><span>kg</span>
           </label>
           <label className="workout-set-field">
@@ -161,8 +251,7 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
                   setError(`${index + 1}. setin ${timed ? 'süresini' : 'tekrar sayısını'} ve varsa ağırlığını kontrol et.`);
                   return;
                 }
-                const rest = exercise.restSeconds ?? defaultRest;
-                const deadline = checked && rest > 0 ? Date.now() + rest * 1000 : undefined;
+                const deadline = checked && !session.restDisabled && restSeconds > 0 ? Date.now() + restSeconds * 1000 : undefined;
                 change({ done: checked }, deadline);
                 if (deadline) updateRestNotification(deadline);
               }} />
@@ -175,6 +264,15 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
     <PreviousWeekButton available={canLoad} disabled={locked || busy} onLoad={loadPreviousWeek}
       unavailableLabel={lastSets.length ? 'Yüklenecek boş kayıt yok.' : undefined} />
     <div className="workout-set-footer">
+      <nav className="workout-stepper" aria-label="Hareketler arasında gezin">
+        <button type="button" aria-label="Önceki hareket" disabled={!session.index} onClick={() => selectFromFooter(-1)}>
+          <ArrowLeft size={20} aria-hidden="true" /><span>Önceki</span>
+        </button>
+        <span aria-hidden="true">{session.index + 1}<small> / {session.exercises.length}</small></span>
+        <button type="button" aria-label="Sonraki hareket" disabled={session.index + 1 === session.exercises.length} onClick={() => selectFromFooter(1)}>
+          <span>Sonraki</span><ArrowRight size={20} aria-hidden="true" />
+        </button>
+      </nav>
       <button className="workout-cta" type="button" disabled={busy || locked} onClick={() => {
         if (!done) setError('Önce en az bir set tamamla.');
         else {
@@ -199,5 +297,17 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
       }}><p>Bu set oturumdan kaldırılacak.</p></FormDialog>
     <FormDialog saving={false} open={discarding} title="Oturum iptal edilsin mi?" submitLabel="Oturumu iptal et" onClose={() => setDiscarding(false)}
       onSave={async () => { updateRestNotification(); onDiscard(); return true; }}><p>Bu oturumdaki kaydedilmemiş setler kaldırılacak.</p></FormDialog>
+    {timerSettings && <FormDialog saving={false} open title={timerSettings.kind === 'elapsed' ? 'Antrenman süresi' : 'Dinlenme süresi'}
+      className="workout-timer-dialog" onClose={() => setTimerSettings(undefined)} onSave={saveTimerSettings}>
+      <label className="workout-timer-option">
+        <span>{timerSettings.kind === 'elapsed' ? 'Antrenman süresini ölç' : 'Set arası sayacı çalıştır'}</span>
+        <input type="checkbox" role="switch" checked={timerSettings.enabled}
+          onChange={event => setTimerSettings({ ...timerSettings, enabled: event.target.checked })} />
+      </label>
+      {timerSettings.kind === 'rest' && <label>Set arası süre (saniye)
+        <input name="restSeconds" type="number" inputMode="numeric" min={0} max={3600} step={1}
+          required disabled={!timerSettings.enabled} defaultValue={restSeconds} />
+      </label>}
+    </FormDialog>}
   </div>;
 }

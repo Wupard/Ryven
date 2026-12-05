@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import confetti from 'canvas-confetti';
 import { clearedWorkoutHistory, FitnessStore, WorkoutEntry } from './data';
 import { MovementStats, SetBreakdown } from './TrainingInsights';
 import { MotionList } from './MotionList';
@@ -7,7 +8,7 @@ import { LiftHistory, WorkoutProgram } from './WorkoutProgram';
 import { accountPlan, type PlanDay, planDayIndex } from './workoutPlan';
 import { recordedLifts, recordedSets, recordedWorkouts } from './trainingMetrics';
 import { ActiveWorkout } from './ActiveWorkout';
-import { type ActiveSession, activeSessionKey, appendWorkout, startSession, workoutEntry } from './activeWorkout';
+import { type ActiveSession, type WorkoutTimerPreferences, activeSessionKey, appendWorkout, startSession, workoutEntry } from './activeWorkout';
 import './expressiveWorkout.css';
 import { useWorkoutDraft, workoutDraftScope } from './workoutDraft';
 
@@ -62,6 +63,7 @@ export function Workout({ accountId, store, date, startDay, onStarted }: {
   const draftScope = workoutDraftScope(accountId, store.account.resetId);
   const [cachedPlan, updateCachedPlan] = useWorkoutDraft<{ plan?: PlanDay[]; rest?: number }>(`${draftScope}:plan-cache`);
   const [session, updateSession] = useWorkoutDraft<ActiveSession>(activeSessionKey(draftScope));
+  const [timers, updateTimers] = useWorkoutDraft<WorkoutTimerPreferences>(`${draftScope}:timers`);
   // Opening Program from navigation always shows the plan; only an explicit start/resume opens the session.
   const [sessionOpen, setSessionOpen] = useState(false);
   const [sessionError, setSessionError] = useState('');
@@ -84,7 +86,7 @@ export function Workout({ accountId, store, date, startDay, onStarted }: {
     const program = plan[index];
     if (!session && (!canStart || !program?.exercises.length)) return;
     if (!session) {
-      updateSession(previous => previous ?? startSession(program, date, index));
+      updateSession(previous => previous ?? startSession(program, date, index, timers));
       setSessionError('');
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -120,11 +122,21 @@ export function Workout({ accountId, store, date, startDay, onStarted }: {
     });
   }, [session, ready, store.updateDay, updateSession]);
 
+  function finishWorkout() {
+    const finish = Date.now();
+    updateSession(previous => previous ? { ...previous, finish: previous.finish ?? finish, restUntil: undefined } : previous);
+    void confetti({
+      particleCount: 100, spread: 85, startVelocity: 39, origin: { y: .72 },
+      disableForReducedMotion: true, zIndex: 1000,
+    });
+  }
+
   if (session && sessionOpen) {
     return <section className="page workout-page">
       <ActiveWorkout session={session} days={store.data.days} defaultRest={defaultRest} busy={store.saving}
         status={sessionError || (session.finish && !ready ? 'Antrenman cihazda saklandı. Bağlantı gelince kaydedilecek.' : '')}
         update={change => updateSession(previous => previous ? change(previous) : previous)}
+        onTimerPreference={preference => updateTimers(previous => ({ ...previous, ...preference }))}
         onProgram={() => {
           updateSelectedDay(() => session.planIndex);
           setTab(0);
@@ -132,7 +144,7 @@ export function Workout({ accountId, store, date, startDay, onStarted }: {
           window.scrollTo({ top: 0, behavior: 'instant' });
         }}
         onDiscard={() => { updateSession(() => undefined); setSessionOpen(false); }}
-        onFinish={() => updateSession(previous => previous ? { ...previous, finish: previous.finish ?? Date.now(), restUntil: undefined } : undefined)} />
+        onFinish={finishWorkout} />
       {sessionError && <button type="button" className="secondary" disabled={!ready || store.saving} onClick={() => {
         writeAttempt.current = undefined;
         setSessionError('');
