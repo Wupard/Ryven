@@ -36,7 +36,7 @@ export function MusclePanel({store,date}:{store:FitnessStore;date:string}) {
 }
 export function ReportPanel({workout,store,date,onClose}:{workout:WorkoutEntry;store:FitnessStore;date:string;onClose?:()=>void}) {
   const r=workoutReport(workout,store.data.days,date);
-  return <section className="intel-panel" aria-label="Antrenman bitiş raporu"><h2>{onClose?'Antrenman kaydedildi!':'Seans raporu'}</h2><p>{workout.name}</p><div className="intel-metrics"><div><small>Hareket</small><b>{r.exercises}</b></div><div><small>Çalışma seti</small><b>{r.sets}</b></div><div><small>Tekrar</small><b>{r.reps}</b></div><div><small>Hacim</small><b>{metric(r.volume)} kg</b></div><div><small>Süre</small><b>{r.minutes===undefined?'—':r.minutes+' dk'}</b></div><div><small>1RM rekoru</small><b>{r.records.length}</b></div></div>{r.records.length>0&&<p>Yeni tahmini 1RM rekorları: {r.records.join(', ')}</p>}<p className="muted">Hacim yalnızca ağırlığı kayıtlı tekrarlı setlerden hesaplanır.</p>{onClose&&<button type="button" className="secondary" onClick={onClose}>Geçmişe dön</button>}</section>;
+  return <section className="intel-panel" aria-label="Antrenman bitiş raporu"><h2>{onClose?'Antrenman kaydedildi!':'Seans raporu'}</h2><p>{workout.name}</p><div className="intel-metrics"><div><small>Hareket</small><b>{r.exercises}</b></div><div><small>Çalışma seti</small><b>{r.sets}</b></div><div><small>Tekrar</small><b>{r.reps}</b></div><div><small>Hacim</small><b>{metric(r.volume)} kg</b></div><div><small>Süre</small><b>{r.minutes===undefined?'—':r.minutes+' dk'}</b></div><div><small>1RM rekoru</small><b>{r.records.length}</b></div></div>{r.records.length>0&&<p>Yeni tahmini 1RM rekorları: {r.records.join(', ')}</p>}<p className="muted">Hacim yalnızca ağırlığı kayıtlı tekrarlı setlerden hesaplanır; ilk kayıt rekor olarak sayılmaz.</p>{onClose&&<button type="button" className="secondary" onClick={onClose}>Geçmişe dön</button>}</section>;
 }
 export function GoalPanel({store,date}:{store:FitnessStore;date:string}) {
   const t=store.data.targets??{}, profile=store.account.profile;
@@ -57,5 +57,5 @@ export function GoalPanel({store,date}:{store:FitnessStore;date:string}) {
       <label>Ağırlık (kg)<input name="strengthKg" type="number" min=".1" max="1000" step=".1" defaultValue={t.strengthKg}/></label>
       <label>Tekrar<input name="strengthReps" type="number" min="1" max="100" defaultValue={t.strengthReps}/></label>
       <label>Hedef tarihi<input name="deadline" type="date" defaultValue={t.deadline}/></label><button type="submit" className="secondary" disabled={store.saving||store.status!=='ready'}>Hedefleri kaydet</button></form>}
-    {message&&<p role="status">{message}</p>}<p className="muted">Tahmin yalnızca ölçüm eğilimidir; güvenli hedef veya tıbbi öneri değildir.</p></section>;
+    {message&&<p role="status">{message}</p>}<p className="muted">Tahmin yalnızca ölçüm eğilimidir; güvenli hedef veya tıbbi öneri değildir. Hedefe ulaştığında ya da eğilim ters yöndeyse tarih hesaplanmaz.</p></section>;
 }

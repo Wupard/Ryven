@@ -17,7 +17,7 @@ export function weightAdvice(days: Record<string, Day> | undefined, date: string
   if (!rows.length) return undefined;
   const kg = recordedNumber(rows[0].kg)!;
   const work = rows.filter(s => recordedNumber(s.kg) === kg);
-  const all = work.length >= sets && new Set(work.map(s => s.number)).size >= sets && work.slice(0,sets).every(s => 'reps' in s && s.reps >= high && (s.rir === undefined || s.rir >= 1));
+  const all = work.length >= sets && Array.from({length:sets},(_,i)=>work.find(s=>s.number===i+1)).every(s=>s && 'reps' in s && s.reps>=high && (s.rir===undefined || s.rir>=1));
   const missed = work.length >= sets && work.slice(0,sets).filter(s => 'reps' in s && s.reps < low).length >= Math.ceil(sets/2);
   const previous = history.at(-2);
   const previousMiss = previous && recordedSets(previous.lift).filter(s => 'reps' in s && s.kg === kg && s.reps < low).length >= Math.ceil(sets/2);
@@ -48,7 +48,9 @@ export function muscleVolume(days: Record<string, Day> | undefined, date: string
 }
 export function workoutReport(workout: WorkoutEntry, days: Record<string, Day> | undefined, date: string) {
   const lifts = recordedLifts(workout), sets = lifts.flatMap(validWorkingSets);
-  const previous = liftSessions(days,date).filter(s=>s.workout.id!==workout.id && s.workout.completed!==false && (s.date<date || (days?.[date]?.workouts ?? []).findIndex(w=>w.id===s.workout.id)<(days?.[date]?.workouts ?? []).findIndex(w=>w.id===workout.id)));
+  const dayWorkouts = days?.[date]?.workouts ?? [];
+  const index = dayWorkouts.findIndex(w=>w.id===workout.id);
+  const previous = liftSessions(days,date).filter(s=>s.workout.id!==workout.id && s.workout.completed!==false && (s.date<date || (index<0 || dayWorkouts.findIndex(w=>w.id===s.workout.id)<index)));
   const records = lifts.flatMap(lift=>{
     const prior=previous.filter(s=>movementKey(s.lift)===movementKey(lift)).flatMap(s=>validWorkingSets(s.lift)).flatMap(s=>estimatedMax(s)??[]);
     const current=validWorkingSets(lift).flatMap(s=>estimatedMax(s)??[]);

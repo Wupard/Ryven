@@ -37,7 +37,7 @@ export function MealEntryDialog({ store, date, quick, onClose }: {
   const calculated=selected?portion(selected,Number(grams)):undefined;
   return <FormDialog open title={quick ? 'Hızlı Ekle' : 'Öğün Ekle'} onClose={onClose}
     saving={store.saving} submitDisabled={store.status !== 'ready' || (!!selected && !manual && !calculated)} onSave={form => {
-      const food = String(form.get('name')).trim();
+      const food = String(form.get('name')??'').trim();
       if (!food) return Promise.resolve(false);
       const macros=readGoals(form);
       if(Object.values(macros).some(n=>!Number.isFinite(n)||n<0))return Promise.resolve(false);
@@ -47,8 +47,9 @@ export function MealEntryDialog({ store, date, quick, onClose }: {
     <p className="muted nutrition-log-date">{dateLabel(new Date(date + 'T12:00:00'))}</p>
     <label>Öğün<select name="category">{standardMeals.map(group => <option key={group}>{group}</option>)}</select></label>
     <div className="intel-food"><label>Besin veri tabanında ara<input type="search" value={query} placeholder="Örn. tavuk, pilav, yumurta" onChange={e=>setQuery(e.target.value)}/></label>
+      {!selected && query.trim() && !searchFoods(query).length && <p className="muted">Sonuç yok. Aşağıdan besini elle ekleyebilirsin.</p>}
       {!selected && <div className="intel-food-results">{(query.trim()?searchFoods(query):foods.slice(0,6)).slice(0,30).map(f=><button type="button" className="secondary" key={f.name} onClick={()=>{setSelected(f);setManual(false);}}><span>{f.name}</span><small>{f.kcal} kcal/100 g</small></button>)}</div>}
-      {selected&&<><div className="intel-heading"><b>{selected.name}</b><button type="button" className="secondary" onClick={()=>{setSelected(undefined);setManual(false);}}>Değiştir</button></div><label>Gramaj (g)<input type="number" min="1" max="5000" step="1" value={grams} onChange={e=>setGrams(e.target.value)}/></label><label><span><input type="checkbox" checked={manual} onChange={e=>setManual(e.target.checked)}/> Besin değerlerini elle düzenle</span></label></>}
+      {selected&&<><div className="intel-heading"><b>{selected.name}</b><button type="button" className="secondary" onClick={()=>{setSelected(undefined);setManual(false);}}>Değiştir</button></div><label>Gramaj (g)<input type="number" required min="1" max="5000" step="1" value={grams} onChange={e=>setGrams(e.target.value)}/></label><label><span><input type="checkbox" checked={manual} onChange={e=>setManual(e.target.checked)}/> Besin değerlerini elle düzenle</span></label></>}
       <small>Yaklaşık 100 g referans değerleri; yağ, tarif ve marka farklılık gösterebilir. Paketli üründe etiketi esas al.</small></div>
     <div key={selected?selected.name+grams:'manual'}><Field label="Besin adı" name="name" value={selected?selected.name+' · '+grams+' g':undefined} text /></div>
     {selected&&!manual&&calculated?<><input type="hidden" name="kcal" value={calculated.kcal}/><input type="hidden" name="protein" value={calculated.protein}/><input type="hidden" name="carbs" value={calculated.carbs}/><input type="hidden" name="fat" value={calculated.fat}/><div className="intel-metrics">{[['Kalori',calculated.kcal,'kcal'],['Protein',calculated.protein,'g'],['Karbonhidrat',calculated.carbs,'g'],['Yağ',calculated.fat,'g']].map(([l,v,u])=><div key={l}><small>{l}</small><b>{v} {u}</b></div>)}</div></>:<GoalFields key={(selected?.name??'manual')+String(grams)} values={calculated} quick={!selected&&quick}/>} 
