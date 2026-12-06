@@ -229,7 +229,7 @@ export function MobileNavigation({
         </div>
       </div>
       <div className="sheetbody" ref={sheetBody}>
-        <div className="sectionhead">
+        <div className="sheet-section-heading">
           <strong>Alt bara sabitlenenler</strong>
           <button ref={editButton} type="button" className="edit" aria-pressed={editing}
             onClick={() => { setEditing(!editing); setNotice(''); }}>{editing ? 'Bitti' : 'Düzenle'}</button>
@@ -248,7 +248,7 @@ export function MobileNavigation({
         {notice && <p className="hint" role="status">{notice}</p>}
         {syncError && <p className="hint" role="status">Kısayollar bu cihazda saklandı. <button className="edit"
           type="button" onClick={onRetry}>Senkronizasyonu tekrar dene</button></p>}
-        <div className="sectionhead"><strong>Tüm diğer bölümler</strong><small>{remaining.length} bölüm</small></div>
+        <div className="sheet-section-heading"><strong>Tüm diğer bölümler</strong><small>{remaining.length} bölüm</small></div>
         <div className="list" data-drop-zone="list" data-drag-over={dragTarget === 'list'}>
           {remaining.map(item => <button key={item[0]} type="button" className="item" {...holdHandlers(item)}
             aria-label={editing ? `${item[2]} bölümünü alt bara sabitle` : undefined}

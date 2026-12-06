@@ -95,6 +95,50 @@
   --bg: color-mix(in srgb, var(--md-primary) 3%, var(--md-surface));
   --card: color-mix(in srgb, var(--md-primary) 9%, var(--md-surface));
 }
+.wfit-design[data-palette='lavender'] { --palette-hue: 268; }
+.wfit-design[data-palette='turquoise'] { --palette-hue: 174; }
+.wfit-design[data-palette='amber'] { --palette-hue: 42; }
+.wfit-design[data-palette='coral'] { --palette-hue: 13; }
+.wfit-design[data-palette='slate'] { --palette-hue: 218; --palette-saturation: 22%; }
+
+.wfit-design:is([data-palette='lavender'], [data-palette='turquoise'], [data-palette='amber'], [data-palette='coral'], [data-palette='slate']) {
+  --md-surface: hsl(var(--palette-hue) 13% 9%);
+  --md-surface-container: hsl(var(--palette-hue) 13% 14%);
+  --md-on-surface: hsl(var(--palette-hue) 18% 94%);
+  --md-on-surface-variant: hsl(var(--palette-hue) 16% 77%);
+  --md-outline: hsl(var(--palette-hue) 12% 55%);
+  --md-primary: hsl(var(--palette-hue) var(--palette-saturation, 72%) 76%);
+  --md-on-primary: hsl(var(--palette-hue) 52% 17%);
+  --md-primary-container: hsl(var(--palette-hue) var(--palette-saturation, 38%) 30%);
+  --md-on-primary-container: hsl(var(--palette-hue) 62% 93%);
+  --md-secondary: hsl(var(--palette-hue) 24% 76%);
+  --md-on-secondary: hsl(var(--palette-hue) 20% 17%);
+  --md-secondary-container: hsl(var(--palette-hue) 20% 27%);
+  --md-on-secondary-container: hsl(var(--palette-hue) 30% 92%);
+  --md-tertiary: hsl(calc(var(--palette-hue) + 30) 52% 76%);
+  --md-on-tertiary: hsl(calc(var(--palette-hue) + 30) 40% 17%);
+  --md-tertiary-container: hsl(calc(var(--palette-hue) + 30) 30% 28%);
+  --md-on-tertiary-container: hsl(calc(var(--palette-hue) + 30) 44% 92%);
+}
+.wfit-design:is([data-palette='lavender'], [data-palette='turquoise'], [data-palette='amber'], [data-palette='coral'], [data-palette='slate'])[data-theme='light'] {
+  --md-surface: hsl(var(--palette-hue) 30% 98%);
+  --md-surface-container: hsl(var(--palette-hue) 26% 93%);
+  --md-on-surface: hsl(var(--palette-hue) 22% 12%);
+  --md-on-surface-variant: hsl(var(--palette-hue) 15% 30%);
+  --md-outline: hsl(var(--palette-hue) 12% 44%);
+  --md-primary: hsl(var(--palette-hue) var(--palette-saturation, 64%) 27%);
+  --md-on-primary: #fff;
+  --md-primary-container: hsl(var(--palette-hue) var(--palette-saturation, 68%) 89%);
+  --md-on-primary-container: hsl(var(--palette-hue) 65% 15%);
+  --md-secondary: hsl(var(--palette-hue) 27% 33%);
+  --md-on-secondary: #fff;
+  --md-secondary-container: hsl(var(--palette-hue) 28% 88%);
+  --md-on-secondary-container: hsl(var(--palette-hue) 30% 17%);
+  --md-tertiary: hsl(calc(var(--palette-hue) + 30) 50% 32%);
+  --md-on-tertiary: #fff;
+  --md-tertiary-container: hsl(calc(var(--palette-hue) + 30) 48% 88%);
+  --md-on-tertiary-container: hsl(calc(var(--palette-hue) + 30) 46% 17%);
+}
 .wfit-design .main {
   max-width: 1510px;
   padding-inline: clamp(16px, 3vw, 42px);

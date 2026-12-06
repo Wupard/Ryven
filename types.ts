@@ -80,7 +80,7 @@ export type Language = 'en' | 'tr';
 export interface AppSettings {
   language: Language;
   theme: 'light' | 'dark' | 'system';
-  palette?: 'system' | 'rose' | 'ocean' | 'forest';
+  palette?: 'system' | 'rose' | 'ocean' | 'forest' | 'lavender' | 'turquoise' | 'amber' | 'coral' | 'slate';
 }
 
 

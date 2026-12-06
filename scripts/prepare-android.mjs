@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 
 const version = process.env.RYVEN_ANDROID_VERSION ?? '0.1.0';
@@ -47,21 +47,41 @@ if (!manifest.includes('.AnnouncementMessagingService')) {
     </application>`));
 }
 
+const resources = 'android/app/src/main/res';
+const launcherIcons = ['ic_launcher', 'ic_launcher_round'];
+
+function centeredIcon(source, iconSize, artworkSize, background) {
+  const padding = iconSize - artworkSize;
+  const start = Math.floor(padding / 2);
+  const end = padding - start;
+  return sharp(source).resize(artworkSize, artworkSize).extend({
+    top: start, bottom: end, left: start, right: end, background,
+  });
+}
+
 for (const [density, size] of Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 })) {
-  for (const icon of ['ic_launcher', 'ic_launcher_round', 'ic_launcher_foreground']) {
-    const iconSize = icon.endsWith('_foreground') ? Math.round(size * 2.25) : size;
+  const adaptiveIconSize = Math.round(size * 2.25);
+  for (const icon of [...launcherIcons, 'ic_launcher_foreground']) {
+    const iconSize = icon.endsWith('_foreground') ? adaptiveIconSize : size;
     // Adaptive icons are masked by the launcher. Enlarge the centered artwork
     // without stretching it or changing the legacy icon resources.
     const artworkSize = icon.endsWith('_foreground') ? Math.round(size * 1.48) : iconSize;
-    await sharp('public/ryven-icon-512.png')
-      .resize(artworkSize, artworkSize)
-      .extend({
-        top: Math.floor((iconSize - artworkSize) / 2), bottom: Math.ceil((iconSize - artworkSize) / 2),
-        left: Math.floor((iconSize - artworkSize) / 2), right: Math.ceil((iconSize - artworkSize) / 2),
-        background: '#14110f',
-      })
-      .png().toFile(`android/app/src/main/res/mipmap-${density}/${icon}.png`);
+    await centeredIcon('public/ryven-icon-512.png', iconSize, artworkSize, '#14110f')
+      .png().toFile(`${resources}/mipmap-${density}/${icon}.png`);
   }
+
+  // The launcher tints the alpha silhouette inside the 108 dp adaptive canvas.
+  await centeredIcon('public/ryven-mark.png', adaptiveIconSize, Math.round(adaptiveIconSize / 2), 'transparent')
+    .linear([0, 0, 0], [255, 255, 255])
+    .png().toFile(`${resources}/mipmap-${density}/ic_launcher_monochrome.png`);
+}
+
+const themedIcons = `${resources}/mipmap-anydpi-v33`;
+mkdirSync(themedIcons, { recursive: true });
+for (const icon of launcherIcons) {
+  const adaptiveIcon = readFileSync(`${resources}/mipmap-anydpi-v26/${icon}.xml`, 'utf8');
+  writeFileSync(`${themedIcons}/${icon}.xml`, adaptiveIcon.replace('</adaptive-icon>',
+    '    <monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>\n</adaptive-icon>'));
 }
 
 const firebaseConfigPath = 'android/app/google-services.json';

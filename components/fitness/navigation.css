@@ -26,7 +26,7 @@
   --nav-oncontainer: hsl(340 65% 15%);
   --nav-outline: hsl(340 22% 85%);
 }
-.wfit-design:is([data-dynamic], [data-palette='ocean'], [data-palette='forest']) {
+.wfit-design:is([data-dynamic], [data-palette]:not([data-palette='system'], [data-palette='rose'])) {
   --nav-bg: var(--bg);
   --nav-surface: var(--card);
   --nav-high: color-mix(in srgb, var(--nav-surface), var(--md-on-surface) 7%);
@@ -190,16 +190,19 @@
 .wfit-design .expressive-navigation .sheetbody {
   padding: 0 16px max(20px,env(safe-area-inset-bottom));
 }
-.wfit-design .expressive-navigation .sectionhead {
+.wfit-design .expressive-navigation .sheet-section-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin: 12px 4px 9px;
   gap: 8px;
 }
-.wfit-design .expressive-navigation .sectionhead strong {
+.wfit-design .expressive-navigation .sheet-section-heading strong {
   font-size: 16px;
   letter-spacing: -.3px;
+}
+.wfit-design .expressive-navigation .sheet-section-heading > :is(.edit, small) {
+  flex-shrink: 0;
 }
 .wfit-design .expressive-navigation .edit {
   color: var(--nav-primary);

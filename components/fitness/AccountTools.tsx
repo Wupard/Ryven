@@ -125,6 +125,9 @@ export function AppearanceOptions({ settings, disabled, updateSettings }: {
         onChange={event => void updateSettings({ palette: event.target.value as AppSettings['palette'] })}>
         <option value="system">Otomatik</option><option value="rose">Gül</option>
         <option value="ocean">Okyanus</option><option value="forest">Orman</option>
+        <option value="lavender">Lavanta</option><option value="turquoise">Turkuaz</option>
+        <option value="amber">Kehribar</option><option value="coral">Mercan</option>
+        <option value="slate">Arduvaz</option>
       </select>
     </div>
   </>;
