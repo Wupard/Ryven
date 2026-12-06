@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { FitnessStore, Goals, dateLabel, dayKey, offsetDate, totals } from './data';
+import { foods, searchFoods, portion, type Food } from './foodCatalog';
+import './intelligence.css';
 import { MotionList } from './MotionList';
 import './expressiveBatch.css';
 import { Feedback, Field, FormDialog, Icon, Meter } from './ui';
@@ -20,7 +22,7 @@ function readGoals(form: FormData): Goals {
 function GoalFields({ values, quick }: { values?: Goals; quick?: boolean }) {
   return <div className="nutrition-fields">
     <Field label="Kalori (kcal)" name="kcal" value={values?.kcal} />
-    {targets.map(([name, label]) => <Field key={name} name={name} label={label + ' (g)'}
+    {targets.map(([name, label]) => <Field key={name} name={name} label={label + ' (g)'} step={0.1}
       value={quick ? 0 : values?.[name]} />)}
   </div>;
 }
@@ -28,17 +30,28 @@ function GoalFields({ values, quick }: { values?: Goals; quick?: boolean }) {
 export function MealEntryDialog({ store, date, quick, onClose }: {
   store: FitnessStore; date: string; quick: boolean; onClose: () => void;
 }) {
+  const [query,setQuery]=useState('');
+  const [selected,setSelected]=useState<Food>();
+  const [grams,setGrams]=useState('100');
+  const [manual,setManual]=useState(false);
+  const calculated=selected?portion(selected,Number(grams)):undefined;
   return <FormDialog open title={quick ? 'Hızlı Ekle' : 'Öğün Ekle'} onClose={onClose}
-    saving={store.saving} submitDisabled={store.status !== 'ready'} onSave={form => {
+    saving={store.saving} submitDisabled={store.status !== 'ready' || (!!selected && !manual && !calculated)} onSave={form => {
       const food = String(form.get('name')).trim();
       if (!food) return Promise.resolve(false);
-      const meal = { ...readGoals(form), id: crypto.randomUUID(), name: `${form.get('category')} · ${food}` };
+      const macros=readGoals(form);
+      if(Object.values(macros).some(n=>!Number.isFinite(n)||n<0))return Promise.resolve(false);
+      const meal = { ...macros, id: crypto.randomUUID(), name: `${form.get('category')} · ${food}` };
       return store.updateDay(date, previous => ({ ...previous, meals: [...previous.meals ?? [], meal] }));
     }}>
     <p className="muted nutrition-log-date">{dateLabel(new Date(date + 'T12:00:00'))}</p>
     <label>Öğün<select name="category">{standardMeals.map(group => <option key={group}>{group}</option>)}</select></label>
-    <Field label="Besin adı" name="name" text />
-    <GoalFields quick={quick} />
+    <div className="intel-food"><label>Besin veri tabanında ara<input type="search" value={query} placeholder="Örn. tavuk, pilav, yumurta" onChange={e=>setQuery(e.target.value)}/></label>
+      {!selected && <div className="intel-food-results">{(query.trim()?searchFoods(query):foods.slice(0,6)).slice(0,30).map(f=><button type="button" className="secondary" key={f.name} onClick={()=>{setSelected(f);setManual(false);}}><span>{f.name}</span><small>{f.kcal} kcal/100 g</small></button>)}</div>}
+      {selected&&<><div className="intel-heading"><b>{selected.name}</b><button type="button" className="secondary" onClick={()=>{setSelected(undefined);setManual(false);}}>Değiştir</button></div><label>Gramaj (g)<input type="number" min="1" max="5000" step="1" value={grams} onChange={e=>setGrams(e.target.value)}/></label><label><span><input type="checkbox" checked={manual} onChange={e=>setManual(e.target.checked)}/> Besin değerlerini elle düzenle</span></label></>}
+      <small>Yaklaşık 100 g referans değerleri; yağ, tarif ve marka farklılık gösterebilir. Paketli üründe etiketi esas al.</small></div>
+    <div key={selected?selected.name+grams:'manual'}><Field label="Besin adı" name="name" value={selected?selected.name+' · '+grams+' g':undefined} text /></div>
+    {selected&&!manual&&calculated?<><input type="hidden" name="kcal" value={calculated.kcal}/><input type="hidden" name="protein" value={calculated.protein}/><input type="hidden" name="carbs" value={calculated.carbs}/><input type="hidden" name="fat" value={calculated.fat}/><div className="intel-metrics">{[['Kalori',calculated.kcal,'kcal'],['Protein',calculated.protein,'g'],['Karbonhidrat',calculated.carbs,'g'],['Yağ',calculated.fat,'g']].map(([l,v,u])=><div key={l}><small>{l}</small><b>{v} {u}</b></div>)}</div></>:<GoalFields key={(selected?.name??'manual')+String(grams)} values={calculated} quick={!selected&&quick}/>} 
     <Feedback message={store.error} />
   </FormDialog>;
 }

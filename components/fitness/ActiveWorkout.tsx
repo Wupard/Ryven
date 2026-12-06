@@ -2,6 +2,8 @@ import { ArrowLeft, ArrowRight, Settings2 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { type ActiveSession, emptySet, elapsedMilliseconds, elapsedParts, readActiveSet, setActiveWeight, setElapsedEnabled, type WorkoutTimerPreferences } from './activeWorkout';
 import type { FitnessStore } from './data';
+import { weightAdvice } from './intelligence';
+import { WarmupPanel } from './IntelligencePanels';
 import { findRecordedSet, previousWeekSets, recordedNumber } from './trainingMetrics';
 import { updateRestNotification } from './restNotification';
 import { clock, useCountdown, useElapsed } from './SessionTimer';
@@ -114,6 +116,8 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
   const locked = Boolean(session.finish);
   const restSeconds = session.restSeconds ?? exercise.restSeconds ?? defaultRest;
   const lastSets = previousWeekSets(days, session.date, exercise, timed);
+  const advice = timed ? undefined : weightAdvice(days,session.date,exercise,exercise.sets,exercise.target,exercise.weightStepKg ?? 2.5);
+  const warmWeight = Number(exercise.rows[0]?.kg) || advice?.kg || 0;
   const canLoad = exercise.rows.some((row, index) => !row.done && findRecordedSet(lastSets, index + 1));
 
   function loadPreviousWeek() {
@@ -206,6 +210,8 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
     </section>
     <WorkoutClocks session={session} onSkip={skipRest} onSettings={openTimerSettings} />
 
+    {!timed && advice && <section className="intel-panel"><h2>Akıllı ağırlık · {advice.kg} kg</h2><p>{advice.reason}</p><small>Son kayıt: {advice.date} · {advice.low}–{advice.high} tekrar</small><button type="button" className="secondary" disabled={locked || busy || !exercise.rows.some(row=>!row.done && !row.kg)} onClick={()=>editExercise(previous=>({...previous,rows:previous.rows.map(row=>row.done||row.kg?row:{...row,kg:String(advice.kg)})}))}>Boş setlere öneriyi uygula</button></section>}
+    {!timed && <WarmupPanel key={exercise.name+session.index} weight={warmWeight} step={exercise.weightStepKg || 2.5}/>}
     <div className="workout-sectionhead">
       <div><h2>Setler</h2><small className="workout-set-counter" aria-live="polite">{exerciseDone} / {exercise.rows.length} set tamamlandı</small></div>
       <button type="button" className="workout-round workout-add-set" disabled={locked || exercise.rows.length >= 30}
@@ -261,6 +267,7 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
         </div>;
       })}
     </div>
+    {!timed && <details className="intel-panel"><summary>Set zorluğu (RIR) · isteğe bağlı</summary><p className="muted">Set sonunda yapabileceğini düşündüğün ek tekrar sayısı.</p><div className="intel-rir">{exercise.rows.map((row,i)=><label key={row.id}>{i+1}. set<select disabled={locked} value={row.rir??''} onChange={e=>{const v=e.target.value;editExercise(previous=>({...previous,rows:previous.rows.map(r=>r.id===row.id?{...r,rir:v===''?undefined:Number(v)}:r)}));}}><option value="">—</option>{[0,1,2,3,4,5].map(n=><option key={n} value={n}>{n===5?'5+':n}</option>)}</select></label>)}</div></details>}
     <PreviousWeekButton available={canLoad} disabled={locked || busy} onLoad={loadPreviousWeek}
       unavailableLabel={lastSets.length ? 'Yüklenecek boş kayıt yok.' : undefined} />
     <div className="workout-set-footer">

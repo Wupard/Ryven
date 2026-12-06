@@ -1,3 +1,4 @@
+import type { TargetSettings } from './intelligence';
 import type { PlanDay } from './workoutPlan';
 import { useEffect, useRef, useState } from 'react';
 import { doc, getDocFromServer, onSnapshot, runTransaction } from 'firebase/firestore';
@@ -10,7 +11,7 @@ export type Goals = Omit<Meal, 'id' | 'name'>;
 export type Measurement = Partial<Record<'weight' | 'fat' | 'muscle' | 'waist', number>>;
 export type DailyTask = { id: string; label: string };
 export type DailyTaskSettings = { enabledDefaults: string[]; custom: DailyTask[] };
-export type LiftSet = { number: number; kg?: number } & ({ reps: number } | { seconds: number });
+export type LiftSet = { number: number; kg?: number; rir?: number } & ({ reps: number } | { seconds: number });
 export type Lift = { name: string; group: string; sets: LiftSet[]; customId?: string };
 export type WorkoutEntry = { id: string; name: string; minutes?: number; durationSeconds?: number; lifts?: Lift[]; programDay?: string; programId?: string; completed?: boolean };
 export type Day = {
@@ -23,7 +24,7 @@ export type Day = {
   completedTasks?: string[];
   measurement?: Measurement;
 };
-export type FitnessData = { days?: Record<string, Day>; goals?: Goals };
+export type FitnessData = { days?: Record<string, Day>; goals?: Goals; targets?: TargetSettings };
 
 export type RoutinePeriod = 'morning' | 'evening';
 export type RoutineStep = { exercise: number; seconds: number };

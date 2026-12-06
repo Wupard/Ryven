@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { GoalPanel, MusclePanel, ReportPanel } from './IntelligencePanels';
 import { type FitnessStore } from './data';
 import { compareStrength, liftSessions, metric, movementKey, recordedLifts, recordedNumber, recordedSets,
   recordedWorkouts, sessionMax, setLabel, signedPercent, strengthDirection, strengthLabel } from './trainingMetrics';
@@ -42,6 +43,8 @@ export function Progress({ store, date, showHistory = false }: { store: FitnessS
     .flatMap(([key, day]) => recordedWorkouts(day).map((workout, index) => ({ key, workout, index })));
   const shortDate = (key: string) => key.split('-').reverse().join('.');
   return <section className="page expressive-progress">
+    <GoalPanel store={store} date={date}/>
+    <MusclePanel store={store} date={date}/>
     <section className="ep-hero progress-strength" aria-label="Hareketin güç gelişimi">
       <div className="ep-row progress-strength-heading">
         <div><small>{selected?.group ?? 'Güç takibi'}</small><h2>{selected?.name ?? 'Henüz hareket kaydı yok'}</h2></div>
@@ -102,7 +105,7 @@ export function Progress({ store, date, showHistory = false }: { store: FitnessS
       <Icon name="chevron" size={18} />
     </button>}
     <section ref={historyRef} className="ep-history"><div className="ep-section"><h2>Antrenman geçmişi</h2></div>
-      {history.map(({ key, workout, index }) => { const lifts = recordedLifts(workout); return <details key={`${key}-${workout.id}-${index}`} className="ep-tile ep-move ep-history-card"><summary><span className="ep-symbol"><Icon name="clock" size={22} /></span><span className="ep-info"><b>{workout.name || 'Antrenman'}</b><small>{shortDate(key)} · {lifts.length} hareket</small></span><Icon name="chevron" size={18} /></summary><div className="ep-body">{lifts.map((lift, i) => <p className="ep-history-set" key={i}><b>{lift.name}</b><br />{recordedSets(lift).map(setLabel).join(', ') || '—'}</p>)}</div></details>; })}
+      {history.map(({ key, workout, index }) => { const lifts = recordedLifts(workout); return <details key={`${key}-${workout.id}-${index}`} className="ep-tile ep-move ep-history-card"><summary><span className="ep-symbol"><Icon name="clock" size={22} /></span><span className="ep-info"><b>{workout.name || 'Antrenman'}</b><small>{shortDate(key)} · {lifts.length} hareket</small></span><Icon name="chevron" size={18} /></summary><div className="ep-body"><ReportPanel workout={workout} store={store} date={key}/>{lifts.map((lift, i) => <p className="ep-history-set" key={i}><b>{lift.name}</b><br />{recordedSets(lift).map(setLabel).join(', ') || '—'}</p>)}</div></details>; })}
       {!history.length && <div className="ep-empty"><span className="ep-symbol"><Icon name="chart" size={22} /></span><b>Henüz antrenman yok</b><p> Tamamladığın antrenmanlar burada görünecek.</p></div>}
     </section>
   </section>;

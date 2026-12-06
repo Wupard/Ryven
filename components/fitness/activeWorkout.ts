@@ -5,7 +5,7 @@ export function activeSessionKey(scope: string) {
   return `${scope}:active-session`;
 }
 
-export type ActiveSet = { id: string; kg: string; count: string; done: boolean; kgOverride?: boolean };
+export type ActiveSet = { id: string; kg: string; count: string; done: boolean; kgOverride?: boolean; rir?: number };
 export type ActiveExercise = PlannedExercise & { name: string; rows: ActiveSet[] };
 
 export type ActiveSession = {
@@ -78,7 +78,7 @@ export function readActiveSet(row: ActiveSet, number: number, timed: boolean): L
   if (!Number.isSafeInteger(count) || count < 1 || (kg !== undefined && (!Number.isFinite(kg) || kg < 0))) {
     return undefined;
   }
-  return { number, ...(kg === undefined ? {} : { kg }), ...(timed ? { seconds: count } : { reps: count }) };
+  return { number, ...(kg === undefined ? {} : { kg }), ...(!timed && Number.isInteger(row.rir) && row.rir! >= 0 && row.rir! <= 5 ? { rir: row.rir } : {}), ...(timed ? { seconds: count } : { reps: count }) };
 }
 
 export function workoutEntry(session: ActiveSession): WorkoutEntry | undefined {

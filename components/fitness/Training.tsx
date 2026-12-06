@@ -7,6 +7,7 @@ import { DismissibleDialog, DialogClose, Feedback, FormDialog, Icon, Tabs, Title
 import { LiftHistory, WorkoutProgram } from './WorkoutProgram';
 import { accountPlan, type PlanDay, planDayIndex } from './workoutPlan';
 import { recordedLifts, recordedSets, recordedWorkouts } from './trainingMetrics';
+import { ReportPanel, MusclePanel } from './IntelligencePanels';
 import { ActiveWorkout } from './ActiveWorkout';
 import { type ActiveSession, type WorkoutTimerPreferences, activeSessionKey, appendWorkout, startSession, workoutEntry } from './activeWorkout';
 import './expressiveWorkout.css';
@@ -60,6 +61,7 @@ export function Workout({ accountId, store, date, startDay, onStarted }: {
   accountId: string; store: FitnessStore; date: string; startDay?: number; onStarted: () => void;
 }) {
   const [tab, setTab] = useState(0);
+  const [report,setReport] = useState<{entry:WorkoutEntry;date:string}>();
   const draftScope = workoutDraftScope(accountId, store.account.resetId);
   const [cachedPlan, updateCachedPlan] = useWorkoutDraft<{ plan?: PlanDay[]; rest?: number }>(`${draftScope}:plan-cache`);
   const [session, updateSession] = useWorkoutDraft<ActiveSession>(activeSessionKey(draftScope));
@@ -112,6 +114,7 @@ export function Workout({ accountId, store, date, startDay, onStarted }: {
     writeAttempt.current = finish;
     void store.updateDay(session.date, previous => appendWorkout(previous, entry), { enqueue: true }).then(saved => {
       if (saved) {
+        setReport({entry,date:session.date});
         updateSession(previous => previous?.id === entry.id ? undefined : previous);
         setSessionOpen(false);
         setTab(1);
@@ -130,6 +133,8 @@ export function Workout({ accountId, store, date, startDay, onStarted }: {
       disableForReducedMotion: true, zIndex: 1000,
     });
   }
+
+  if (report && !sessionOpen) return <section className="page workout-page"><ReportPanel workout={report.entry} store={store} date={report.date} onClose={()=>setReport(undefined)}/></section>;
 
   if (session && sessionOpen) {
     return <section className="page workout-page">
@@ -177,7 +182,7 @@ export function Workout({ accountId, store, date, startDay, onStarted }: {
           <button type="button" className="secondary" onClick={() => setTab(2)}><Icon name="chart"/>İstatistik</button>
         </div>} />}
       {tab === 1 && <WorkoutHistory store={store} date={date} />}
-      {tab === 2 && <MovementStats store={store} date={date} />}
+      {tab === 2 && <><MusclePanel store={store} date={date}/><MovementStats store={store} date={date} /></>}
     </WorkoutContent>
   </section>;
 }

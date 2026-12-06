@@ -5,7 +5,8 @@ import { DismissibleDialog, DialogClose, Feedback, Icon, Title } from './ui';
 import { accountPlan, completedExercises, dateFilter, planDayIndex, planGroups, PlanDay, PlannedExercise } from './workoutPlan';
 
 import { ProgramEditor } from './ProgramEditor';
-import { findRecordedSet, metric, recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setCountLabel, setLabel, shiftDate, previousWeekSets, weightIncrease } from './trainingMetrics';
+import { weightAdvice } from './intelligence';
+import { findRecordedSet, metric, recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setCountLabel, setLabel, shiftDate, previousWeekSets } from './trainingMetrics';
 import { PreviousWeekButton, WorkoutFlower } from './ActiveWorkout';
 import { useWorkoutDraft } from './workoutDraft';
 import { type ActiveExercise, type ActiveSession, readActiveSet } from './activeWorkout';
@@ -56,7 +57,7 @@ function ExerciseRow({ exercise, lifts, days, date, readOnly, onSave, draftKey, 
   const savedRows = Array.from({ length: exercise.sets }, (_, index) => findRecordedSet(savedSets, index + 1));
   const timed = name === exercise.timedOption;
   const lastSets = previousWeekSets(days, date, { name, group: exercise.group }, timed);
-  const suggestion = timed ? undefined : weightIncrease(lastSets, exercise.sets, exercise.target ?? '', exercise.weightStepKg ?? 2.5);
+  const suggestion = timed ? undefined : weightAdvice(days, date, { name, group: exercise.group }, exercise.sets, exercise.target, exercise.weightStepKg ?? 2.5);
   const draftRows = draft?.sets[name];
   const rows = savedRows.map((set, index) => {
     const saved = setDraft(set);
@@ -172,7 +173,7 @@ function ExerciseRow({ exercise, lifts, days, date, readOnly, onSave, draftKey, 
       </label>}
       {suggestion && <aside className="program-weight-suggestion">
         <strong>Önerilen ağırlık · {metric(suggestion.kg)} kg</strong>
-        <small>Önceki kayıtta {suggestion.upper} tekrar hedefine ulaştın.</small>
+        <small>{suggestion.reason}</small>
       </aside>}
       {rows.map((row, index) => {
         const saved = savedRows[index];
