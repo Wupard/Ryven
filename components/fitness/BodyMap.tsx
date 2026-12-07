@@ -118,7 +118,7 @@ export function BodyMap({ side, onSideChange, rows, selected, onSelect }: BodyMa
         const planned = matches.reduce((sum, row) => sum + row.planned, 0);
         const completion = planned > 0 ? Math.min(1, Math.max(0, done / planned)) : 0;
         const highlighted = groupMuscles[selected]?.includes(muscle) ?? false;
-        const group = highlighted ? selected : matches.find(row => row.group !== combinedGroup)?.group ?? matches[0]?.group ?? primaryGroup;
+        const group = highlighted ? selected : matches.find(row => row.group !== combinedGroup)?.group ?? primaryGroup;
 
         return <path
           key={muscle}

@@ -58,7 +58,7 @@
   justify-content: center;
   gap: 6px;
   min-width: 82px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--md-outline);
   background: transparent;
@@ -94,9 +94,9 @@
 .wfit-design .intel-chips button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 4px 9px;
+  gap: 4px;
+  min-height: 36px;
+  padding: 4px 8px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: transparent;
@@ -119,15 +119,38 @@
 
 .intel-chips button[aria-pressed='true'] span { color: inherit; }
 
-.intel-volume-list,
-.intel-volume-empty {
-  padding: 4px 12px;
+.muscle-details {
+  min-width: 0;
+  border: 1px solid var(--border);
   border-radius: 20px;
   background: var(--muscle-inset);
+}
+.muscle-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 14px;
+  list-style: none;
+  border-radius: inherit;
+}
+.muscle-details summary::-webkit-details-marker { display: none; }
+.muscle-details summary:hover { background: var(--state-layer); }
+.muscle-details summary:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+.muscle-details summary svg { rotate: 90deg; color: var(--md-primary); }
+.muscle-details[open] summary svg { rotate: -90deg; }
+.muscle-detail-content {
+  display: grid;
+  gap: 12px;
+  margin: 0 14px;
+  padding: 12px 0 14px;
+  border-top: 1px solid var(--border);
 }
 
 .wfit-design .intel-volume-list {
   margin: 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -185,7 +208,6 @@
 .intel-volume progress::-moz-progress-bar { background: var(--md-primary); border-radius: 100px; }
 
 .intel-volume-empty {
-  padding-block: 12px;
   color: var(--md-on-surface-variant);
   font-size: .875rem;
 }

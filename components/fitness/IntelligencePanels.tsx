@@ -37,7 +37,8 @@ export function MusclePanel({ store, date }: { store: FitnessStore; date: string
         <p>Son 7 gün · Kaydedilen / planlanan set</p>
       </div>
     </div>
-    <BodyMap side={side} onSideChange={setSide} rows={rows} selected={selected} onSelect={setSelected} />
+    <BodyMap side={side} onSideChange={setSide} rows={rows} selected={selected}
+      onSelect={group => setSelected(current => current === group ? '' : group)} />
     <div className="intel-chips" role="group" aria-label="Kas grubuna göre filtrele">
       <button type="button" aria-pressed={!selected} onClick={() => setSelected('')}>Tümü</button>
       {muscleGroups.map(group => {
@@ -47,21 +48,29 @@ export function MusclePanel({ store, date }: { store: FitnessStore; date: string
         </button>;
       })}
     </div>
-    {visibleRows.length > 0 ? <ul className="intel-volume-list" aria-label="Kas gruplarına göre haftalık setler">
-      {visibleRows.map(({ group, done, planned }) => {
-        const complete = planned > 0 && done >= planned;
-        return <li className="intel-volume" key={group} data-complete={complete}>
-          <button type="button" aria-pressed={selected === group} onClick={() => selectListGroup(group)}>{group}</button>
-          <span className="intel-volume-count">
-            {complete && <Icon name="check" size={16} />}
-            <b>{done}</b>{planned > 0 ? ` / ${planned} set` : ' set · Plan yok'}
-          </span>
-          {planned > 0 && <progress max={planned} value={Math.min(done, planned)} aria-label={group}
-            aria-valuetext={`${done} / ${planned} set`} />}
-        </li>;
-      })}
-    </ul> : <p className="intel-volume-empty" role="status">{selected ? `${selected} için set kaydı veya haftalık plan yok.` : 'Bu hafta için set kaydı veya plan yok.'}</p>}
-    <p className="intel-muscle-note">Kayıtlı ana kas grubu sayılır; bileşik hareketlerin ikincil kasları ve bölünmüş gruplar kesin olarak ölçülemez. Sıfır set, otomatik olarak eksiklik anlamına gelmez.</p>
+    <details className="muscle-details">
+      <summary>
+        <span>Set ayrıntıları</span>
+        <Icon name="chevron" size={20} />
+      </summary>
+      <div className="muscle-detail-content">
+        {visibleRows.length > 0 ? <ul className="intel-volume-list" aria-label="Kas gruplarına göre haftalık setler">
+          {visibleRows.map(({ group, done, planned }) => {
+            const complete = planned > 0 && done >= planned;
+            return <li className="intel-volume" key={group} data-complete={complete}>
+              <button type="button" aria-pressed={selected === group} onClick={() => selectListGroup(group)}>{group}</button>
+              <span className="intel-volume-count">
+                {complete && <Icon name="check" size={16} />}
+                <b>{done}</b>{planned > 0 ? ` / ${planned} set` : ' set · Plan yok'}
+              </span>
+              {planned > 0 && <progress max={planned} value={Math.min(done, planned)} aria-label={group}
+                aria-valuetext={`${done} / ${planned} set`} />}
+            </li>;
+          })}
+        </ul> : <p className="intel-volume-empty" role="status">{selected ? `${selected} için set kaydı veya haftalık plan yok.` : 'Bu hafta için set kaydı veya plan yok.'}</p>}
+        <p className="intel-muscle-note">Kayıtlı ana kas grubu sayılır; bileşik hareketlerin ikincil kasları ve bölünmüş gruplar kesin olarak ölçülemez. Sıfır set, otomatik olarak eksiklik anlamına gelmez.</p>
+      </div>
+    </details>
   </section>;
 }
 export function ReportPanel({workout,store,date,onClose}:{workout:WorkoutEntry;store:FitnessStore;date:string;onClose?:()=>void}) {

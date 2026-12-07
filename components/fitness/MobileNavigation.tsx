@@ -30,7 +30,7 @@ export function MobileNavigation({
   const [notice, setNotice] = useState('');
   const sheet = useRef<HTMLDialogElement>(null);
   const sheetBody = useRef<HTMLDivElement>(null);
-  const grip = useRef<HTMLButtonElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const editButton = useRef<HTMLButtonElement>(null);
   const swipe = useRef<{ id: number; x: number; y: number }>(undefined);
   const suppressClick = useRef(false);
@@ -92,7 +92,7 @@ export function MobileNavigation({
     }
     onPinsChange(pins.includes(id) ? pins.filter(pin => pin !== id) : [...pins, id]);
     setNotice('');
-    (open ? editButton.current : grip.current)?.focus();
+    (open ? editButton.current : menuButton.current)?.focus();
   }
 
   function holdHandlers(item: Destination, canDrag = true) {
@@ -185,7 +185,7 @@ export function MobileNavigation({
         const dy = verticalDistance(event);
         suppressClick.current = Math.abs(dy) > 8;
         resetSwipe();
-        if (direction === 'up' && dy < -20 && !held.current && grip.current) onOpen(grip.current);
+        if (direction === 'up' && dy < -20 && !held.current && menuButton.current) onOpen(menuButton.current);
         if (direction === 'down' && dy > 30) onClose();
       },
       onPointerCancel: resetSwipe,
@@ -200,22 +200,23 @@ export function MobileNavigation({
   const shortcuts = pins.flatMap(id => destinations.filter(([key]) => key === id));
   const remaining = destinations.filter(([id]) => !pins.includes(id));
   const otherActive = !pins.includes(view);
-  // Preserve the selected shortcuts while opening and closing the sheet.
 
   return <div className="expressive-navigation mobileonly">
     <nav className="expressive-dock" aria-label="Ana navigasyon" {...swipeHandlers('up')}>
-      <button ref={grip} className="grip" type="button" aria-expanded={open}
-        aria-label="Diğer bölümler" aria-haspopup="dialog" aria-controls={sheetId}
-        onClick={event => onOpen(event.currentTarget)}><span /></button>
+      <span className="grip" aria-hidden="true" onClick={() => menuButton.current && onOpen(menuButton.current)} />
       <div className="dockrow">
         {shortcuts.map(item => <button key={item[0]} type="button" className={view === item[0] ? 'active' : ''}
-          aria-current={view === item[0] ? 'page' : undefined} aria-label={item[2]}
-          {...holdHandlers(item, false)}><NavigationIcon id={item[0]} /></button>)}
-        {otherActive && <button type="button" className="active dock-other" aria-label="Diğer bölümler, mevcut bölüm"
-          aria-current="page" aria-haspopup="dialog" aria-controls={sheetId} aria-expanded={open}
+          aria-current={view === item[0] ? 'page' : undefined} {...holdHandlers(item, false)}>
+          <span className="dock-indicator"><NavigationIcon id={item[0]} /></span>
+          <span className="dock-label">{item[2]}</span>
+        </button>)}
+        <button ref={menuButton} type="button" className={otherActive ? 'active dock-other' : 'dock-other'}
+          aria-label="Diğer bölümler" aria-current={otherActive ? 'page' : undefined}
+          aria-haspopup="dialog" aria-controls={sheetId} aria-expanded={open}
           onClick={event => onOpen(event.currentTarget)}>
-          <NavigationIcon id="other" />
-        </button>}
+          <span className="dock-indicator"><NavigationIcon id="other" /></span>
+          <span className="dock-label">Diğer</span>
+        </button>
       </div>
     </nav>
 
@@ -248,7 +249,7 @@ export function MobileNavigation({
         {notice && <p className="hint" role="status">{notice}</p>}
         {syncError && <p className="hint" role="status">Kısayollar bu cihazda saklandı. <button className="edit"
           type="button" onClick={onRetry}>Senkronizasyonu tekrar dene</button></p>}
-        <div className="sheet-section-heading"><strong>Tüm diğer bölümler</strong><small>{remaining.length} bölüm</small></div>
+        <div className="sheet-section-heading"><strong>Bölümler</strong></div>
         <div className="list" data-drop-zone="list" data-drag-over={dragTarget === 'list'}>
           {remaining.map(item => <button key={item[0]} type="button" className="item" {...holdHandlers(item)}
             aria-label={editing ? `${item[2]} bölümünü alt bara sabitle` : undefined}
