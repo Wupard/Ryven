@@ -26,7 +26,7 @@
   --nav-oncontainer: hsl(340 65% 15%);
   --nav-outline: hsl(340 22% 85%);
 }
-.wfit-design:is([data-dynamic], [data-palette]:not([data-palette='system'], [data-palette='rose'])) {
+.wfit-design:is([data-dynamic], [data-palette='ocean'], [data-palette='forest']) {
   --nav-bg: var(--bg);
   --nav-surface: var(--card);
   --nav-high: color-mix(in srgb, var(--nav-surface), var(--md-on-surface) 7%);
