@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import type { FitnessStore, WorkoutEntry } from './data';
 import { goalTrend, muscleVolume, warmupSets, workoutReport, type TargetSettings } from './intelligence';
 import { liftSessions, recordedSets, metric } from './trainingMetrics';
 import { BodyMap, sideForMuscleGroup, type BodySide } from './BodyMap';
+import { Icon } from './ui';
 import './intelligence.css';
 
 export function WarmupPanel({weight,step}:{weight:number;step:number}) {
@@ -16,33 +17,52 @@ export function WarmupPanel({weight,step}:{weight:number;step:number}) {
 const muscleGroups = ['Göğüs', 'Sırt', 'Omuz', 'Arka omuz', 'Biceps', 'Triceps', 'Bilek', 'Karın', 'Ön bacak', 'Arka bacak', 'Kalça', 'Kalf'];
 
 export function MusclePanel({ store, date }: { store: FitnessStore; date: string }) {
+  const titleId = useId();
   const rows = muscleVolume(store.data.days, date, store.account.workoutPlan);
   const [selected, setSelected] = useState('');
   const [side, setSide] = useState<BodySide>('front');
-  const n = (group: string) => rows.filter(row => row.group === group || row.group.split(' / ').includes(group)).reduce((sum, row) => sum + row.done, 0);
+  const matchesGroup = (label: string, group: string) => label === group || label.split(' / ').includes(group);
+  const visibleRows = selected ? rows.filter(row => matchesGroup(row.group, selected)) : rows;
   const selectListGroup = (group: string) => {
     const next = selected === group ? '' : group;
     setSelected(next);
     setSide(current => sideForMuscleGroup(current, next));
   };
 
-  return <section className="intel-panel">
-    <h2>Kas grubu analizi</h2>
-    <p className="muted">Son 7 gün · doğrudan çalışma setleri / haftalık plan</p>
-    <BodyMap side={side} onSideChange={setSide} rows={rows} selected={selected} onSelect={setSelected} />
-    <div className="intel-chips">{muscleGroups.map(group =>
-      <button type="button" key={group} aria-pressed={selected === group} onClick={() => selectListGroup(group)}>
-        {group} · {n(group)}
-      </button>
-    )}</div>
-    {rows.filter(row => !selected || row.group === selected || row.group.split(' / ').includes(selected)).map(row =>
-      <div className="intel-volume" key={row.group}>
-        <button type="button" aria-pressed={selected === row.group} onClick={() => selectListGroup(row.group)}>{row.group}</button>
-        <b>{row.done} / {row.planned || '—'} set</b>
-        <progress max={Math.max(1, row.planned, row.done)} value={row.done} aria-label={row.group} />
+  return <section className="intel-panel intel-muscle-panel" aria-labelledby={titleId}>
+    <div className="intel-muscle-heading">
+      <span className="intel-muscle-icon"><Icon name="chart" size={22} /></span>
+      <div>
+        <h2 id={titleId}>Kas grubu analizi</h2>
+        <p>Son 7 gün · Kaydedilen / planlanan set</p>
       </div>
-    )}
-    <p className="muted">Kayıtlı ana kas grubu sayılır; bileşik hareketlerin ikincil kasları ve bölünmüş gruplar kesin olarak ölçülemez. Sıfır set, otomatik olarak eksiklik anlamına gelmez.</p></section>;
+    </div>
+    <BodyMap side={side} onSideChange={setSide} rows={rows} selected={selected} onSelect={setSelected} />
+    <div className="intel-chips" role="group" aria-label="Kas grubuna göre filtrele">
+      <button type="button" aria-pressed={!selected} onClick={() => setSelected('')}>Tümü</button>
+      {muscleGroups.map(group => {
+        const done = rows.filter(row => matchesGroup(row.group, group)).reduce((sum, row) => sum + row.done, 0);
+        return <button type="button" key={group} aria-pressed={selected === group} onClick={() => selectListGroup(group)}>
+          {group}<span>{done}</span>
+        </button>;
+      })}
+    </div>
+    {visibleRows.length > 0 ? <ul className="intel-volume-list" aria-label="Kas gruplarına göre haftalık setler">
+      {visibleRows.map(({ group, done, planned }) => {
+        const complete = planned > 0 && done >= planned;
+        return <li className="intel-volume" key={group} data-complete={complete}>
+          <button type="button" aria-pressed={selected === group} onClick={() => selectListGroup(group)}>{group}</button>
+          <span className="intel-volume-count">
+            {complete && <Icon name="check" size={16} />}
+            <b>{done}</b>{planned > 0 ? ` / ${planned} set` : ' set · Plan yok'}
+          </span>
+          {planned > 0 && <progress max={planned} value={Math.min(done, planned)} aria-label={group}
+            aria-valuetext={`${done} / ${planned} set`} />}
+        </li>;
+      })}
+    </ul> : <p className="intel-volume-empty" role="status">{selected ? `${selected} için set kaydı veya haftalık plan yok.` : 'Bu hafta için set kaydı veya plan yok.'}</p>}
+    <p className="intel-muscle-note">Kayıtlı ana kas grubu sayılır; bileşik hareketlerin ikincil kasları ve bölünmüş gruplar kesin olarak ölçülemez. Sıfır set, otomatik olarak eksiklik anlamına gelmez.</p>
+  </section>;
 }
 export function ReportPanel({workout,store,date,onClose}:{workout:WorkoutEntry;store:FitnessStore;date:string;onClose?:()=>void}) {
   const r=workoutReport(workout,store.data.days,date);
