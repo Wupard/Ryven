@@ -510,6 +510,14 @@
   }
 }
 
+.wfit-design .sectionhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 6px 0 24px;
+}
+
 .wfit-design .pagegrid {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
@@ -842,6 +850,12 @@
     grid-template-columns: 1fr;
     gap: 15px;
   }
+  .wfit-design .sectionhead { margin: 0 0 20px; }
+  .wfit-design .sectionhead h1 { font-size: 28px; }
+  .wfit-design .sectionhead .secondary {
+    font-size: 12px;
+    padding: 9px 12px;
+  }
   .wfit-design .workoutbanner { padding: 19px; }
   .wfit-design .workoutbanner h1 { font-size: 32px; }
   .wfit-design .exercise {
@@ -1054,6 +1068,17 @@
     border-radius: 4px;
   }
   .wfit-design .heat { gap: 6px; }
+  .wfit-design .workout-page .sectionhead,.wfit-design[data-page='nutrition'] .sectionhead {
+    display: grid;
+    grid-template-columns: 41px 1fr 41px;
+    text-align: center;
+    margin: 0 0 14px;
+  }
+  .wfit-design .workout-page .sectionhead h1,.wfit-design[data-page='nutrition'] .sectionhead h1 {
+    font-size: 22px;
+    letter-spacing: -.5px;
+  }
+  .wfit-design .workout-page .sectionhead .round,.wfit-design[data-page='nutrition'] .sectionhead .round { display: grid; }
   .wfit-design .workoutbanner {
     padding: 4px 3px 12px;
     min-height: 0;
