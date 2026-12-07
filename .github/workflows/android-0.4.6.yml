@@ -4,14 +4,21 @@ on:
   push:
     branches: [main, release/android-0.4.6]
     paths:
-      - '.github/workflows/android-0.4.6.yml'
+      - 'components/fitness/IntelligencePanels.tsx'
+      - 'scripts/verify-android-upgrade.sh'
   workflow_dispatch:
+    inputs:
+      recovery_run:
+        description: Main workflow run with a verified signed APK to publish
+        type: string
+        required: false
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: inputs.recovery_run == ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -112,29 +119,57 @@ jobs:
             bash scripts/verify-android-upgrade.sh Ryven.apk previous/Ryven.apk
 
   release:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.install-test.result == 'success' || inputs.recovery_run != '') }}
     needs: [build, install-test]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
+      - name: Verify recovery run
+        if: inputs.recovery_run != ''
+        id: recovery
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RECOVERY_RUN: ${{ inputs.recovery_run }}
+        run: |
+          [[ "$RECOVERY_RUN" =~ ^[0-9]+$ ]]
+          verified_sha="$(gh run view "$RECOVERY_RUN" --repo "$GITHUB_REPOSITORY" --json workflowName,headBranch,headSha,jobs --jq '
+            select(.workflowName == "Ryven Android 0.4.6 release" and .headBranch == "main")
+            | select(any(.jobs[]; .name == "build" and .conclusion == "success"))
+            | select(any(.jobs[]; .name == "install-test" and .conclusion == "success"))
+            | .headSha
+          ')"
+          [[ "$verified_sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$verified_sha" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
+        if: inputs.recovery_run == ''
         with:
           name: ryven-android-release
+      - uses: actions/download-artifact@v4
+        if: inputs.recovery_run != ''
+        with:
+          name: ryven-android-release
+          run-id: ${{ inputs.recovery_run }}
+          github-token: ${{ github.token }}
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ steps.recovery.outputs.sha || github.sha }}
         run: |
           set -euo pipefail
           sha256sum -c Ryven.apk.sha256
           tag=android-v0.4.6
-          tag_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha 2>/dev/null || true)"
-          if [[ -n "$tag_sha" && "$tag_sha" != "$GITHUB_SHA" ]]; then
-            echo "::error::$tag points to $tag_sha and this workflow is building $GITHUB_SHA"
+          tag_refs="$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$tag" "refs/tags/$tag^{}")"
+          tag_sha="$(awk 'END {print $1}' <<< "$tag_refs")"
+          if [[ -n "$tag_sha" && "$tag_sha" != "$RELEASE_SHA" ]]; then
+            echo "::error::$tag points to $tag_sha and this APK was built from $RELEASE_SHA"
             exit 1
           fi
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Ryven Android 0.4.6" --notes "Kas grubu analizinde set ayrıntılarını açıp kapatma, haritayı klavyeyle kullanma ve kas grubuna göre filtreleme geri getirildi." --draft
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$RELEASE_SHA" --title "Ryven Android 0.4.6" --notes "Kas grubu analizinde set ayrıntılarını açıp kapatma, haritayı klavyeyle kullanma ve kas grubuna göre filtreleme geri getirildi." --draft
           fi
           gh release upload "$tag" Ryven.apk Ryven.apk.sha256 --repo "$GITHUB_REPOSITORY" --clobber
           gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest
