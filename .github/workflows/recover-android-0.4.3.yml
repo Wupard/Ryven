@@ -1,0 +1,51 @@
+name: Recover signed Ryven Android 0.4.3
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/recover-android-0.4.3.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: ryven-android-0.4.3-recovery
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recover previously signed APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ryven-android-release
+          run-id: 47903435950
+          github-token: ${{ github.token }}
+      - name: Publish or repair existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum -c Ryven.apk.sha256
+          tag=android-v0.4.3
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target 70f236a9ac8a05f52d9e7a42a49c6158dc5c846a --title "Ryven Android 0.4.3" --notes "Klasik Material 3 tasarımı geri getirildi." --draft
+          fi
+          mkdir -p existing-release
+          if gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern Ryven.apk --pattern Ryven.apk.sha256 --dir existing-release && (cd existing-release && sha256sum -c Ryven.apk.sha256) && cmp Ryven.apk existing-release/Ryven.apk; then
+            echo "The correct signed APK is already uploaded."
+          else
+            gh release upload "$tag" Ryven.apk Ryven.apk.sha256 --repo "$GITHUB_REPOSITORY" --clobber
+          fi
+          if [ "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = true ] || [ "$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName || true)" != "$tag" ]; then
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease=false --latest
+          fi
+          mkdir -p verified-release
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern Ryven.apk --pattern Ryven.apk.sha256 --dir verified-release
+          (cd verified-release && sha256sum -c Ryven.apk.sha256)
+          cmp Ryven.apk verified-release/Ryven.apk
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,assets
