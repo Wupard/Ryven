@@ -1,4 +1,5 @@
 name: Ryven Android 0.4.1 release
+# Retry after fixing the chart date prop; keep all build and signing checks.
 
 on:
   push:

@@ -73,7 +73,7 @@ export function MovementStats({ store, date }: { store: FitnessStore; date: stri
           <button type="button" aria-pressed={series === 'max'} onClick={() => setSeries('max')}>Tahmini 1RM</button>
         </div>
         {chartPoints.length > 1 ? <Suspense fallback={<p className="muted" role="status">Grafik yükleniyor…</p>}>
-          <MovementTrendChart points={chartPoints} series={series} label={seriesLabel} />
+          <MovementTrendChart points={chartPoints} series={series} label={seriesLabel} through={date} />
         </Suspense> : <p className="muted">{chartPoints.length ? 'Grafik için bir seans daha kaydet.' : 'Bu ölçüt için kayıt yok.'}</p>}
         {series === 'max' && <p className="muted">1RM, 1–10 tekrarlı ağırlıklı setlerden tahmin edilir.</p>}
       </section>
