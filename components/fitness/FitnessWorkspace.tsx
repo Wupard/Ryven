@@ -27,6 +27,7 @@ import { useMaterialAppearance } from './materialAppearance';
 import './design.css';
 import './material.css';
 import './workspaceHeader.css';
+import { QuickActions } from './QuickActions';
 import { LoadingSkeleton } from './LoadingSkeleton';
 import { useNavigationPreferences } from './navigationPreferences';
 
@@ -106,6 +107,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
     admin ? adminDestinationIds : destinationIds);
   const homeAppearance = useRef<HTMLDialogElement>(null);
   const [openHistory, setOpenHistory] = useState(false);
+  const [movementRequest, setMovementRequest] = useState<{ key: string }>();
   const [startDay, setStartDay] = useState<number>();
   const consumeStart = useCallback(() => setStartDay(undefined), []);
   const [expanded, setExpanded] = useState(false);
@@ -130,6 +132,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
   function navigate(destination: ViewState) {
     setStartDay(undefined);
     setOpenHistory(false);
+    setMovementRequest(undefined);
     onNavigate(destination);
     changeSearch('');
     setNotifications(false);
@@ -140,9 +143,8 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
   const ready = store.status === 'ready';
   const settings = { ...defaultSettings, ...store.account.settings };
   const appearance = useMaterialAppearance(settings);
-  const activeSession = view === 'dashboard'
-    ? readWorkoutDraft<ActiveSession>(activeSessionKey(workoutDraftScope(user.id, store.account.resetId)))
-    : undefined;
+  const draftScope = workoutDraftScope(user.id, store.account.resetId);
+  const activeSession = readWorkoutDraft<ActiveSession>(activeSessionKey(draftScope));
   const profile = { ...user, photoUrl: store.account.photoUrl ?? user.photoUrl };
   const pageTitle = view === 'about' ? aboutTitle(settings.language)
     : view === 'calculator' ? getTranslation(settings.language, 'calculators')
@@ -173,6 +175,9 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
             {!!query && !matches.length && <span>Sonuç bulunamadı.</span>}
           </nav>
         </div>
+        <QuickActions store={store} date={keyDate} draftScope={draftScope} destinations={mobileDestinations}
+          onNavigate={navigate} onMovement={key => { navigate('progress'); setMovementRequest({ key }); }}
+          onStart={() => { navigate('workout'); setStartDay(planDayIndex(keyDate)); }} hasActiveSession={Boolean(activeSession)} />
         <NotificationBell key={user.id} accountId={user.id} open={notifications} onToggle={() => {
           if (!notifications) changeSearch('');
           setNotifications(!notifications);
@@ -208,7 +213,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
       {view === 'workout' && store.status !== 'loading' && <Workout key={JSON.stringify([profile.id, store.account.resetId, keyDate])}
         accountId={profile.id} store={store} date={keyDate} startDay={startDay} onStarted={consumeStart} />}
       {ready && view === 'posture' && <Posture store={store} date={keyDate} />}
-      {ready && view === 'progress' && <Progress store={store} date={keyDate} showHistory={openHistory} />}
+      {ready && view === 'progress' && <Progress store={store} date={keyDate} showHistory={openHistory} movementRequest={movementRequest} />}
       {view === 'profile' && <AccountProfile user={profile} store={store} onAppearance={()=>homeAppearance.current?.showModal()} onSettings={()=>navigate('settings')} onAbout={()=>navigate('about')} />}
       {view === 'settings' && <AccountSettings user={profile} settings={settings} store={store} />}
       {view === 'notes' && store.status !== 'loading' && <Notes store={store} />}

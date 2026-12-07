@@ -4,11 +4,14 @@ import { type FitnessStore } from './data';
 import { compareStrength, liftSessions, metric, movementKey, recordedLifts, recordedNumber, recordedSets,
   recordedWorkouts, sessionMax, setLabel, signedPercent, strengthDirection, strengthLabel } from './trainingMetrics';
 import './expressiveProgress.css';
+import MovementTrendChart from './MovementTrendChart';
 import { DialogClose, DismissibleDialog, Icon } from './ui';
 
-export function Progress({ store, date, showHistory = false }: { store: FitnessStore; date: string; showHistory?: boolean }) {
+export function Progress({ store, date, showHistory = false, movementRequest }: { store: FitnessStore; date: string; showHistory?: boolean; movementRequest?: { key: string } }) {
   const [group, setGroup] = useState<string | null>(null);
-  const [selectedMovement, setSelectedMovement] = useState<string>();
+  const [selectedMovement, setSelectedMovement] = useState<string>(movementRequest?.key);
+  useEffect(() => { if (movementRequest) setSelectedMovement(movementRequest.key); }, [movementRequest]);
+  const [chartSeries, setChartSeries] = useState<'weight' | 'max'>('max');
   const [pickerGroup, setPickerGroup] = useState('');
   const [showAllMovements, setShowAllMovements] = useState(false);
   const movementListId = useId();
@@ -69,6 +72,13 @@ export function Progress({ store, date, showHistory = false }: { store: FitnessS
       <p>{selected?.first && selected.latest ? `${kg(selected.first.max)} → ${kg(selected.latest.max)} tahmini 1RM`
         : selected?.latest ? 'Değişimi görmek için bir geçerli seans daha kaydet.'
         : '1RM için ağırlık ve 1–10 tekrar içeren bir set kaydet.'}</p>
+      {selected && <div className="ryven-chart-panel">
+        <div className="ryven-chart-options" role="group" aria-label="Grafik ölçümü">
+          <button type="button" aria-pressed={chartSeries === 'max'} onClick={() => setChartSeries('max')}>Tahmini 1RM</button>
+          <button type="button" aria-pressed={chartSeries === 'weight'} onClick={() => setChartSeries('weight')}>Ağırlık</button>
+        </div>
+        <MovementTrendChart key={`${selected.key}:${chartSeries}`} points={selected.sessions} series={chartSeries} label={chartSeries === 'max' ? 'Tahmini 1RM' : 'Ağırlık'} through={date} />
+      </div>}
     </section>
     <DismissibleDialog ref={picker} className="dialog progress-movement-picker" aria-labelledby={pickerTitle}>
       <div className="row between"><h2 id={pickerTitle}>Hareket değiştir</h2><DialogClose onClick={() => picker.current?.close()} /></div>

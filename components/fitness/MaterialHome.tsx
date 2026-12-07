@@ -8,6 +8,7 @@ import { accountPlan, planDayIndex } from './workoutPlan';
 import { DismissibleDialog, Check, DialogClose, Feedback, Icon } from './ui';
 import { QuickWorkoutLog } from './WorkoutProgram';
 import './materialHome.css';
+import MovementTrendChart from './MovementTrendChart';
 
 const dayLabels = {
   complete: 'Tamamlandı',
@@ -132,6 +133,8 @@ export function Home({ store, date, draftScope, name, hasActiveSession, onNaviga
   store: FitnessStore; date: string; draftScope: string; name: string; hasActiveSession: boolean; onNavigate: (view: ViewState) => void; onStart: () => void; onHistory: () => void;
 }) {
   const [quickLog, setQuickLog] = useState<'workout' | 'nutrition'>();
+  const [repDay, setRepDay] = useState<string>();
+  const weightChart = useRef<HTMLDialogElement>(null);
   const days = store.data.days ?? {};
   const today = days[date] ?? {};
   const plan = accountPlan(store.account.workoutPlan);
@@ -155,6 +158,9 @@ export function Home({ store, date, draftScope, name, hasActiveSession, onNaviga
   const weightDate = Object.keys(days).filter(key => key <= date && typeof days[key].measurement?.weight === 'number').sort().at(-1);
   const latestWeight = weightDate && days[weightDate].measurement?.weight;
   const hasMeals = !!today.meals?.length;
+  const selectedRep = daily.find(item => item.day === repDay);
+  const weightPoints = Object.entries(days).filter(([key, day]) => key <= date && typeof day.measurement?.weight === 'number')
+    .sort(([a], [b]) => a.localeCompare(b)).map(([date, day]) => ({ date, weight: day.measurement?.weight }));
   const signed = strength.change === undefined ? '—' : signedPercent(strength.change);
 
   return <section className="page material-home" id="home" aria-label="Ana sayfa">
@@ -211,6 +217,7 @@ export function Home({ store, date, draftScope, name, hasActiveSession, onNaviga
         </svg>}
         <small>{strength.change === undefined ? 'Son 14 gün · Karşılaştırmaya yetecek kayıt yok'
           : `${strengthLabel(strength.change)} · Son 14 gün · ${strength.movements} hareket`}</small>
+        <button type="button" className="ryven-chart-link" onClick={() => onNavigate('progress')}>Grafikleri incele <Icon name="chevron" size={14} /></button>
         <details><summary>Hesaplama yöntemi</summary>
           <p>Son 14 günde, her hareketin ilk ve son geçerli seansındaki en yüksek tahmini 1RM karşılaştırılır. Hareketlerin yüzde değişimlerinin ortalaması gösterilir.
             Tek tekrarda kayıtlı ağırlık, 2–10 tekrarda Epley (kg × (1 + tekrar / 30)) kullanılır.</p>
@@ -224,11 +231,14 @@ export function Home({ store, date, draftScope, name, hasActiveSession, onNaviga
           </small>}
         </div>
         <ul className="home-rep-bars" aria-label="Haftanın günlük tekrar sayıları">{daily.map(({ day, reps }) =>
-          <li key={day} aria-label={`${dateLabel(new Date(day + 'T12:00:00'))}, ${reps === undefined ? 'kayıt yok' : `${reps} tekrar`}`}
-            title={`${day}: ${reps === undefined ? 'kayıt yok' : `${reps} tekrar`}`}>
-            <span data-recorded={reps !== undefined} style={{ blockSize: reps === undefined ? '3px' : `${100 * reps / maxReps}%` }} />
+          <li key={day} title={`${day}: ${reps === undefined ? 'kayıt yok' : `${reps} tekrar`}`}>
+            <button type="button" className="ryven-rep-point" aria-pressed={repDay === day}
+              aria-label={`${dateLabel(new Date(day + 'T12:00:00'))}, ${reps === undefined ? 'kayıt yok' : `${reps} tekrar`}`}
+              onClick={() => setRepDay(day)}>
+              <span data-recorded={reps !== undefined} style={{ blockSize: reps === undefined ? '3px' : `${100 * reps / maxReps}%` }} />
+            </button>
           </li>)}</ul>
-        <small>Günlük tekrar</small>
+        <small aria-live="polite">{selectedRep ? `${dateLabel(new Date(selectedRep.day + 'T12:00:00'))} · ${selectedRep.reps === undefined ? 'Kayıt yok' : metric(selectedRep.reps) + ' tekrar'}` : 'Günlük tekrar'}</small>
       </article>
     </div>
 
@@ -254,9 +264,16 @@ export function Home({ store, date, draftScope, name, hasActiveSession, onNaviga
         <h3>Vücut ağırlığı</h3>
         <strong className="home-reading">{typeof latestWeight === 'number' ? `${metric(latestWeight)} kg` : '—'}</strong>
         <small>{weightDate ? dateLabel(new Date(weightDate + 'T12:00:00')) : 'Ölçüm kaydı yok'}</small>
+        {weightPoints.length > 0 && <button type="button" className="ryven-chart-link" aria-haspopup="dialog" onClick={event => {
+          event.currentTarget.focus({ preventScroll: true }); weightChart.current?.showModal();
+        }}>Grafiği aç <Icon name="chevron" size={14} /></button>}
       </article>
     </section>
 
+    <DismissibleDialog ref={weightChart} className="dialog ryven-weight-chart" aria-label="Vücut ağırlığı grafiği">
+      <div className="row between"><h2>Vücut ağırlığı</h2><DialogClose onClick={() => weightChart.current?.close()} /></div>
+      <MovementTrendChart points={weightPoints} series="weight" label="Vücut ağırlığı" through={date} />
+    </DismissibleDialog>
     {quickLog === 'workout' && <QuickWorkoutLog store={store} date={date} draftScope={draftScope} onClose={() => setQuickLog(undefined)} />}
     {quickLog === 'nutrition' && <MealEntryDialog store={store} date={date} quick onClose={() => setQuickLog(undefined)} />}
   </section>;

@@ -1,0 +1,26 @@
+/* Scoped additions only: keep Material 3 surfaces, layout and palette intact. */
+.wfit-design .ryven-quick-dialog,.wfit-design .ryven-weight-chart{width:min(440px,calc(100% - 24px));max-height:85dvh;overflow:auto}
+.wfit-design .ryven-quick-search{display:flex;align-items:center;gap:8px;margin-block:12px}
+.wfit-design .ryven-quick-search input{min-width:0;flex:1}
+.wfit-design .ryven-quick-results{display:grid;gap:5px;margin-block:12px}
+.wfit-design .ryven-quick-results>small{color:var(--muted);padding-inline:5px}
+.wfit-design .ryven-quick-results>button{display:flex;align-items:center;gap:10px;text-align:left;min-height:48px;padding:8px 12px;border:0;border-radius:14px;background:var(--field-bg);color:var(--text)}
+.wfit-design .ryven-quick-results>button>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.wfit-design .ryven-quick-results>button>span>small{display:block;color:var(--muted)}
+.wfit-design .ryven-quick-results>button:disabled{opacity:.45}
+.wfit-design .ryven-chart-panel{margin-top:12px;min-width:0}
+.wfit-design .ryven-interactive-chart{min-width:0;display:grid;gap:8px}
+.wfit-design .ryven-chart-options{display:flex;flex-wrap:wrap;gap:5px;margin-block:5px}
+.wfit-design .ryven-chart-options>button{min-height:36px;border:1px solid var(--border);border-radius:100px;background:transparent;color:var(--text);padding:5px 10px;font-size:.78rem}
+.wfit-design .ryven-chart-options>button[aria-pressed=true]{background:var(--md-primary-container);color:var(--md-on-primary-container);border-color:transparent}
+.wfit-design .ryven-chart-reading,.wfit-design .ryven-chart-dates{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.wfit-design .ryven-chart-reading span{display:grid;gap:2px}
+.wfit-design .ryven-chart-reading strong{font-size:1.12rem;font-variant-numeric:tabular-nums}
+.wfit-design .ryven-data-plot{display:block;width:100%;max-height:200px;touch-action:pan-y;cursor:crosshair}
+.wfit-design .ryven-chart-scrubber{width:100%;accent-color:var(--md-primary);min-height:26px;padding:0;cursor:pointer}
+.wfit-design .ryven-chart-link{display:inline-flex;align-items:center;gap:3px;border:0;background:transparent;color:var(--md-primary);padding:3px 0;min-height:28px;font-size:.78rem}
+.wfit-design .home-rep-bars .ryven-rep-point{display:flex;align-items:flex-end;width:100%;height:100%;min-height:0;padding:0;border:0;background:transparent;border-radius:5px}
+.wfit-design .home-rep-bars .ryven-rep-point>span{display:block;width:100%}
+.wfit-design .home-rep-bars .ryven-rep-point[aria-pressed=true]{outline:1px solid var(--md-primary);outline-offset:2px}
+.wfit-design :is(.ryven-chart-link,.ryven-rep-point,.ryven-chart-options>button,.ryven-quick-results>button):focus-visible{outline:2px solid var(--md-primary);outline-offset:2px}
+@media(max-width:760px){.wfit-design .workspace-header .ryven-quick-trigger{width:40px;height:40px}.wfit-design[data-page]>.main>.workspace-header{column-gap:7px}}
