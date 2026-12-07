@@ -2,10 +2,7 @@ name: Ryven Android 0.4.3 release
 # Restore classic Material 3 styling; keep all build and signing checks.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/android-0.4.3.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -82,6 +79,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create android-v0.4.3 Ryven.apk Ryven.apk.sha256 \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Ryven Android 0.4.3" --notes "Klasik Material 3 sayfa düzeni ve navigasyon renkleri geri getirildi. Yeni işlevler korundu." --latest
+          set -euo pipefail
+          sha256sum -c Ryven.apk.sha256
+          tag=android-v0.4.3
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Ryven Android 0.4.3" --notes "Klasik Material 3 tasarımı geri getirildi." --draft
+          fi
+          gh release upload "$tag" Ryven.apk Ryven.apk.sha256 --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          mkdir -p verified-release
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern Ryven.apk --pattern Ryven.apk.sha256 --dir verified-release
+          (cd verified-release && sha256sum -c Ryven.apk.sha256)
+          cmp Ryven.apk verified-release/Ryven.apk
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,isDraft,assets
