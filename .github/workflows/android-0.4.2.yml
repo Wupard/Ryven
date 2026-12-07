@@ -67,3 +67,29 @@ jobs:
             Ryven.apk
             Ryven.apk.sha256
           if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ryven-android-release
+      - name: Verify APK and publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          sha256sum -c Ryven.apk.sha256
+          unzip -p Ryven.apk assets/capacitor.config.json | jq -e '.appId == "xyz.wupard.ryven" and .plugins.SystemBars.hidden == true'
+          unzip -p Ryven.apk assets/public/THIRD_PARTY_NOTICES | grep 'Copyright (c) 2026 Melih Colpan'
+          cat > release-notes.md <<'NOTES'
+          - Kas grubu analizi, MuscleMap’in anatomik ön ve arka çizimlerini gösterir. Kas renkleri haftalık set planının tamamlanma oranını yansıtır. Liste ve harita seçimi birlikte güncellenir.
+          - Android, Ryven açıldığında ve ön plana döndüğünde üst durum çubuğunu ve alt sistem gezinme çubuğunu gizler. Ekran kenarından kaydırarak çubukları geçici olarak gösterebilirsiniz.
+          - APK mevcut Ryven anahtarıyla imzalanmıştır. SHA-256 doğrulama dosyası sürüme dahildir.
+          NOTES
+          gh release create android-v0.4.2 Ryven.apk Ryven.apk.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Ryven Android 0.4.2" --notes-file release-notes.md --latest
