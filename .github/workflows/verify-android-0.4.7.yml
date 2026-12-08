@@ -1,0 +1,65 @@
+name: Ryven Android 0.4.7 install verification
+
+on:
+  push:
+    branches: [codex/verify-android-0.4.7]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  install-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2d32b4edcef4a86a8e90902e92aeadf31bffeda4
+          persist-credentials: false
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platforms;android-36 build-tools;36.0.0
+      - name: Download the signed release candidate and the previous APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_RUN: '48011135559'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..48}; do
+            read -r sha status conclusion < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN" \
+              --jq '[.head_sha, .status, (.conclusion // "-")] | @tsv')
+            test "$sha" = 2d32b4edcef4a86a8e90902e92aeadf31bffeda4
+            if [[ "$status" == completed ]]; then test "$conclusion" = success; break; fi
+            sleep 10
+          done
+          test "$status" = completed
+          gh run download "$RELEASE_RUN" --repo "$GITHUB_REPOSITORY" --name ryven-android-release --dir candidate
+          gh release download android-v0.4.6 --repo "$GITHUB_REPOSITORY" --pattern Ryven.apk --pattern Ryven.apk.sha256 --dir previous
+          (cd candidate && sha256sum -c Ryven.apk.sha256)
+          (cd previous && sha256sum -c Ryven.apk.sha256)
+      - name: Verify package, version, signing certificate and alignment
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify --verbose --print-certs candidate/Ryven.apk | tee signer.txt
+          grep -F 'f9984fc297ecf9f39ee0536167fbdd149bd67af45df90c7ac2900e0dd3a32a47' signer.txt
+          "$tools/zipalign" -c -P 16 -v 4 candidate/Ryven.apk
+          "$tools/aapt" dump badging candidate/Ryven.apk | grep -F "package: name='xyz.wupard.ryven' versionCode='4007' versionName='0.4.7'"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Android 15 clean install and upgrade from 0.4.6
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            sed -e 's/verify_version 4006 0\.4\.6/verify_version 4007 0.4.7/g' -e 's/verify_version 4005 0\.4\.5/verify_version 4006 0.4.6/g' -e 's/ryven-0\.4\.5-upgrade-/ryven-0.4.6-upgrade-/' scripts/verify-android-upgrade.sh > "$RUNNER_TEMP/verify-ryven-upgrade.sh"
+            bash "$RUNNER_TEMP/verify-ryven-upgrade.sh" candidate/Ryven.apk previous/Ryven.apk
