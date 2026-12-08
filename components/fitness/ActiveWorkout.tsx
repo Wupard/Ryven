@@ -145,6 +145,19 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
     }));
   }
 
+  const lastDone = exercise.rows.reduce((found, row, index) => row.done ? index : found, -1);
+  const canCopyLast = lastDone >= 0 && exercise.rows.some((row, index) => index > lastDone && !row.done);
+
+  function copyLastSet() {
+    setError('');
+    editExercise(previous => {
+      const source = previous.rows[lastDone];
+      if (!source) return previous;
+      return { ...previous, rows: previous.rows.map((row, index) => row.done || index <= lastDone ? row
+        : { ...row, kg: source.kg, kgOverride: true, count: source.count }) };
+    });
+  }
+
   function skipRest() {
     update(previous => ({ ...previous, restUntil: undefined }));
     updateRestNotification();
@@ -280,6 +293,11 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
     {!timed && <details className="intel-panel"><summary>Set zorluğu (RIR) · isteğe bağlı</summary><p className="muted">Set sonunda yapabileceğini düşündüğün ek tekrar sayısı.</p><div className="intel-rir">{exercise.rows.map((row,i)=><label key={row.id}>{i+1}. set<select disabled={locked} value={row.rir??''} onChange={e=>{const v=e.target.value;editExercise(previous=>({...previous,rows:previous.rows.map(r=>r.id===row.id?{...r,rir:v===''?undefined:Number(v)}:r)}));}}><option value="">—</option>{[0,1,2,3,4,5].map(n=><option key={n} value={n}>{n===5?'5+':n}</option>)}</select></label>)}</div></details>}
     <PreviousWeekButton available={canLoad} disabled={locked || busy} onLoad={loadPreviousWeek}
       unavailableLabel={lastSets.length ? 'Yüklenecek boş kayıt yok.' : undefined} />
+    <div className="previous-week-action">
+      <button type="button" className="ryven-list-toggle" disabled={locked || busy || !canCopyLast} onClick={copyLastSet}>
+        <Icon name="clock" size={20} /> Son seti kalan setlere kopyala
+      </button>
+    </div>
     <div className="workout-set-footer">
       <nav className="workout-stepper" aria-label="Hareketler arasında gezin">
         <button type="button" aria-label="Önceki hareket" disabled={!session.index} onClick={() => selectFromFooter(-1)}>
