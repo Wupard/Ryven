@@ -1991,8 +1991,7 @@
 .wfit-design .movement-session-list details[open] summary svg { transform: rotate(90deg); }
 .wfit-design .movement-session-list small,
 .wfit-design .workout-log-button small { display: block; color: var(--muted); overflow-wrap: anywhere; }
-.wfit-design .movement-record,
-.wfit-design .program-weight-suggestion {
+.wfit-design .movement-record {
   display: grid;
   gap: 4px;
   padding: 12px;
@@ -2000,14 +1999,7 @@
   border-radius: 12px;
   background: color-mix(in srgb, var(--mint) 8%, var(--card));
 }
-.wfit-design .movement-record strong,
-.wfit-design .program-weight-suggestion strong { color: var(--mint); }
-.wfit-design button.program-weight-suggestion {
-  width: 100%;
-  text-align: start;
-}
-.wfit-design .program-weight-suggestion > span { color: var(--mint); font-size: .8rem; }
-.wfit-design .program-weight-suggestion small,
+.wfit-design .movement-record strong { color: var(--mint); }
 .wfit-design .program-set-reference small { color: var(--muted); }
 .wfit-design .program-set-reference {
   grid-column: 1 / -1;

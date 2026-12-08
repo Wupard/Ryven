@@ -735,3 +735,80 @@
 .program-editor .dialog-actions { bottom: 0; display: flex; gap: 8px; border-top: 1px solid var(--border); }
 .wfit-design .program-editor .dialog-actions .primary { order: 1; flex: 1; }
 .wfit-design .program-editor .workout-delete { color: var(--md-error); }
+
+.wfit-design .active-workout-screen {
+  width: min(100%, 560px);
+}
+
+.wfit-design .active-workout-screen .workout-return {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 42px;
+  margin-bottom: 10px;
+  color: var(--nav-ink);
+}
+
+.active-workout-screen .workout-hero {
+  display: grid;
+  gap: 10px;
+  padding: clamp(14px, 4vw, 22px);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  background: linear-gradient(155deg, var(--nav-surface) 52%, var(--md-primary-container));
+  color: var(--nav-ink);
+}
+
+.active-workout-screen .workout-hero::before { content: none; }
+.wfit-design .active-workout-screen .workout-hero h2 {
+  margin: 0;
+  font-size: clamp(25px, 7vw, 36px);
+  line-height: 1.12;
+}
+
+.workout-session-label,
+.workout-session-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.workout-session-label { flex-wrap: wrap; }
+.workout-session-label > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  border-radius: 100px;
+  color: var(--md-on-secondary-container);
+  background: var(--md-secondary-container);
+  font-size: .82rem;
+  font-weight: 680;
+}
+
+.workout-session-progress {
+  padding: 8px;
+  border-radius: 18px;
+  background: var(--nav-surface);
+}
+.workout-session-progress > div { flex: 1; min-width: 0; padding-inline: 5px; }
+.workout-session-progress .workout-progress { margin: 5px 0 0; }
+.wfit-design .workout-session-progress .workout-round {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+.wfit-design .workout-session-progress .workout-round:disabled { opacity: .5; }
+
+.wfit-design .active-workout-screen .workout-tile {
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: clamp(12px, 3vw, 18px);
+}
+.wfit-design .active-workout-screen .workout-timer-heading svg { color: var(--md-primary); }
+.wfit-design .active-workout-screen .workout-set-field,
+.wfit-design .program-set-row .program-set-input input {
+  background: var(--field-bg);
+  border-color: var(--border);
+  color: var(--text);
+}

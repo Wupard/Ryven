@@ -27,13 +27,13 @@ export function emptySet(): ActiveSet {
   return { id: crypto.randomUUID(), kg: '', count: '', done: false };
 }
 
-export function setActiveWeight(rows: ActiveSet[], index: number, kg: string, timed: boolean): ActiveSet[] {
+export function setActiveWeight(rows: ActiveSet[], index: number, kg: string, timed: boolean, copyToRemaining = true): ActiveSet[] {
   return rows.map((row, rowIndex) => {
     if (rowIndex === index) {
       const next = { ...row, kg, kgOverride: index > 0 };
       return { ...next, done: row.done && Boolean(readActiveSet(next, index + 1, timed)) };
     }
-    if (index === 0 && !row.done && !(row.kgOverride ?? Boolean(row.kg))) {
+    if (copyToRemaining && index === 0 && !row.done && !(row.kgOverride ?? Boolean(row.kg))) {
       return { ...row, kg, kgOverride: false };
     }
     return row;

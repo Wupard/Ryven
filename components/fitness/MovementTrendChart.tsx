@@ -7,8 +7,8 @@ type Period = 7 | 30 | 90 | 'all';
 const periods = [7, 30, 90, 'all'] as const;
 const fmtDate = (date: string) => new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(date + 'T12:00:00'));
 
-export default function MovementTrendChart({ points, series, label, through }: {
-  points: Point[]; series: 'weight' | 'max'; label: string; through: string;
+export default function MovementTrendChart({ points, series, label, through, showSinglePoint = true }: {
+  points: Point[]; series: 'weight' | 'max'; label: string; through: string; showSinglePoint?: boolean;
 }) {
   const [period, setPeriod] = useState<Period>('all');
   const [selection, setSelection] = useState<number>();
@@ -37,7 +37,7 @@ export default function MovementTrendChart({ points, series, label, through }: {
     {chosen ? <>
       <div className="ryven-chart-reading" aria-live="polite"><span><small>{label} · {fmtDate(chosen.date)}</small><strong>{metric(chosen.value)} kg</strong></span>
         {delta !== undefined && <span><small>Dönem değişimi</small><strong>{delta > 0 ? '+' : ''}{metric(delta)} kg</strong></span>}</div>
-      <svg className="ryven-data-plot" viewBox="0 0 320 116" role="img" aria-label={label + ' geçmiş grafiği'}
+      {(values.length > 1 || showSinglePoint) && <><svg className="ryven-data-plot" viewBox="0 0 320 116" role="img" aria-label={label + ' geçmiş grafiği'}
         onPointerDown={pick} onPointerMove={e => { if (e.buttons === 1) pick(e); }}>
         {[25, 55, 85].map(line => <line key={line} x1="12" x2="308" y1={line} y2={line} stroke="var(--border)" strokeDasharray="3 5" />)}
         <polyline points={values.map((v,i) => x(i)+','+y(v.value)).join(' ')} fill="none" stroke="var(--md-primary)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round"/>
@@ -45,7 +45,7 @@ export default function MovementTrendChart({ points, series, label, through }: {
         {values.length <= 40 && values.map((v,i) => <circle key={i} cx={x(i)} cy={y(v.value)} r="2.5" fill="var(--md-primary)" />)}
         <circle cx={x(index)} cy={y(chosen.value)} r="5" fill="var(--md-primary)" stroke="var(--card)" strokeWidth="2"/>
       </svg>
-      <div className="ryven-chart-dates"><small>{fmtDate(first.date)}</small><small>{fmtDate(last.date)}</small></div>
+      <div className="ryven-chart-dates"><small>{fmtDate(first.date)}</small><small>{fmtDate(last.date)}</small></div></>}
       {values.length > 1 && <input className="ryven-chart-scrubber" type="range" min="0" max={values.length-1} value={index}
         aria-label="Grafik kaydı seç" aria-valuetext={fmtDate(chosen.date)+' · '+metric(chosen.value)+' kg'} onChange={e => setSelection(Number(e.target.value))}/>}
       <small>{values.length > 1 ? 'Grafiğe dokun, sürükle veya kaydırıcıyla kayıtları incele.' : 'Bu dönemde tek geçerli kayıt var.'}</small>
