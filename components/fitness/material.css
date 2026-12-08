@@ -18,18 +18,29 @@
   --md-on-tertiary-container: #ffe1b4;
   --md-error: #ffb4ab;
   --bg: var(--md-surface);
-  --card: var(--md-surface-container);
+  --card: color-mix(in srgb, var(--md-surface-container) 94%, var(--md-primary));
   --text: var(--md-on-surface);
   --muted: var(--md-on-surface-variant);
   --mint: var(--md-primary);
   --border: color-mix(in srgb, var(--md-outline) 34%, transparent);
   --field-bg: color-mix(in srgb, var(--bg), var(--card) 25%);
+  --nav-bg: var(--bg);
+  --nav-surface: var(--card);
+  --nav-high: color-mix(in srgb, var(--nav-surface) 90%, var(--md-primary));
+  --nav-ink: var(--md-on-surface);
+  --nav-muted: var(--md-on-surface-variant);
+  --nav-primary: var(--md-primary);
+  --nav-on: var(--md-on-primary);
+  --nav-container: var(--md-primary-container);
+  --nav-oncontainer: var(--md-on-primary-container);
+  --nav-outline: color-mix(in srgb, var(--md-outline) 40%, var(--nav-surface));
   --state-layer: color-mix(in srgb, currentColor 9%, transparent);
   --radius: 28px;
   --motion-menu: 260ms cubic-bezier(.2, .8, .24, 1);
   --motion-standard: 220ms cubic-bezier(.2, .75, .26, 1);
   color-scheme: dark;
 }
+.wfit-design :where(h1, h2, h3, h4) { color: inherit; }
 .wfit-design[data-theme='light'] {
   --md-surface: #fff8fc;
   --md-surface-container: #f6ecf2;

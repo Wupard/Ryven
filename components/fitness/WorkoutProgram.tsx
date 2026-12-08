@@ -6,7 +6,8 @@ import { accountPlan, completedExercises, dateFilter, planDayIndex, planGroups, 
 
 import { ProgramEditor } from './ProgramEditor';
 import { weightAdvice } from './intelligence';
-import { findRecordedSet, metric, recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setCountLabel, setLabel, shiftDate, previousWeekSets } from './trainingMetrics';
+import { WeightSuggestion } from './IntelligencePanels';
+import { findRecordedSet, recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setCountLabel, setLabel, shiftDate, previousWeekSets } from './trainingMetrics';
 import { PreviousWeekButton, WorkoutFlower } from './ActiveWorkout';
 import { useWorkoutDraft } from './workoutDraft';
 import { type ActiveExercise, type ActiveSession, readActiveSet } from './activeWorkout';
@@ -144,6 +145,18 @@ function ExerciseRow({ exercise, lifts, days, date, readOnly, onSave, draftKey, 
     });
   }
 
+  function applySuggestedWeight(value: string) {
+    setError('');
+    updateDraft(previous => {
+      const nextRows = { ...previous?.sets[name] };
+      savedRows.forEach((saved, index) => {
+        if (saved) return;
+        nextRows[index] = { ...nextRows[index], kg: { ...nextRows[index]?.kg, value } };
+      });
+      return { name, sets: { ...previous?.sets, [name]: nextRows } };
+    });
+  }
+
   const GroupIcon = exerciseGroupIcons.get(exercise.group.trim().toLocaleLowerCase('tr'));
   return <li className="workout-exercise">
     {!alwaysOpen && <button className="workout-exercise-open" type="button" aria-expanded={expanded} aria-controls={panelId}
@@ -171,10 +184,8 @@ function ExerciseRow({ exercise, lifts, days, date, readOnly, onSave, draftKey, 
           {exercise.options.map(option => <option key={option}>{option}</option>)}
         </select>
       </label>}
-      {suggestion && <aside className="program-weight-suggestion">
-        <strong>Önerilen ağırlık · {metric(suggestion.kg)} kg</strong>
-        <small>{suggestion.reason}</small>
-      </aside>}
+      {!timed && <WeightSuggestion advice={suggestion} onApply={applySuggestedWeight}
+        disabled={readOnly || savingSet !== undefined || savedRows.every(Boolean)} />}
       {rows.map((row, index) => {
         const saved = savedRows[index];
         const previousSet = findRecordedSet(lastSets, index + 1);
