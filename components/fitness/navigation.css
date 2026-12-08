@@ -12,7 +12,7 @@
   --nav-outline: hsl(340 15% 25%);
   --navigation-radius: 34px;
   --navigation-motion: .32s cubic-bezier(.2, .8, .2, 1);
-  --navigation-reserve: calc(75px + max(12px, env(safe-area-inset-bottom)));
+  --navigation-reserve: calc(88px + max(12px, env(safe-area-inset-bottom)));
 }
 .wfit-design[data-theme='light'] {
   --nav-bg: hsl(340 25% 98%);
@@ -39,6 +39,16 @@
   --nav-outline: color-mix(in srgb, var(--md-outline) 40%, var(--nav-surface));
 }
 .wfit-design .expressive-navigation {
+  --nav-bg: var(--field-bg);
+  --nav-surface: var(--md-surface-container);
+  --nav-high: color-mix(in srgb, var(--nav-surface), var(--md-on-surface) 7%);
+  --nav-ink: var(--md-on-surface);
+  --nav-muted: var(--md-on-surface-variant);
+  --nav-primary: var(--md-primary);
+  --nav-on: var(--md-on-primary);
+  --nav-container: var(--md-secondary-container);
+  --nav-oncontainer: var(--md-on-secondary-container);
+  --nav-outline: var(--border);
   font-family: 'Roboto Flex Variable', Roboto, system-ui, sans-serif;
   font-size: 16px;
   line-height: normal;
@@ -60,8 +70,9 @@
 }
 .wfit-design .expressive-navigation button:focus-visible {
   outline: 2px solid var(--nav-primary);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
+.wfit-design .expressive-navigation button:hover { background-image: linear-gradient(var(--state-layer), var(--state-layer)); }
 .wfit-design .expressive-navigation button:active {
   transform: scale(.97);
   scale: 1;
@@ -81,10 +92,11 @@
   bottom: max(12px,env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
-  width: min(224px,calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
-  border-radius: 32px;
-  padding: 3px 6px 6px;
-  background: var(--nav-surface);
+  width: max-content;
+  max-width: calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  border-radius: 28px;
+  padding: 0 6px 6px;
+  background: var(--nav-high);
   border: 1px solid var(--nav-outline);
   box-shadow: 0 5px 24px #0003;
   touch-action: none;
@@ -94,10 +106,12 @@
   display: grid;
   place-items: center;
   width: 100%;
-  height: 18px;
+  height: 14px;
+  cursor: pointer;
 }
-.wfit-design .expressive-navigation .grip span,
+.wfit-design .expressive-navigation .grip::before,
 .wfit-design .expressive-navigation .sheetgrip {
+  content: '';
   display: block;
   width: 34px;
   height: 4px;
@@ -107,49 +121,59 @@
 }
 .wfit-design .expressive-navigation .dockrow {
   display: flex;
-  gap: 4px;
+  gap: 2px;
 }
 .wfit-design .expressive-navigation .dockrow button {
-  flex: 1;
+  flex: 0 1 76px;
+  width: 76px;
   min-width: 0;
-  height: 46px;
+  min-height: 58px;
+  padding: 2px 3px 4px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  border-radius: 20px;
+  color: var(--nav-muted);
+}
+.wfit-design .expressive-navigation .dock-indicator {
   display: grid;
   place-items: center;
-  border-radius: 24px;
+  width: min(100%, 60px);
+  height: 32px;
+  border-radius: 100px;
 }
-.wfit-design .expressive-navigation .dockrow button.active {
-  background: var(--nav-primary);
-  color: var(--nav-on);
+.wfit-design .expressive-navigation .dock-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 620;
 }
-.wfit-design[data-page='workout'] .expressive-dock {
-  bottom: max(15px, env(safe-area-inset-bottom));
-  width: auto;
-  max-width: calc(100% - 24px);
-  border-radius: 40px;
-  padding: 7px 10px;
-  box-shadow: 0 6px 22px #0002;
+.wfit-design .expressive-navigation .dockrow button.active { color: var(--nav-ink); }
+.wfit-design .expressive-navigation .dock-other .dock-indicator {
+  background: var(--nav-bg);
+  color: var(--nav-ink);
 }
-.wfit-design[data-page='workout'] .expressive-dock .grip { height: 10px; padding: 0 0 5px; }
-.wfit-design[data-page='workout'] .expressive-dock .grip span { width: 30px; height: 5px; opacity: 1; }
-.wfit-design[data-page='workout'] .expressive-dock .dockrow { gap: 5px; }
-.wfit-design[data-page='workout'] .expressive-dock .dockrow button {
-  flex: 0 1 60px;
-  width: 60px;
-  height: 44px;
-  border-radius: 28px;
+.wfit-design .expressive-navigation .active .dock-indicator,
+.wfit-design .expressive-navigation .dock-other[aria-expanded='true'] .dock-indicator {
+  background: var(--nav-container);
+  color: var(--nav-oncontainer);
 }
-.wfit-design[data-page='workout'] .expressive-dock .dockrow svg { width: 24px; height: 24px; }
 .wfit-design .expressive-navigation .expressive-sheet {
-  border: 0;
+  border: 1px solid var(--nav-outline);
+  border-bottom: 0;
   color: var(--nav-ink);
   background: var(--nav-surface);
   padding: 0;
   max-width: none;
-  width: min(100%,480px);
+  width: min(100%, 480px);
   margin: 0 auto;
   inset: auto 0 0;
   border-radius: var(--navigation-radius) var(--navigation-radius) 0 0;
-  max-height: 90dvh;
+  max-height: min(86dvh, calc(100dvh - env(safe-area-inset-top)));
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -157,7 +181,7 @@
   background: #0008;
 }
 .wfit-design .expressive-navigation .sheethead {
-  padding: 10px 20px 16px;
+  padding: 12px 20px;
   position: sticky;
   top: 0;
   background: var(--nav-surface);
@@ -165,7 +189,7 @@
   border-radius: var(--navigation-radius) var(--navigation-radius) 0 0;
 }
 .wfit-design .expressive-navigation .sheetgrip {
-  margin: 0 auto 18px;
+  margin: 0 auto 10px;
 }
 .wfit-design .expressive-navigation .heading {
   display: flex;
@@ -174,9 +198,9 @@
   gap: 10px;
 }
 .wfit-design .expressive-navigation .heading h2 {
-  font-size: 27px;
-  letter-spacing: -1px;
-  font-weight: 780;
+  font-size: 24px;
+  letter-spacing: -.45px;
+  font-weight: 740;
 }
 .wfit-design .expressive-navigation .round {
   width: 42px;
@@ -205,12 +229,17 @@
   flex-shrink: 0;
 }
 .wfit-design .expressive-navigation .edit {
-  color: var(--nav-primary);
   font-weight: 680;
-  padding: 8px 10px;
+  min-height: 44px;
+  padding: 8px 16px;
   border-radius: 100px;
-  background: var(--nav-high);
-  font-size: 12px;
+  background: var(--nav-container);
+  color: var(--nav-oncontainer);
+  font-size: 13px;
+}
+.wfit-design .expressive-navigation .edit[aria-pressed='true'] {
+  background: var(--nav-primary);
+  color: var(--nav-on);
 }
 .wfit-design .expressive-navigation .pinned {
   display: flex;
@@ -222,10 +251,9 @@
 .wfit-design .expressive-navigation .pinitem {
   flex: 1;
   min-width: 0;
-  background: var(--nav-container);
-  color: var(--nav-oncontainer);
+  background: var(--nav-high);
   border-radius: 22px 12px 12px 22px;
-  min-height: 86px;
+  min-height: 72px;
   display: grid;
   place-items: center;
   align-content: center;
@@ -273,8 +301,8 @@
 }
 .wfit-design .expressive-navigation .item {
   background: var(--nav-high);
-  min-height: 68px;
-  border-radius: 13px;
+  min-height: 64px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -284,23 +312,22 @@
   touch-action: pan-y;
 }
 .wfit-design .expressive-navigation .item:first-child {
-  border-radius: 25px 25px 13px 13px;
+  border-start-start-radius: 24px;
+  border-start-end-radius: 24px;
 }
 .wfit-design .expressive-navigation .item:last-child {
-  border-radius: 13px 13px 25px 25px;
+  border-end-start-radius: 24px;
+  border-end-end-radius: 24px;
 }
 .wfit-design .expressive-navigation .itemicon {
   width: 44px;
   height: 44px;
   display: grid;
   place-items: center;
-  background: var(--nav-container);
-  color: var(--nav-oncontainer);
-  border-radius: 17px 17px 8px 17px;
+  background: var(--nav-bg);
+  color: var(--nav-ink);
+  border-radius: 16px;
   flex-shrink: 0;
-}
-.wfit-design .expressive-navigation .item:nth-child(even) .itemicon {
-  border-radius: 50%;
 }
 .wfit-design .expressive-navigation .itemtext {
   flex: 1;
@@ -316,7 +343,7 @@
   margin-top: 3px;
 }
 .wfit-design .expressive-navigation .item .end {
-  color: var(--nav-primary);
+  color: currentColor;
   width: 19px;
   height: 19px;
 }
@@ -350,19 +377,22 @@ html:has(.expressive-sheet[open]) { overflow: hidden; }
   .wfit-design .expressive-navigation button {
     transition: background .2s, border-radius .3s, color .2s, transform .15s;
   }
-  .wfit-design .expressive-navigation .dockrow button.active { animation: expressive-navigation-pill .3s; }
+  .wfit-design .expressive-navigation .dockrow button.active .dock-indicator { animation: expressive-navigation-pill .3s; }
   @keyframes expressive-navigation-slide {
     from { transform: translateY(100%); opacity: .8; }
     to { transform: translateY(0); opacity: 1; }
   }
   @keyframes expressive-navigation-pill {
     from { border-radius: 16px; }
-    to { border-radius: 24px; }
+    to { border-radius: 100px; }
   }
 }
 
-.wfit-design .expressive-navigation .item[aria-current='page']{background:var(--nav-container);color:var(--nav-oncontainer)}
-.wfit-design .expressive-navigation .pinitem[aria-current='page']{outline:2px solid var(--nav-primary);outline-offset:-2px}
+.wfit-design .expressive-navigation :is(.item, .pinitem)[aria-current='page'] {
+  background: var(--nav-container);
+  color: var(--nav-oncontainer);
+}
+.wfit-design .expressive-navigation .item[aria-current='page'] small { color: inherit; }
 
 .wfit-design .expressive-navigation [data-drop-zone]{transition:background .2s,outline .2s;min-height:54px}.wfit-design .expressive-navigation [data-drag-over=true]{outline:2px dashed var(--nav-primary);outline-offset:2px;background:var(--nav-container)}.wfit-design .expressive-navigation .nav-drag-preview{position:fixed;z-index:20;pointer-events:none;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;padding:16px 20px;border-radius:24px;background:var(--nav-primary);color:var(--nav-on);box-shadow:0 8px 25px #0005;white-space:nowrap}
 
