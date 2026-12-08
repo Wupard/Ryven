@@ -41,8 +41,8 @@ function setDraft(set?: LiftSet): SetDraft {
   };
 }
 
-function ExerciseRow({ exercise, lifts, days, date, readOnly, onSave, draftKey, onEdit, restSeconds, alwaysOpen }: {
-  exercise: PlannedExercise; lifts: Lift[]; days: FitnessStore['data']['days']; date: string; readOnly: boolean; draftKey: string;
+function ExerciseRow({ exercise, lifts, workout, days, date, readOnly, onSave, draftKey, onEdit, restSeconds, alwaysOpen }: {
+  exercise: PlannedExercise; lifts: Lift[]; workout?: WorkoutEntry; days: FitnessStore['data']['days']; date: string; readOnly: boolean; draftKey: string;
   onSave: (lift: Lift) => Promise<boolean>; onEdit?: () => void; restSeconds?: number; alwaysOpen?: boolean;
 }) {
   const panelId = useId();
@@ -58,7 +58,8 @@ function ExerciseRow({ exercise, lifts, days, date, readOnly, onSave, draftKey, 
   const savedRows = Array.from({ length: exercise.sets }, (_, index) => findRecordedSet(savedSets, index + 1));
   const timed = name === exercise.timedOption;
   const lastSets = previousWeekSets(days, date, { name, group: exercise.group }, timed);
-  const suggestion = timed ? undefined : weightAdvice(days, date, { name, group: exercise.group }, exercise.sets, exercise.target, exercise.weightStepKg ?? 2.5);
+  const firstSet = savedRows[0];
+  const suggestion = timed ? undefined : weightAdvice(days, date, { name, group: exercise.group }, exercise.target, exercise.weightStepKg ?? 2.5, { firstSet, workout });
   const draftRows = draft?.sets[name];
   const rows = savedRows.map((set, index) => {
     const saved = setDraft(set);
@@ -74,7 +75,7 @@ function ExerciseRow({ exercise, lifts, days, date, readOnly, onSave, draftKey, 
       const nextRows = { ...sets[name] };
       for (let i = 0; i < savedRows.length; i++) {
         const override = nextRows[i]?.[field]?.override;
-        if (i === index || (field === 'kg' && index === 0 && !savedRows[i] && !override)) {
+        if (i === index || (field === 'kg' && index === 0 && !suggestion && !savedRows[i] && !override)) {
           nextRows[i] = { ...nextRows[i], [field]: { value, ...(override || index > 0 ? { override: true } : {}) } };
         }
       }
@@ -150,7 +151,7 @@ function ExerciseRow({ exercise, lifts, days, date, readOnly, onSave, draftKey, 
     updateDraft(previous => {
       const nextRows = { ...previous?.sets[name] };
       savedRows.forEach((saved, index) => {
-        if (saved) return;
+        if (saved || (!firstSet && index !== 0)) return;
         nextRows[index] = { ...nextRows[index], kg: { ...nextRows[index]?.kg, value } };
       });
       return { name, sets: { ...previous?.sets, [name]: nextRows } };
@@ -184,7 +185,8 @@ function ExerciseRow({ exercise, lifts, days, date, readOnly, onSave, draftKey, 
           {exercise.options.map(option => <option key={option}>{option}</option>)}
         </select>
       </label>}
-      {!timed && <WeightSuggestion advice={suggestion} onApply={applySuggestedWeight}
+      {!timed && <WeightSuggestion key={JSON.stringify([name, firstSet, suggestion?.kg, suggestion?.reps])}
+        advice={suggestion} remaining={Boolean(firstSet)} onApply={applySuggestedWeight}
         disabled={readOnly || savingSet !== undefined || savedRows.every(Boolean)} />}
       {rows.map((row, index) => {
         const saved = savedRows[index];
@@ -269,7 +271,7 @@ function ProgramExercise({ store, program, exercise, date, draftScope, onEdit, r
     }, { enqueue: true });
   }
 
-  return <ExerciseRow key={draftKey} draftKey={draftKey} exercise={exercise} lifts={lifts} date={date} days={store.data.days}
+  return <ExerciseRow key={draftKey} draftKey={draftKey} exercise={exercise} lifts={lifts} workout={workout} date={date} days={store.data.days}
     readOnly={readOnly} onSave={saveLift} onEdit={onEdit} restSeconds={restSeconds} alwaysOpen={alwaysOpen} />;
 }
 

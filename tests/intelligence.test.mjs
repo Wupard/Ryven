@@ -8,45 +8,51 @@ const {portion,searchFoods}=await vite.ssrLoadModule('/components/fitness/foodCa
 const movement={name:'Bench',group:'Göğüs'};
 const entry=(id,reps,kg=80,rir)=>({id,name:'Upper',completed:true,lifts:[{...movement,sets:[1,2,3].map(number=>({number,kg,reps,rir}))}]});
 const date='2026-12-07';
-test('weight advice needs valid working sets at least 14 days apart and a recent record', () => {
-  const newest = { workouts: [entry('recent', 8)] };
-  const older = { workouts: [entry('older', 8)] };
-  assert.equal(weightAdvice({ '2026-12-05': newest, '2026-11-22': older }, date, movement, 3, '5–8', 2.5), undefined);
-  assert.equal(weightAdvice({ '2026-12-05': newest }, date, movement, 3, '5–8', 2.5), undefined);
-  assert.equal(weightAdvice({ '2026-10-31': older, '2026-11-14': newest }, date, movement, 3, '5–8', 2.5), undefined);
-  assert.equal(weightAdvice({ '2026-11-21': older, '2026-12-05': newest }, date, movement, 3, '5–8', 2.5)?.kg, 82.5);
+const firstSet = (kg, reps) => ({ number: 1, kg, reps });
+const twoSessions = (kg, reps) => ({
+  '2026-12-01': { workouts: [entry('older', 8, 20)] },
+  '2026-12-05': { workouts: [entry('latest', reps, kg)] },
+});
+const suggest = (days, current, step = 2.5) => weightAdvice(days, date, movement, '6–8', step, current);
+const proposed = advice => advice && [advice.kg, advice.reps];
+
+test('first-set progression needs two records without a minimum number of days', () => {
+  const days = twoSessions(20, 8);
+  assert.deepEqual(proposed(suggest(days)), [22.5, 6]);
+  assert.deepEqual(proposed(suggest(days, undefined, 5)), [25, 6]);
+  assert.equal(suggest({ '2026-12-05': { workouts: [entry('only', 8, 20)] } }), undefined);
+  const timed = { number: 1, seconds: 8, kg: 20 };
+  assert.equal(suggest({ '2026-12-05': { workouts: [entry('only', 8, 20)] } }, { firstSet: timed }), undefined);
 });
 
-test('weight advice favors a proven lower load after a missed repetition target', () => {
-  const days = {
-    '2026-11-21': { workouts: [{ ...entry('lower', 9, 29), completed: false }] },
-    '2026-12-05': { workouts: [entry('hard', 3, 34)] },
-    '2026-12-08': { workouts: [entry('future', 12, 34)] },
-  };
-  const advice = weightAdvice(days, date, movement, 3, '8–12', 2.5);
-  assert.equal(advice?.kg, 29);
-  assert.equal(advice?.reps, 9);
-  days['2026-11-21'].workouts = [entry('older', 6, 34)];
-  const reduced = weightAdvice(days, date, movement, 3, '8–12', 2.5);
-  assert.equal(reduced?.kg, 29);
-  assert.equal(reduced?.reps, 8);
+test('first set guides remaining loads and reaching the upper target increases the next starting load', () => {
+  const days = twoSessions(20, 8);
+  assert.deepEqual(proposed(suggest(days, { firstSet: firstSet(22.5, 6) })), [22.5, 6]);
+  assert.deepEqual(proposed(suggest(days, { firstSet: firstSet(25, 4) })), [22.5, 6]);
+  assert.deepEqual(proposed(suggest(days, { firstSet: firstSet(22.5, 8) })), [22.5, 8]);
+  assert.deepEqual(proposed(suggest(twoSessions(22.5, 6))), [22.5, 7]);
+  assert.deepEqual(proposed(suggest(twoSessions(22.5, 8))), [25, 6]);
+  assert.deepEqual(proposed(suggest(twoSessions(25, 4))), [22.5, 6]);
 });
 
-test('weight progression requires two successful sessions, respects RIR and recommends observed reps when holding', () => {
-  const days = {
-    '2026-11-21': { workouts: [entry('older', 8)] },
-    '2026-12-05': { workouts: [entry('recent', 8)] },
-  };
-  const progression = weightAdvice(days, date, movement, 3, '5–8', 2.5);
-  assert.equal(progression?.kg, 82.5);
-  assert.equal(progression?.reps, 5);
-  assert.equal(weightAdvice(days, date, movement, 3, '5–8', 0)?.kg, 80);
-  days['2026-12-05'].workouts = [entry('near failure', 8, 80, 0)];
-  assert.equal(weightAdvice(days, date, movement, 3, '5–8', 2.5)?.kg, 80);
-  days['2026-12-05'].workouts = [entry('fewer reps', 6)];
-  assert.equal(weightAdvice(days, date, movement, 3, '5–8', 2.5)?.reps, 6);
-  assert.equal(weightAdvice(days, date, movement, 3, undefined, 2.5)?.reps, 6);
+test('a saved first set contributes once and can adapt with one earlier workout', () => {
+  const workout = { ...entry('incomplete', 4, 25), completed: false };
+  const days = { [date]: { workouts: [workout] } };
+  const current = { workout, firstSet: workout.lifts[0].sets[0] };
+  assert.equal(suggest(days, current), undefined);
+  days['2026-12-05'] = { workouts: [entry('prior', 8, 20)] };
+  assert.deepEqual(proposed(suggest(days, current)), [22.5, 6]);
 });
+
+test('weekly muscle totals count recorded sets from an unfinished workout within the week', () => {
+  const days = {
+    '2026-12-06': { workouts: [entry('last-week', 8)] },
+    '2026-12-07': { workouts: [{ ...entry('partial', 6), completed: false }] },
+  };
+  const weekly = muscleVolume(days, '2026-12-08', undefined, 2);
+  assert.equal(weekly.find(row => row.group === 'Göğüs').done, 3);
+});
+
 test('warmups are unique and below working weight',()=>{const sets=warmupSets(80,2.5);assert.equal(sets.length,3);assert.ok(sets.every(s=>s.kg<80&&s.kg>0));assert.deepEqual(warmupSets(0,2.5),[]);assert.deepEqual(warmupSets(10,10),[]);});
 test('muscle and report count actual working sets',()=>{const a=entry('a',8);const days={[date]:{workouts:[a]}};assert.equal(muscleVolume(days,date).find(r=>r.group==='Göğüs').done,3);assert.equal(workoutReport(a,days,date).volume,1920);});
 test('food search handles Turkish letters and portion conversion',()=>{const f=searchFoods('pirinc pismis')[0];assert.ok(f);assert.equal(portion(f,150).kcal,195);assert.equal(portion(f,-5),undefined);});

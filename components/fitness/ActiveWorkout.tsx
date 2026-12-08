@@ -116,13 +116,16 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
   const locked = Boolean(session.finish);
   const restSeconds = session.restSeconds ?? exercise.restSeconds ?? defaultRest;
   const lastSets = previousWeekSets(days, session.date, exercise, timed);
-  const advice = timed ? undefined : weightAdvice(days,session.date,exercise,exercise.sets,exercise.target,exercise.weightStepKg ?? 2.5);
+  const firstRow = exercise.rows[0];
+  const firstSet = firstRow?.done ? readActiveSet(firstRow, 1, timed) : undefined;
+  const advice = timed ? undefined : weightAdvice(days, session.date, exercise, exercise.target, exercise.weightStepKg ?? 2.5, { firstSet });
   const warmWeight = Number(exercise.rows[0]?.kg) || advice?.kg || 0;
   const canLoad = exercise.rows.some((row, index) => !row.done && findRecordedSet(lastSets, index + 1));
 
   function applySuggestedWeight(kg: string) {
     setError('');
-    editExercise(previous => ({ ...previous, rows: previous.rows.map(row => row.done ? row : { ...row, kg }) }));
+    editExercise(previous => ({ ...previous, rows: previous.rows.map((row, index) =>
+      row.done || (!firstSet && index !== 0) ? row : { ...row, kg }) }));
   }
 
   function loadPreviousWeek() {
@@ -195,34 +198,35 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
   }
 
   return <div className="expressive-workout active-workout-screen">
-    <button type="button" className="workout-soft" onClick={onProgram} aria-label="Normal programa dön">← Programa dön</button>
+    <button type="button" className="workout-soft workout-return" onClick={onProgram} aria-label="Normal programa dön"><ArrowLeft size={17} aria-hidden="true" /> Programa dön</button>
     <section className="workout-hero">
-      <WorkoutFlower />
-      <small>Aktif oturum</small>
+      <div className="workout-session-label"><span><Icon name="dumbbell" size={17} /> Aktif oturum</span><small>{session.index + 1} / {session.exercises.length} hareket</small></div>
       <h2 ref={exerciseHeading} tabIndex={-1}>{exercise.name}</h2>
       <p className="workout-exercise-target">{exercise.sets} set
         {timed ? ' · Süreli' : exercise.target ? ` · ${exercise.target} tekrar` : ''}
       </p>
-      <p>{session.index + 1}/{session.exercises.length} hareket · {done}/{rows.length} set</p>
-      <div className="workout-progress" role="progressbar" aria-label="Antrenman ilerlemesi" aria-valuenow={done} aria-valuemax={rows.length}>
-        <span style={{ width: `${100 * done / rows.length}%` }} />
-      </div>
-      <div className="workout-row">
-        <button type="button" className="workout-soft" aria-label="Önceki hareket" disabled={!session.index} onClick={() => select(-1)}>←</button>
-        <button type="button" className="workout-soft" aria-label="Sonraki hareket" disabled={session.index + 1 === session.exercises.length}
-          onClick={() => select(1)}>→</button>
+      <div className="workout-session-progress">
+        <div><small>{done} / {rows.length} set tamamlandı</small>
+          <div className="workout-progress" role="progressbar" aria-label="Antrenman ilerlemesi" aria-valuenow={done} aria-valuemax={rows.length}>
+            <span style={{ width: `${100 * done / rows.length}%` }} />
+          </div>
+        </div>
+        <button type="button" className="workout-round" aria-label="Önceki hareket" disabled={!session.index} onClick={() => select(-1)}><ArrowLeft size={19} /></button>
+        <button type="button" className="workout-round" aria-label="Sonraki hareket" disabled={session.index + 1 === session.exercises.length}
+          onClick={() => select(1)}><ArrowRight size={19} /></button>
       </div>
     </section>
     <WorkoutClocks session={session} onSkip={skipRest} onSettings={openTimerSettings} />
 
-    {!timed && <WeightSuggestion advice={advice} onApply={applySuggestedWeight}
+    {!timed && <WeightSuggestion key={JSON.stringify([exercise.name, session.index, firstSet, advice?.kg, advice?.reps])}
+      advice={advice} remaining={Boolean(firstSet)} onApply={applySuggestedWeight}
       disabled={locked || busy || exercise.rows.every(row => row.done)} />}
     {!timed && <WarmupPanel key={exercise.name+session.index} weight={warmWeight} step={exercise.weightStepKg || 2.5}/>}
     <div className="workout-sectionhead">
       <div><h2>Setler</h2><small className="workout-set-counter" aria-live="polite">{exerciseDone} / {exercise.rows.length} set tamamlandı</small></div>
       <button type="button" className="workout-round workout-add-set" disabled={locked || exercise.rows.length >= 30}
         onClick={() => editExercise(previous => ({
-          ...previous, rows: [...previous.rows, { ...emptySet(), kg: previous.rows[0].kg, kgOverride: false }],
+          ...previous, rows: [...previous.rows, { ...emptySet(), kg: advice ? '' : previous.rows[0].kg, kgOverride: false }],
         }))}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <path d="M12 5v14M5 12h14" />
@@ -245,7 +249,7 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
               value={row.kg} readOnly={locked} placeholder="—" onChange={event => {
                 const kg = event.target.value;
                 setError('');
-                editExercise(previous => ({ ...previous, rows: setActiveWeight(previous.rows, index, kg, timed) }));
+                editExercise(previous => ({ ...previous, rows: setActiveWeight(previous.rows, index, kg, timed, !advice) }));
               }} /><span>kg</span>
           </label>
           <label className="workout-set-field">

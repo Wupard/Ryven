@@ -1,21 +1,32 @@
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import type { FitnessStore, WorkoutEntry } from './data';
-import { goalTrend, muscleVolume, warmupSets, workoutReport, type TargetSettings, type WeightAdvice } from './intelligence';
+import { goalTrend, matchesMuscleGroup, muscleVolume, warmupSets, workoutReport, type TargetSettings, type WeightAdvice } from './intelligence';
 import { liftSessions, recordedSets, metric } from './trainingMetrics';
 import { BodyMap, sideForMuscleGroup, type BodySide } from './BodyMap';
 import { Icon } from './ui';
 import './intelligence.css';
 
-export function WeightSuggestion({ advice, disabled, onApply }: {
-  advice?: WeightAdvice; disabled: boolean; onApply: (kg: string) => void;
+export function WeightSuggestion({ advice, remaining, disabled, onApply }: {
+  advice?: WeightAdvice; remaining: boolean; disabled: boolean; onApply: (kg: string) => void;
 }) {
-  if (!advice) return <p className="muted">Ağırlık ve tekrar önerisi için bu harekette en az 14 güne yayılan güncel set kayıtları gerekiyor.</p>;
-  return <button type="button" className="program-weight-suggestion" disabled={disabled}
-    onClick={() => onApply(String(advice.kg))}>
-    <strong>Öneri · {metric(advice.kg)} kg × {advice.reps} tekrar</strong>
-    <small>{advice.reason}</small>
-    {!disabled && <span>Ağırlığı setlere aktar</span>}
-  </button>;
+  const [decision, setDecision] = useState<'accepted' | 'rejected'>();
+  const label = remaining ? 'Kalan setler' : '1. set';
+  if (disabled) return null;
+  return <aside className="program-weight-suggestion" aria-label={`${label} için ağırlık önerisi`}>
+    <span className="weight-suggestion-icon"><Icon name="dumbbell" size={20} /></span>
+    <div className="weight-suggestion-copy">
+      <small>{label} · Ağırlık önerisi</small>
+      {advice ? <strong>{metric(advice.kg)} kg <span>× {advice.reps} tekrar</span></strong>
+        : <p>Öneri için bu harekette iki ilk set kaydı gerekiyor.</p>}
+      {advice && <p>{advice.reason}</p>}
+    </div>
+    {advice && <div className="weight-suggestion-actions">
+      {decision === 'accepted' ? <span role="status"><Icon name="check" size={16} /> Ağırlık aktarıldı</span>
+        : decision === 'rejected' ? <button type="button" className="secondary" onClick={() => setDecision(undefined)}>Öneriyi göster</button>
+        : <><button type="button" className="primary" onClick={() => { onApply(String(advice.kg)); setDecision('accepted'); }}>Onayla</button>
+          <button type="button" className="secondary" onClick={() => setDecision('rejected')}>Reddet</button></>}
+    </div>}
+  </aside>;
 }
 
 export function WarmupPanel({weight,step}:{weight:number;step:number}) {
@@ -26,40 +37,42 @@ export function WarmupPanel({weight,step}:{weight:number;step:number}) {
     {sets.map((s,i)=>{const key=weight+':'+i;return <label className="intel-warm" key={key}><input type="checkbox" checked={done.includes(key)} onChange={e=>setDone(v=>e.target.checked?[...v,key]:v.filter(k=>k!==key))}/><span>{i+1}. set</span><b>{metric(s.kg)} kg × {s.reps}</b></label>})}
   </details>;
 }
-const muscleGroups = ['Göğüs', 'Sırt', 'Omuz', 'Arka omuz', 'Biceps', 'Triceps', 'Bilek', 'Karın', 'Ön bacak', 'Arka bacak', 'Kalça', 'Kalf'];
+export const muscleGroups = ['Göğüs', 'Sırt', 'Omuz', 'Arka omuz', 'Biceps', 'Triceps', 'Bilek', 'Karın', 'Ön bacak', 'Arka bacak', 'Kalça', 'Kalf'];
 
-export function MusclePanel({ store, date }: { store: FitnessStore; date: string }) {
+export function MusclePanel({ store, date, period = 7, selection }: {
+  store: FitnessStore; date: string; period?: number;
+  selection?: { group: string; onChange: (group: string) => void; onShowRecords: () => void };
+}) {
   const titleId = useId();
-  const rows = muscleVolume(store.data.days, date, store.account.workoutPlan);
-  const [selected, setSelected] = useState('');
+  const rows = muscleVolume(store.data.days, date, store.account.workoutPlan, period);
+  const [localGroup, setLocalGroup] = useState('');
   const [side, setSide] = useState<BodySide>('front');
-  const matchesGroup = (label: string, group: string) => label === group || label.split(' / ').includes(group);
-  const visibleRows = selected ? rows.filter(row => matchesGroup(row.group, selected)) : rows;
-  const selectListGroup = (group: string) => {
-    const next = selected === group ? '' : group;
-    setSelected(next);
-    setSide(current => sideForMuscleGroup(current, next));
-  };
+  const selected = selection?.group ?? localGroup;
+  const setSelected = selection?.onChange ?? setLocalGroup;
+  useEffect(() => { setSide(current => sideForMuscleGroup(current, selected)); }, [selected]);
+  const visibleRows = selected ? rows.filter(row => matchesMuscleGroup(row.group, selected)) : rows;
+  const selectGroup = (group: string) => setSelected(selected === group ? '' : group);
 
   return <section className="intel-panel intel-muscle-panel" aria-labelledby={titleId}>
     <div className="intel-muscle-heading">
       <span className="intel-muscle-icon"><Icon name="chart" size={22} /></span>
       <div>
         <h2 id={titleId}>Kas grubu analizi</h2>
-        <p>Son 7 gün · Kaydedilen / planlanan set</p>
+        <p>{selection ? 'Bu hafta' : 'Son 7 gün'} · Kaydedilen / planlanan set</p>
       </div>
     </div>
-    <BodyMap side={side} onSideChange={setSide} rows={rows} selected={selected}
-      onSelect={group => setSelected(current => current === group ? '' : group)} />
+    <BodyMap side={side} onSideChange={setSide} rows={rows} selected={selected} onSelect={selectGroup} />
     <div className="intel-chips" role="group" aria-label="Kas grubuna göre filtrele">
       <button type="button" aria-pressed={!selected} onClick={() => setSelected('')}>Tümü</button>
       {muscleGroups.map(group => {
-        const done = rows.filter(row => matchesGroup(row.group, group)).reduce((sum, row) => sum + row.done, 0);
-        return <button type="button" key={group} aria-pressed={selected === group} onClick={() => selectListGroup(group)}>
+        const done = rows.filter(row => matchesMuscleGroup(row.group, group)).reduce((sum, row) => sum + row.done, 0);
+        return <button type="button" key={group} aria-pressed={selected === group} onClick={() => selectGroup(group)}>
           {group}<span>{done}</span>
         </button>;
       })}
     </div>
+    {selected && selection && <button type="button" className="secondary muscle-show-records"
+      onClick={selection.onShowRecords}>{selected} hareket kayıtlarını gör <Icon name="chevron" size={16} /></button>}
     <details className="muscle-details">
       <summary>
         <span>Set ayrıntıları</span>
@@ -70,7 +83,7 @@ export function MusclePanel({ store, date }: { store: FitnessStore; date: string
           {visibleRows.map(({ group, done, planned }) => {
             const complete = planned > 0 && done >= planned;
             return <li className="intel-volume" key={group} data-complete={complete}>
-              <button type="button" aria-pressed={selected === group} onClick={() => selectListGroup(group)}>{group}</button>
+              <button type="button" aria-pressed={selected === group} onClick={() => selectGroup(group)}>{group}</button>
               <span className="intel-volume-count">
                 {complete && <Icon name="check" size={16} />}
                 <b>{done}</b>{planned > 0 ? ` / ${planned} set` : ' set · Plan yok'}

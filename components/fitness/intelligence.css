@@ -211,3 +211,51 @@
   color: var(--md-on-surface-variant);
   font-size: .875rem;
 }
+
+.wfit-design .program-weight-suggestion {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px 12px;
+  min-width: 0;
+  margin-block: 8px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--card) 86%, var(--md-primary-container));
+  color: var(--text);
+}
+
+.weight-suggestion-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  color: var(--md-on-primary-container);
+  background: var(--md-primary-container);
+}
+
+.weight-suggestion-copy { display: grid; gap: 3px; }
+.weight-suggestion-copy > strong { font-size: clamp(19px, 6vw, 26px); line-height: 1.18; }
+.weight-suggestion-copy > strong span { color: var(--md-primary); font-size: .82em; }
+.wfit-design .weight-suggestion-copy :is(p, small) { color: var(--muted); line-height: 1.4; font-size: .82rem; }
+
+.weight-suggestion-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wfit-design .weight-suggestion-actions button {
+  flex: 1 1 80px;
+  width: auto;
+  margin: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 100px;
+}
+
+.weight-suggestion-actions [role='status'] { display: inline-flex; gap: 5px; align-items: center; color: var(--md-primary); }
+.wfit-design .muscle-show-records { display: inline-flex; justify-content: center; align-items: center; gap: 6px; }
