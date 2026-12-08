@@ -1,54 +1,9 @@
-/* The reference applies these HSL colors at runtime with its default hue of 340. */
 .wfit-design {
-  --nav-bg: hsl(340 10% 8%);
-  --nav-surface: hsl(340 12% 13%);
-  --nav-high: hsl(340 15% 19%);
-  --nav-ink: hsl(340 15% 93%);
-  --nav-muted: hsl(340 12% 77%);
-  --nav-primary: hsl(340 78% 79%);
-  --nav-on: hsl(340 65% 22%);
-  --nav-container: hsl(340 36% 29%);
-  --nav-oncontainer: hsl(340 80% 91%);
-  --nav-outline: hsl(340 15% 25%);
   --navigation-radius: 34px;
   --navigation-motion: .32s cubic-bezier(.2, .8, .2, 1);
   --navigation-reserve: calc(88px + max(12px, env(safe-area-inset-bottom)));
 }
-.wfit-design[data-theme='light'] {
-  --nav-bg: hsl(340 25% 98%);
-  --nav-surface: hsl(340 22% 93%);
-  --nav-high: hsl(340 22% 89%);
-  --nav-ink: hsl(340 18% 12%);
-  --nav-muted: hsl(340 12% 36%);
-  --nav-primary: hsl(340 48% 38%);
-  --nav-on: #fff;
-  --nav-container: hsl(340 80% 91%);
-  --nav-oncontainer: hsl(340 65% 15%);
-  --nav-outline: hsl(340 22% 85%);
-}
-.wfit-design:is([data-dynamic], [data-palette='ocean'], [data-palette='forest']) {
-  --nav-bg: var(--bg);
-  --nav-surface: var(--card);
-  --nav-high: color-mix(in srgb, var(--nav-surface), var(--md-on-surface) 7%);
-  --nav-ink: var(--md-on-surface);
-  --nav-muted: var(--md-on-surface-variant);
-  --nav-primary: var(--md-primary);
-  --nav-on: var(--md-on-primary);
-  --nav-container: var(--md-primary-container);
-  --nav-oncontainer: var(--md-on-primary-container);
-  --nav-outline: color-mix(in srgb, var(--md-outline) 40%, var(--nav-surface));
-}
 .wfit-design .expressive-navigation {
-  --nav-bg: var(--field-bg);
-  --nav-surface: var(--md-surface-container);
-  --nav-high: color-mix(in srgb, var(--nav-surface), var(--md-on-surface) 7%);
-  --nav-ink: var(--md-on-surface);
-  --nav-muted: var(--md-on-surface-variant);
-  --nav-primary: var(--md-primary);
-  --nav-on: var(--md-on-primary);
-  --nav-container: var(--md-secondary-container);
-  --nav-oncontainer: var(--md-on-secondary-container);
-  --nav-outline: var(--border);
   font-family: 'Roboto Flex Variable', Roboto, system-ui, sans-serif;
   font-size: 16px;
   line-height: normal;
@@ -143,6 +98,7 @@
   width: min(100%, 60px);
   height: 32px;
   border-radius: 100px;
+  color: var(--nav-primary);
 }
 .wfit-design .expressive-navigation .dock-label {
   max-width: 100%;
@@ -154,8 +110,8 @@
 }
 .wfit-design .expressive-navigation .dockrow button.active { color: var(--nav-ink); }
 .wfit-design .expressive-navigation .dock-other .dock-indicator {
-  background: var(--nav-bg);
-  color: var(--nav-ink);
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
 }
 .wfit-design .expressive-navigation .active .dock-indicator,
 .wfit-design .expressive-navigation .dock-other[aria-expanded='true'] .dock-indicator {
@@ -251,7 +207,8 @@
 .wfit-design .expressive-navigation .pinitem {
   flex: 1;
   min-width: 0;
-  background: var(--nav-high);
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
   border-radius: 22px 12px 12px 22px;
   min-height: 72px;
   display: grid;
@@ -324,8 +281,8 @@
   height: 44px;
   display: grid;
   place-items: center;
-  background: var(--nav-bg);
-  color: var(--nav-ink);
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
   border-radius: 16px;
   flex-shrink: 0;
 }
@@ -343,7 +300,7 @@
   margin-top: 3px;
 }
 .wfit-design .expressive-navigation .item .end {
-  color: currentColor;
+  color: var(--nav-primary);
   width: 19px;
   height: 19px;
 }
@@ -391,6 +348,9 @@ html:has(.expressive-sheet[open]) { overflow: hidden; }
 .wfit-design .expressive-navigation :is(.item, .pinitem)[aria-current='page'] {
   background: var(--nav-container);
   color: var(--nav-oncontainer);
+}
+.wfit-design .expressive-navigation .pinitem[aria-current='page'] {
+  box-shadow: inset 0 0 0 1px var(--nav-primary);
 }
 .wfit-design .expressive-navigation .item[aria-current='page'] small { color: inherit; }
 

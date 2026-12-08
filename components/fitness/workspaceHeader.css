@@ -1,6 +1,5 @@
 .wfit-design[data-page] {
   background: var(--bg);
-  --nav-bg: var(--bg);
   --workspace-safe-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
   --workspace-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
 }
@@ -35,6 +34,12 @@
   height: 44px;
   padding: 0;
   color: var(--text);
+}
+
+.wfit-design .workspace-header .round {
+  background-color: var(--md-secondary-container);
+  border-color: transparent;
+  color: var(--md-on-secondary-container);
 }
 
 .wfit-design .workspace-header .avatar {
