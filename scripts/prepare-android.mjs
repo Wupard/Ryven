@@ -31,7 +31,7 @@ writeFileSync(buildPath, build
   .replace(/^    implementation "(?:androidx\.work:work-runtime|com\.google\.firebase:firebase-messaging):[^"]+"\n/gm, '')
   .replace(/^dependencies \{\n/m, `dependencies {\n${notificationDependencies}\n`));
 
-for (const source of ['DynamicColorPlugin.java', 'AnnouncementNotificationsPlugin.java', 'AnnouncementWorker.java', 'AnnouncementMessagingService.java']) {
+for (const source of ['MainActivity.java', 'DynamicColorPlugin.java', 'AnnouncementNotificationsPlugin.java', 'AnnouncementWorker.java', 'AnnouncementMessagingService.java']) {
   copyFileSync(`native/android/${source}`, `android/app/src/main/java/xyz/wupard/ryven/${source}`);
 }
 

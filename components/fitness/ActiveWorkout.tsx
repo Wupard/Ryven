@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { type ActiveSession, emptySet, elapsedMilliseconds, elapsedParts, readActiveSet, setActiveWeight, setElapsedEnabled, type WorkoutTimerPreferences } from './activeWorkout';
 import type { FitnessStore } from './data';
 import { weightAdvice } from './intelligence';
-import { WarmupPanel } from './IntelligencePanels';
+import { WarmupPanel, WeightSuggestion } from './IntelligencePanels';
 import { findRecordedSet, previousWeekSets, recordedNumber } from './trainingMetrics';
 import { updateRestNotification } from './restNotification';
 import { clock, useCountdown, useElapsed } from './SessionTimer';
@@ -120,6 +120,11 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
   const warmWeight = Number(exercise.rows[0]?.kg) || advice?.kg || 0;
   const canLoad = exercise.rows.some((row, index) => !row.done && findRecordedSet(lastSets, index + 1));
 
+  function applySuggestedWeight(kg: string) {
+    setError('');
+    editExercise(previous => ({ ...previous, rows: previous.rows.map(row => row.done ? row : { ...row, kg }) }));
+  }
+
   function loadPreviousWeek() {
     setError('');
     editExercise(previous => ({
@@ -210,7 +215,8 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
     </section>
     <WorkoutClocks session={session} onSkip={skipRest} onSettings={openTimerSettings} />
 
-    {!timed && advice && <section className="intel-panel"><h2>Akıllı ağırlık · {advice.kg} kg</h2><p>{advice.reason}</p><small>Son kayıt: {advice.date} · {advice.low}–{advice.high} tekrar</small><button type="button" className="secondary" disabled={locked || busy || !exercise.rows.some(row=>!row.done && !row.kg)} onClick={()=>editExercise(previous=>({...previous,rows:previous.rows.map(row=>row.done||row.kg?row:{...row,kg:String(advice.kg)})}))}>Boş setlere öneriyi uygula</button></section>}
+    {!timed && <WeightSuggestion advice={advice} onApply={applySuggestedWeight}
+      disabled={locked || busy || exercise.rows.every(row => row.done)} />}
     {!timed && <WarmupPanel key={exercise.name+session.index} weight={warmWeight} step={exercise.weightStepKg || 2.5}/>}
     <div className="workout-sectionhead">
       <div><h2>Setler</h2><small className="workout-set-counter" aria-live="polite">{exerciseDone} / {exercise.rows.length} set tamamlandı</small></div>

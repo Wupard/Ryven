@@ -1,10 +1,22 @@
 import React, { useId, useState } from 'react';
 import type { FitnessStore, WorkoutEntry } from './data';
-import { goalTrend, muscleVolume, warmupSets, workoutReport, type TargetSettings } from './intelligence';
+import { goalTrend, muscleVolume, warmupSets, workoutReport, type TargetSettings, type WeightAdvice } from './intelligence';
 import { liftSessions, recordedSets, metric } from './trainingMetrics';
 import { BodyMap, sideForMuscleGroup, type BodySide } from './BodyMap';
 import { Icon } from './ui';
 import './intelligence.css';
+
+export function WeightSuggestion({ advice, disabled, onApply }: {
+  advice?: WeightAdvice; disabled: boolean; onApply: (kg: string) => void;
+}) {
+  if (!advice) return <p className="muted">Ağırlık ve tekrar önerisi için bu harekette en az 14 güne yayılan güncel set kayıtları gerekiyor.</p>;
+  return <button type="button" className="program-weight-suggestion" disabled={disabled}
+    onClick={() => onApply(String(advice.kg))}>
+    <strong>Öneri · {metric(advice.kg)} kg × {advice.reps} tekrar</strong>
+    <small>{advice.reason}</small>
+    {!disabled && <span>Ağırlığı setlere aktar</span>}
+  </button>;
+}
 
 export function WarmupPanel({weight,step}:{weight:number;step:number}) {
   const [done,setDone]=useState<string[]>([]);

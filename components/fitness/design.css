@@ -2002,6 +2002,11 @@
 }
 .wfit-design .movement-record strong,
 .wfit-design .program-weight-suggestion strong { color: var(--mint); }
+.wfit-design button.program-weight-suggestion {
+  width: 100%;
+  text-align: start;
+}
+.wfit-design .program-weight-suggestion > span { color: var(--mint); font-size: .8rem; }
 .wfit-design .program-weight-suggestion small,
 .wfit-design .program-set-reference small { color: var(--muted); }
 .wfit-design .program-set-reference {
