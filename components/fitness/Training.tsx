@@ -65,7 +65,7 @@ export function Workout({ accountId, store, date, startDay, onStarted }: {
   const draftScope = workoutDraftScope(accountId, store.account.resetId);
   const [cachedPlan, updateCachedPlan] = useWorkoutDraft<{ plan?: PlanDay[]; rest?: number }>(`${draftScope}:plan-cache`);
   const [session, updateSession] = useWorkoutDraft<ActiveSession>(activeSessionKey(draftScope));
-  const [timers, updateTimers] = useWorkoutDraft<WorkoutTimerPreferences>(`${draftScope}:timers`);
+  const [timers] = useWorkoutDraft<WorkoutTimerPreferences>(`${draftScope}:timers`);
   // Opening Program from navigation always shows the plan; only an explicit start/resume opens the session.
   const [sessionOpen, setSessionOpen] = useState(false);
   const [sessionError, setSessionError] = useState('');
@@ -141,7 +141,6 @@ export function Workout({ accountId, store, date, startDay, onStarted }: {
       <ActiveWorkout session={session} days={store.data.days} defaultRest={defaultRest} busy={store.saving}
         status={sessionError || (session.finish && !ready ? 'Antrenman cihazda saklandı. Bağlantı gelince kaydedilecek.' : '')}
         update={change => updateSession(previous => previous ? change(previous) : previous)}
-        onTimerPreference={preference => updateTimers(previous => ({ ...previous, ...preference }))}
         onProgram={() => {
           updateSelectedDay(() => session.planIndex);
           setTab(0);

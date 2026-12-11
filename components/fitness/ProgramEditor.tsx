@@ -46,7 +46,7 @@ export function ProgramEditor({ store, selected, initialExercise, onClose }: {
 
   const title = initialExercise === 'new' ? 'Hareket ekle' : focused ? 'Hareketi düzenle' : 'Haftalık programı düzenle';
   return <FormDialog open title={title} onClose={onClose} saving={store.saving} submitDisabled={store.status !== 'ready'}
-    className="program-editor"
+    className={focused ? 'program-editor program-editor-focused' : 'program-editor'}
     actions={close => <>
       {focused && initialExercise !== 'new' && <button type="submit" className="workout-delete" name="action" value="delete"
         formNoValidate disabled={store.saving || store.status !== 'ready'}>Sil</button>}
@@ -125,8 +125,10 @@ export function ProgramEditor({ store, selected, initialExercise, onClose }: {
     </section>}
     {current.exercises.map((exercise, index) => (!focused || index === focusedIndex) && <fieldset key={exercise.id} className="program-editor-exercise">
       {!focused && <legend>{index + 1}. hareket</legend>}
-      <label>Hareket adı (her satıra bir seçenek)<textarea rows={focused ? 1 : 2} maxLength={400} value={exercise.options}
-        onChange={event => updateExercise(exercise.id, { options: event.target.value })} /></label>
+      <label>Hareket adı<textarea rows={2} maxLength={400} value={exercise.options}
+        onChange={event => updateExercise(exercise.id, { options: event.target.value })} />
+        <small>Alternatif hareketleri ayrı satırlara yaz.</small>
+      </label>
       <label>Kas grubu<input value={exercise.group} maxLength={80}
         onChange={event => updateExercise(exercise.id, { group: event.target.value })} /></label>
       <div className="program-editor-fields">

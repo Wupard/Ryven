@@ -1,4 +1,4 @@
-import { Activity, ArrowDownToLine, ArrowLeftRight, ArrowUpToLine, BicepsFlexed, Footprints, Hand, MoveUp, MoveVertical, Zap } from 'lucide-react';
+import { Activity, ArrowDownToLine, ArrowLeftRight, ArrowUpToLine, BicepsFlexed, Footprints, Hand, MoveUp, MoveVertical, Pencil, Plus, Zap } from 'lucide-react';
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { dateLabel, Day, FitnessStore, Lift, LiftSet, WorkoutEntry } from './data';
 import { DismissibleDialog, DialogClose, Feedback, Icon, Title } from './ui';
@@ -174,7 +174,7 @@ function ExerciseRow({ exercise, lifts, workout, days, date, readOnly, onSave, d
       <Icon name="chevron" size={17} />
     </button>}
     {onEdit && <button className="workout-exercise-edit" type="button" aria-label={`${name} hareketini düzenle`}
-      onClick={onEdit}>⋯</button>}
+      aria-haspopup="dialog" onClick={onEdit}><Pencil size={17} aria-hidden="true" /></button>}
     <div id={panelId} hidden={!expanded} inert={!expanded} className="program-set-panel">{expanded && <>
       {exercise.options.length > 1 && <label className="program-option">Hareket
         <select value={name} onChange={event => {
@@ -207,7 +207,7 @@ function ExerciseRow({ exercise, lifts, workout, days, date, readOnly, onSave, d
             <span aria-hidden="true">kg</span>
           </label>
           <label className="program-set-input">
-            <input type="number" min={1} step={1} inputMode="numeric" readOnly={readOnly} value={row.count} placeholder={timed ? '—' : exercise.target?.split('–')[0]}
+            <input type="number" min={1} step={1} inputMode="numeric" readOnly={readOnly} value={row.count} placeholder={timed ? '—' : exercise.target?.match(/\d+/)?.[0]}
               aria-label={`${name}, ${index + 1}. set, ${countLabel}`}
               onChange={event => updateSet(index, 'count', event.target.value)} />
             <span aria-hidden="true">{timed ? 'sn' : 'tekrar'}</span>
@@ -295,7 +295,7 @@ function ActiveProgramExercise({ exercise, restSeconds, onOpen, onEdit }: {
       <Icon name="chevron" size={17} />
     </button>
     {onEdit && <button className="workout-exercise-edit" type="button" aria-label={`${exercise.name} hareketini düzenle`}
-      onClick={onEdit}>⋯</button>}
+      aria-haspopup="dialog" onClick={onEdit}><Pencil size={17} aria-hidden="true" /></button>}
   </li>;
 }
 
@@ -372,7 +372,7 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
     </section>
     <div className="workout-sectionhead"><h2>Hareketler</h2>
       <button className="workout-round" type="button" aria-label="Hareket ekle" disabled={!canEdit}
-        onClick={() => setEditing('new')}>＋</button>
+        aria-haspopup="dialog" onClick={() => setEditing('new')}><Plus size={21} aria-hidden="true" /></button>
     </div>
     {activeProgram ? <ul className="workout-exercises" key={activeProgram.id}>
       {activeProgram.exercises.map((exercise, index) => {
