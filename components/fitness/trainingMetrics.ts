@@ -110,20 +110,22 @@ export function setLabel(set: LiftSet) {
   return kg === undefined ? count : `${metric(kg)} kg × ${count}`;
 }
 
+export function isWorkoutComplete(day: Day | undefined, program: PlanDay) {
+  return Boolean(day?.workout?.completed) || recordedWorkouts(day).some(workout => {
+    if (workout.completed !== undefined) return workout.completed === true;
+    if (workoutMatchesPlan(workout, program)) {
+      return program.exercises.length > 0 && completedExercises(program, recordedLifts(workout)) === program.exercises.length;
+    }
+    return !workout.programId && !workout.programDay;
+  });
+}
+
 export function workoutCalendar(days: Record<string, Day>, plan: readonly PlanDay[], through: string) {
   return Array.from({ length: 30 }, (_, index) => {
     const date = shiftDate(through, index - 29);
     const day = days[date];
     const program = plan[planDayIndex(date)];
-    const workouts = recordedWorkouts(day);
-    const complete = day?.workout?.completed || workouts.some(workout => {
-      if (workout.completed !== undefined) return workout.completed === true;
-      if (workoutMatchesPlan(workout, program)) {
-        return program.exercises.length > 0 && completedExercises(program, recordedLifts(workout)) === program.exercises.length;
-      }
-      return !workout.programId && !workout.programDay;
-    });
-    const status = complete ? 'complete' : workouts.length ? 'partial' : !program.exercises.length ? 'rest'
+    const status = isWorkoutComplete(day, program) ? 'complete' : recordedWorkouts(day).length ? 'partial' : !program.exercises.length ? 'rest'
       : date === through ? 'today' : 'missing';
     return { date, status };
   });

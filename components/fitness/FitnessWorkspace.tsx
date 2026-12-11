@@ -105,7 +105,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
   const mobileDestinations = admin ? adminDestinations : destinations;
   const preferences = useNavigationPreferences(user.id, store.account.navigationPins, store.status,
     admin ? adminDestinationIds : destinationIds);
-  const homeAppearance = useRef<HTMLDialogElement>(null);
+  const profileAppearance = useRef<HTMLDialogElement>(null);
   const [openHistory, setOpenHistory] = useState(false);
   const [movementRequest, setMovementRequest] = useState<{ key: string }>();
   const [startDay, setStartDay] = useState<number>();
@@ -182,29 +182,24 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
           if (!notifications) changeSearch('');
           setNotifications(!notifications);
         }} />
-        {view === 'dashboard' && <button type="button" className="round home-appearance" aria-label="Görünüm ayarları"
-          aria-haspopup="dialog" onClick={event => {
-            event.currentTarget.focus({ preventScroll: true });
-            homeAppearance.current?.showModal();
-          }}><Icon name="settings" size={21} /></button>}
         <button className="profile-button" aria-label="Profil" onClick={() => navigate('profile')}>
           <img className="avatar" src={profile.photoUrl || `${import.meta.env.BASE_URL}fitness/avatar.webp`} alt="" />
         </button>
       </header>
-      {view === 'dashboard' && store.status !== 'loading' && <Home store={store} date={keyDate} draftScope={workoutDraftScope(user.id, store.account.resetId)} name={profile.name} hasActiveSession={Boolean(activeSession)} onNavigate={navigate} onHistory={() => {
+      {view === 'dashboard' && store.status !== 'loading' && <Home store={store} date={keyDate} name={profile.name} hasActiveSession={Boolean(activeSession)} onNavigate={navigate} onHistory={() => {
         navigate('progress');
         setOpenHistory(true);
       }} onStart={() => {
         navigate('workout');
         setStartDay(planDayIndex(keyDate));
       }} />}
-      {(view === 'dashboard' || view === 'profile') && <DismissibleDialog className="dialog home-appearance-dialog" ref={homeAppearance} aria-labelledby="home-appearance-title">
-        <div className="row between"><h2 id="home-appearance-title">Görünüm</h2>
-          <DialogClose onClick={() => homeAppearance.current?.close()} /></div>
+      {view === 'profile' && <DismissibleDialog className="dialog profile-appearance-dialog" ref={profileAppearance} aria-labelledby="profile-appearance-title">
+        <div className="row between"><h2 id="profile-appearance-title">Görünüm</h2>
+          <DialogClose onClick={() => profileAppearance.current?.close()} /></div>
         <AppearanceOptions settings={settings} disabled={!ready || store.saving}
           updateSettings={patch => updateAccountSettings(store, patch)} />
         <Feedback message={store.error} />
-        <button type="button" className="primary" onClick={() => homeAppearance.current?.close()}>Tamam</button>
+        <button type="button" className="primary" onClick={() => profileAppearance.current?.close()}>Tamam</button>
       </DismissibleDialog>}
       {store.status === 'loading' && ['dashboard','workout','progress','nutrition','posture','notes'].includes(view) && <LoadingSkeleton screen={view} />}
       {!ready && store.status !== 'loading' && view !== 'workout' && view !== 'app' && view !== 'notifications' && <p className="fitness-status" role="status">{store.status === 'offline' ? 'Çevrimdışısın. Kayıt eklemek için bağlantını kontrol et.' : 'Kayıtlar alınamadı.'}</p>}
@@ -214,7 +209,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
         accountId={profile.id} store={store} date={keyDate} startDay={startDay} onStarted={consumeStart} />}
       {ready && view === 'posture' && <Posture store={store} date={keyDate} />}
       {ready && view === 'progress' && <Progress store={store} date={keyDate} showHistory={openHistory} movementRequest={movementRequest} />}
-      {view === 'profile' && <AccountProfile user={profile} store={store} onAppearance={()=>homeAppearance.current?.showModal()} onSettings={()=>navigate('settings')} onAbout={()=>navigate('about')} />}
+      {view === 'profile' && <AccountProfile user={profile} store={store} onAppearance={()=>profileAppearance.current?.showModal()} onSettings={()=>navigate('settings')} onAbout={()=>navigate('about')} />}
       {view === 'settings' && <AccountSettings user={profile} settings={settings} store={store} />}
       {view === 'notes' && store.status !== 'loading' && <Notes store={store} />}
       {view === 'about' && <About language={settings.language} />}
