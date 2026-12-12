@@ -17,6 +17,7 @@ export type ActiveSession = {
   restDisabled?: boolean;
   restSeconds?: number;
   restUntil?: number;
+  restSetId?: string;
   index: number;
   planIndex: number;
   program: { day: string; id: string; name: string };
@@ -81,8 +82,7 @@ export function readActiveSet(row: ActiveSet, number: number, timed: boolean): L
   return { number, ...(kg === undefined ? {} : { kg }), ...(!timed && Number.isInteger(row.rir) && row.rir! >= 0 && row.rir! <= 5 ? { rir: row.rir } : {}), ...(timed ? { seconds: count } : { reps: count }) };
 }
 
-export function workoutEntry(session: ActiveSession): WorkoutEntry | undefined {
-  if (!session.finish) return undefined;
+export function workoutEntry(session: ActiveSession): WorkoutEntry {
   const lifts: Lift[] = session.exercises.flatMap(exercise => {
     const sets = exercise.rows.flatMap((row, index) => {
       const set = row.done && readActiveSet(row, index + 1, exercise.name === exercise.timedOption);
@@ -90,12 +90,12 @@ export function workoutEntry(session: ActiveSession): WorkoutEntry | undefined {
     });
     return sets.length ? [{ name: exercise.name, group: exercise.group, sets }] : [];
   });
-  if (!lifts.length) return undefined;
+  const entry = { id: session.id, name: session.program.name, programId: session.program.id, programDay: session.program.day, lifts };
+  if (!session.finish) return { ...entry, completed: false, inProgress: true };
   const milliseconds = elapsedMilliseconds(session, session.finish);
   const durationSeconds = Math.floor(milliseconds / 1000);
   return {
-    id: session.id, name: session.program.name, programId: session.program.id, programDay: session.program.day,
-    lifts, completed: true,
+    ...entry, completed: true,
     durationSeconds,
     ...(milliseconds > 0 || elapsedParts(session).resumedAt !== undefined
       ? { minutes: Math.min(1440, Math.max(1, Math.round(durationSeconds / 60))) }
@@ -103,9 +103,14 @@ export function workoutEntry(session: ActiveSession): WorkoutEntry | undefined {
   };
 }
 
-export function appendWorkout(day: Day, entry: WorkoutEntry): Day {
+export function saveWorkoutEntry(day: Day, entry: WorkoutEntry): Day {
   const workouts = day.workouts ?? [];
   if (!Array.isArray(workouts)) throw new Error('Invalid workout records');
-  if (workouts.some(workout => workout?.id === entry.id)) return day;
-  return { ...day, workouts: [...workouts, entry] };
+  const index = workouts.findIndex(workout => workout?.id === entry.id);
+  const existing = workouts[index];
+  if (existing && !existing.inProgress) return day;
+  if (!entry.lifts?.length) {
+    return index < 0 ? day : { ...day, workouts: workouts.filter((_, i) => i !== index) };
+  }
+  return { ...day, workouts: index < 0 ? [...workouts, entry] : workouts.map((workout, i) => i === index ? entry : workout) };
 }

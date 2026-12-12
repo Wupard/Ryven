@@ -1,6 +1,7 @@
 import './expressiveFinal.css';
 import { Capacitor } from '@capacitor/core';
 import { AndroidSettings } from './AndroidSettings';
+import { RestSettings } from './RestSettings';
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { AppSettings, StickyNote, User } from '../../types';
 import { auth, logoutUser, sendPasswordResetEmail } from '../../services/firebase';
@@ -170,6 +171,7 @@ export function AccountSettings({ user, settings, store }: { user: User; setting
           }}>Çıkış yap</button>
         </div>
       </article>
+      <RestSettings store={store} />
       <article className="card stack settings-records">
         <Title icon="layers">Kayıt yönetimi</Title>
         <p className="muted">Antrenman, beslenme ve ölçüm kayıtlarını, postür ve su takibini, hedefleri, notları ve sohbet geçmişini temizle.</p>

@@ -107,3 +107,27 @@
 }
 .wfit-design .progress-strength .ryven-chart-options { margin-block: 0; }
 .wfit-design .progress-strength .ryven-chart-reading { padding-top: 4px; }
+
+
+.progress-set-history {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+
+.progress-set-history > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.progress-set-history > summary::-webkit-details-marker { display: none; }
+.progress-set-history[open] > summary svg { transform: rotate(90deg); }
+.wfit-design .progress-set-history > .ryven-chart-panel { margin: 0 6px 6px; }

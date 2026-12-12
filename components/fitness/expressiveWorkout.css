@@ -854,3 +854,19 @@
   border-color: var(--border);
   color: var(--text);
 }
+
+
+.workout-rest-countdown {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-start: var(--workout-section-gap);
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--nav-surface);
+}
+
+.workout-rest-countdown b { margin-inline-start: 8px; font-variant-numeric: tabular-nums; }
+.wfit-design .workout-rest-countdown button { min-height: 40px; }

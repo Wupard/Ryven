@@ -13,7 +13,7 @@ export type DailyTask = { id: string; label: string };
 export type DailyTaskSettings = { enabledDefaults: string[]; custom: DailyTask[] };
 export type LiftSet = { number: number; kg?: number; rir?: number } & ({ reps: number } | { seconds: number });
 export type Lift = { name: string; group: string; sets: LiftSet[]; customId?: string };
-export type WorkoutEntry = { id: string; name: string; minutes?: number; durationSeconds?: number; lifts?: Lift[]; programDay?: string; programId?: string; completed?: boolean };
+export type WorkoutEntry = { id: string; name: string; minutes?: number; durationSeconds?: number; lifts?: Lift[]; programDay?: string; programId?: string; completed?: boolean; inProgress?: true };
 export type Day = {
   meals?: Meal[];
   workouts?: WorkoutEntry[];
