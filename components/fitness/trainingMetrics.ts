@@ -44,6 +44,30 @@ export function findRecordedSet(sets: LiftSet[], number: number) {
   return sets.find(set => recordedNumber(set.number) === number);
 }
 
+export function lastMatchingSet(sets: LiftSet[], timed: boolean) {
+  return sets.reduce<LiftSet | undefined>((latest, set) => {
+    const count = recordedNumber('seconds' in set ? set.seconds : set.reps);
+    const number = recordedNumber(set.number);
+    const kg = recordedNumber(set.kg);
+    if (('seconds' in set) !== timed || count === undefined || !Number.isSafeInteger(count) || count < 1
+      || number === undefined || !Number.isSafeInteger(number) || number < 1
+      || (set.kg != null && (kg === undefined || kg < 0))) return latest;
+    return !latest || number >= Number(latest.number) ? set : latest;
+  }, undefined);
+}
+
+export function previousExerciseSet(days: Record<string, Day> | undefined, date: string,
+  movement: Pick<Lift, 'name' | 'group'>, timed: boolean, excludedWorkoutId?: string) {
+  const key = movementKey(movement);
+  const sessions = liftSessions(days, date);
+  for (let index = sessions.length - 1; index >= 0; index--) {
+    const { lift, workout } = sessions[index];
+    if ((excludedWorkoutId !== undefined && workout.id === excludedWorkoutId) || movementKey(lift) !== key) continue;
+    const set = lastMatchingSet(recordedSets(lift), timed);
+    if (set) return set;
+  }
+}
+
 export function previousWeekSets(days: Record<string, Day> | undefined, date: string, movement: Pick<Lift, 'name' | 'group'>, timed: boolean) {
   const previous = days?.[shiftDate(date, -7)];
   for (const workout of [...recordedWorkouts(previous)].reverse()) {

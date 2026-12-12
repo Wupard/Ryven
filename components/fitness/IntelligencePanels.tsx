@@ -1,6 +1,7 @@
+import { ArrowDown, ArrowUp, ChevronDown, Flame } from 'lucide-react';
 import React, { useEffect, useId, useState } from 'react';
 import type { FitnessStore, WorkoutEntry } from './data';
-import { goalTrend, matchesMuscleGroup, muscleVolume, warmupSets, workoutReport, type TargetSettings, type WeightAdvice } from './intelligence';
+import { goalTrend, matchesMuscleGroup, muscleVolume, warmupSets, weightTargetReps, workoutReport, type TargetSettings, type WeightAdvice } from './intelligence';
 import { liftSessions, recordedSets, metric } from './trainingMetrics';
 import { BodyMap, sideForMuscleGroup, type BodySide } from './BodyMap';
 import { Icon } from './ui';
@@ -10,33 +11,61 @@ export function WeightSuggestion({ advice, remaining, disabled, onApply }: {
   advice?: WeightAdvice; remaining: boolean; disabled: boolean; onApply: (kg: string) => void;
 }) {
   const [decision, setDecision] = useState<'accepted' | 'rejected'>();
-  const label = remaining ? 'Kalan setler' : '1. set';
-  if (disabled) return null;
+  if (disabled || !advice) return null;
+  const label = remaining ? 'Kalan setler' : 'İlk set';
+  const DirectionIcon = advice.direction === 'decrease' ? ArrowDown : ArrowUp;
+  const kg = advice.kg;
   return <aside className="program-weight-suggestion" aria-label={`${label} için ağırlık önerisi`}>
-    <span className="weight-suggestion-icon"><Icon name="dumbbell" size={20} /></span>
+    <span className="weight-suggestion-icon"><DirectionIcon size={20} aria-hidden="true" /></span>
     <div className="weight-suggestion-copy">
       <small>{label} · Ağırlık önerisi</small>
-      {advice ? <strong>{metric(advice.kg)} kg <span>× {advice.reps} tekrar</span></strong>
-        : <p>Öneri için bu harekette iki ilk set kaydı gerekiyor.</p>}
-      {advice && <p>{advice.reason}</p>}
+      <strong>{advice.direction === 'decrease' ? 'Ağırlığı düşür' : 'Ağırlığı artır'}</strong>
+      <p>Son set {metric(advice.previousKg)} kg × {advice.previousReps} tekrar</p>
+      <p>{kg === undefined ? `Hedef ${weightTargetReps} tekrar` : `Öneri ${metric(kg)} kg × ${weightTargetReps} tekrar`}</p>
     </div>
-    {advice && <div className="weight-suggestion-actions">
+    <div className="weight-suggestion-actions">
       {decision === 'accepted' ? <span role="status"><Icon name="check" size={16} /> Ağırlık aktarıldı</span>
         : decision === 'rejected' ? <button type="button" className="secondary" onClick={() => setDecision(undefined)}>Öneriyi göster</button>
-        : <><button type="button" className="primary" onClick={() => { onApply(String(advice.kg)); setDecision('accepted'); }}>Onayla</button>
+        : <>{kg !== undefined && <button type="button" className="primary" onClick={() => {
+          onApply(String(kg));
+          setDecision('accepted');
+        }}>Onayla</button>}
           <button type="button" className="secondary" onClick={() => setDecision('rejected')}>Reddet</button></>}
-    </div>}
+    </div>
   </aside>;
 }
 
-export function WarmupPanel({weight,step}:{weight:number;step:number}) {
-  const [done,setDone]=useState<string[]>([]);
-  const sets=warmupSets(weight,step);
-  if(!sets.length)return null;
-  return <details className="intel-panel"><summary>Otomatik ısınma · {sets.length} set</summary><p className="muted">Çalışma ağırlığına göre öneri. Ekipman ve hareketine göre ayarla; istatistiklere dahil edilmez.</p>
-    {sets.map((s,i)=>{const key=weight+':'+i;return <label className="intel-warm" key={key}><input type="checkbox" checked={done.includes(key)} onChange={e=>setDone(v=>e.target.checked?[...v,key]:v.filter(k=>k!==key))}/><span>{i+1}. set</span><b>{metric(s.kg)} kg × {s.reps}</b></label>})}
+export function WarmupPanel({ weight, step }: { weight: number; step: number }) {
+  const [done, setDone] = useState<string[]>([]);
+  const sets = warmupSets(weight, step);
+  if (!sets.length) return null;
+  const completed = sets.filter(({ kg, reps }) => done.includes(`${kg}:${reps}`)).length;
+  return <details className="intel-panel intel-warmup">
+    <summary>
+      <span className="intel-warmup-icon"><Flame size={20} aria-hidden="true" /></span>
+      <span className="intel-warmup-title">
+        <strong>Otomatik ısınma</strong>
+        <small>{completed}/{sets.length} set tamamlandı</small>
+      </span>
+      <ChevronDown className="intel-warmup-chevron" size={18} aria-hidden="true" />
+    </summary>
+    <div className="intel-warmup-body">
+      <p>{metric(weight)} kg çalışma ağırlığına göre. Isınma setleri istatistiklere dahil edilmez.</p>
+      {sets.map(({ kg, reps }, index) => {
+        const key = `${kg}:${reps}`;
+        return <label className="intel-warm" key={key}>
+          <input type="checkbox" checked={done.includes(key)} onChange={event => {
+            const checked = event.target.checked;
+            setDone(previous => checked ? [...previous, key] : previous.filter(item => item !== key));
+          }} />
+          <span>{index + 1}. set</span>
+          <b>{metric(kg)} kg <span>× {reps} tekrar</span></b>
+        </label>;
+      })}
+    </div>
   </details>;
 }
+
 export const muscleGroups = ['Göğüs', 'Sırt', 'Omuz', 'Arka omuz', 'Biceps', 'Triceps', 'Bilek', 'Karın', 'Ön bacak', 'Arka bacak', 'Kalça', 'Kalf'];
 
 export function MusclePanel({ store, date, period = 7, selection }: {
