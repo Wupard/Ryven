@@ -1,8 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { GoalPanel, MusclePanel, muscleGroups, ReportPanel } from './IntelligencePanels';
+import { MusclePanel, ReportPanel } from './IntelligencePanels';
 import { type FitnessStore } from './data';
-import { matchesMuscleGroup, muscleVolume } from './intelligence';
-import { SetBreakdown } from './TrainingInsights';
+import { matchesMuscleGroup } from './intelligence';
 import { planDayIndex } from './workoutPlan';
 import { compareStrength, liftSessions, metric, movementKey, recordedLifts, recordedNumber, recordedSets,
   recordedWorkouts, sessionMax, setLabel, signedPercent, strengthDirection, strengthLabel } from './trainingMetrics';
@@ -22,12 +21,16 @@ export function Progress({ store, date, showHistory = false, movementRequest }: 
   }, [movementRequest]);
   const [chartSeries, setChartSeries] = useState<'weight' | 'max'>('max');
   const [pickerGroup, setPickerGroup] = useState('');
-  const statisticsTitle = useId();
-  const statisticsRef = useRef<HTMLElement>(null);
   const pickerTitle = useId();
   const picker = useRef<HTMLDialogElement>(null);
-  const historyRef = useRef<HTMLElement>(null);
-  useEffect(() => { if (showHistory) historyRef.current?.scrollIntoView({ block: 'start' }); }, [showHistory]);
+  const historyRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const history = historyRef.current;
+    if (showHistory && history) {
+      history.open = true;
+      history.scrollIntoView({ block: 'start' });
+    }
+  }, [showHistory]);
   const sessions = liftSessions(store.data.days, date);
   const movements = new Map<string, { name: string; group: string; sessions: { date: string; workout: string; weight?: number; max?: number; sets: ReturnType<typeof recordedSets> }[] }>();
   let mostRecentKey: string | undefined;
@@ -43,8 +46,6 @@ export function Progress({ store, date, showHistory = false, movementRequest }: 
     movements.set(key, movement);
   }
   const weekDays = planDayIndex(date) + 1;
-  const weeklySets = muscleVolume(store.data.days, date, store.account.workoutPlan, weekDays).filter(row => row.done > 0);
-  const groups = [...new Set([...muscleGroups, ...[...movements.values()].map(movement => movement.group)])];
   const filtered = [...movements].filter(([, movement]) => !group || matchesMuscleGroup(movement.group, group));
   const entries = filtered.map(([key, movement]) => ({ key, ...movement, ...compareStrength(movement.sessions) }));
   const categories = [...new Set(entries.map(entry => entry.group))].sort((a, b) => a.localeCompare(b, 'tr'));
@@ -55,40 +56,7 @@ export function Progress({ store, date, showHistory = false, movementRequest }: 
     .flatMap(([key, day]) => recordedWorkouts(day).map((workout, index) => ({ key, workout, index })));
   const shortDate = (key: string) => key.split('-').reverse().join('.');
   return <section className="page expressive-progress">
-    <section className="ep-statistics" ref={statisticsRef} aria-labelledby={statisticsTitle} tabIndex={-1}>
-      <header className="ep-statistics-header">
-        <span className="ep-symbol"><Icon name="dumbbell" size={21} /></span>
-        <div><h2 id={statisticsTitle}>Hareket istatistikleri</h2><small>{group ? group + ' · Set geçmişi' : 'Bu hafta · Kas gruplarına göre setler'}</small></div>
-        <label><span className="sr-only">Hareket istatistikleri kas grubu</span>
-          <select value={group} onChange={event => setGroup(event.target.value)}>
-            <option value="">Tümü</option>
-            {groups.map(name => <option key={name} value={name}>{name}</option>)}
-          </select>
-        </label>
-      </header>
-      {!group ? weeklySets.length > 0 ? <ul className="ep-weekly-sets">
-        {weeklySets.map(({ group: name, done }) => <li key={name}><span>{name}</span><strong>{done} set</strong></li>)}
-      </ul> : <p className="ep-empty">Bu hafta henüz set kaydı yok.</p>
-        : <div className="ep-list">{filtered.length ? filtered.map(([key, movement]) => <details className="ep-tile ep-move" key={key}>
-          <summary><span className="ep-symbol"><Icon name="dumbbell" size={20} /></span><span className="ep-info">
-            <b>{movement.name}</b><small>{movement.sessions.length} kayıt</small>
-          </span><Icon name="chevron" size={18} /></summary>
-          <div className="ep-body">
-            <ul className="movement-session-list">{[...movement.sessions].reverse().map((session, index) => <li key={index}>
-              <details>
-                <summary><span><time dateTime={session.date}>{shortDate(session.date)}</time><small>{session.workout}</small></span>
-                  <strong>{session.sets.length} set</strong><Icon name="chevron" size={16} />
-                </summary>
-                <SetBreakdown sets={session.sets} />
-              </details>
-            </li>)}</ul>
-          </div>
-        </details>) : <p className="ep-empty">{group} için hareket kaydı yok.</p>}</div>}
-    </section>
-    <MusclePanel store={store} date={date} period={weekDays} selection={{ group, onChange: setGroup, onShowRecords: () => {
-      statisticsRef.current?.focus({ preventScroll: true });
-      statisticsRef.current?.scrollIntoView({ block: 'start' });
-    } }} />
+    <MusclePanel store={store} date={date} period={weekDays} selection={{ group, onChange: setGroup }} />
     <section className="progress-strength" ref={strengthRef} aria-label="Hareketin güç gelişimi">
       <div className="ep-row progress-strength-heading">
         <span className="ep-symbol"><Icon name="chart" size={22} /></span>
@@ -136,10 +104,31 @@ export function Progress({ store, date, showHistory = false, movementRequest }: 
             }}><span>{entry.name}</span><small>{entry.group}</small></button>)}
       </div>
     </DismissibleDialog>
-    <GoalPanel store={store} date={date}/>
-    <section ref={historyRef} className="ep-history"><div className="ep-section"><h2>Antrenman geçmişi</h2></div>
-      {history.map(({ key, workout, index }) => { const lifts = recordedLifts(workout); return <details key={`${key}-${workout.id}-${index}`} className="ep-tile ep-move ep-history-card"><summary><span className="ep-symbol"><Icon name="clock" size={22} /></span><span className="ep-info"><b>{workout.name || 'Antrenman'}</b><small>{shortDate(key)} · {lifts.length} hareket</small></span><Icon name="chevron" size={18} /></summary><div className="ep-body"><ReportPanel workout={workout} store={store} date={key}/>{lifts.map((lift, i) => <p className="ep-history-set" key={i}><b>{lift.name}</b><br />{recordedSets(lift).map(setLabel).join(', ') || '—'}</p>)}</div></details>; })}
-      {!history.length && <div className="ep-empty"><span className="ep-symbol"><Icon name="chart" size={22} /></span><b>Henüz antrenman yok</b><p> Tamamladığın antrenmanlar burada görünecek.</p></div>}
-    </section>
+    <details ref={historyRef} className="ep-history">
+      <summary className="ep-history-heading">
+        <h2>Antrenman geçmişi</h2>
+        <Icon name="chevron" size={20} />
+      </summary>
+      {history.map(({ key, workout, index }) => {
+        const lifts = recordedLifts(workout);
+        return <details key={`${key}-${workout.id}-${index}`} className="ep-tile ep-move">
+          <summary>
+            <span className="ep-symbol"><Icon name="clock" size={22} /></span>
+            <span className="ep-info"><b>{workout.name || 'Antrenman'}</b><small>{shortDate(key)} · {lifts.length} hareket</small></span>
+            <Icon name="chevron" size={18} />
+          </summary>
+          <div className="ep-body">
+            <ReportPanel workout={workout} store={store} date={key} />
+            {lifts.map((lift, i) => <p className="ep-history-set" key={i}>
+              <b>{lift.name}</b><br />{recordedSets(lift).map(setLabel).join(', ') || '—'}
+            </p>)}
+          </div>
+        </details>;
+      })}
+      {!history.length && <div className="ep-empty">
+        <span className="ep-symbol"><Icon name="chart" size={22} /></span>
+        <b>Henüz antrenman yok</b><p>Tamamladığın antrenmanlar burada görünecek.</p>
+      </div>}
+    </details>
   </section>;
 }

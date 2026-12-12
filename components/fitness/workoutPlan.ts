@@ -148,12 +148,16 @@ export function workoutMatchesPlan(workout: WorkoutEntry, program: PlanDay) {
   return workout.name === program.name && Array.isArray(workout.lifts) && workout.lifts.length > 0;
 }
 
-export function completedExercises(program: PlanDay, lifts: Lift[]) {
-  return program.exercises.filter(exercise => lifts.some(lift =>
+export function isExerciseComplete(exercise: PlannedExercise, lifts: Lift[]) {
+  return lifts.some(lift =>
     lift && !lift.customId && lift.group === exercise.group && exercise.options.includes(lift.name) &&
     new Set((Array.isArray(lift.sets) ? lift.sets : [])
       .filter(set => set && (('reps' in set && Number(set.reps) > 0) || ('seconds' in set && Number(set.seconds) > 0)))
       .map(set => Number(set.number)).filter(number => Number.isInteger(number) && number > 0 && number <= exercise.sets))
       .size === exercise.sets,
-  )).length;
+  );
+}
+
+export function completedExercises(program: PlanDay, lifts: Lift[]) {
+  return program.exercises.filter(exercise => isExerciseComplete(exercise, lifts)).length;
 }

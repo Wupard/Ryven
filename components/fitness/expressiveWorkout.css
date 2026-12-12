@@ -196,10 +196,15 @@
 
 .wfit-design .active-workout-screen {
   --set-inline: 10px;
+  --workout-section-gap: 16px;
   width: min(100%, 560px);
 }
 .active-workout-screen .workout-hero h2 { scroll-margin-top: 6rem; }
 .active-workout-screen .workout-sectionhead { margin-top: 25px; }
+.wfit-design .active-workout-screen > :is(.intel-warmup, .previous-set-action),
+.wfit-design .active-workout-screen > .intel-warmup + .workout-sectionhead {
+  margin-block-start: var(--workout-section-gap);
+}
 .wfit-design .active-workout-screen .workout-sectionhead h2 { font-size: 26px; font-weight: 760; }
 .wfit-design .active-workout-screen .workout-add-set {
   display: flex;
@@ -382,7 +387,7 @@
   scale: .9;
 }
 .wfit-design .active-workout-screen .workout-set-footer {
-  margin-top: 15px;
+  margin-block-start: var(--workout-section-gap);
 }
 .workout-stepper {
   display: grid;
@@ -503,6 +508,10 @@
 
 .wfit-design .program-screen .workout-exercise-description { display: grid; gap: 4px; }
 .workout-exercise-name { font-size: 1rem; font-weight: 730; line-height: 1.25; }
+.workout-exercise[data-complete="true"] .workout-exercise-name {
+  text-decoration: line-through;
+  text-decoration-thickness: .1em;
+}
 .wfit-design .program-screen .workout-exercise-description small { font-size: .78rem; line-height: 1.4; }
 
 .wfit-design .program-screen .workout-exercise-edit {

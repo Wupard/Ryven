@@ -2,7 +2,7 @@ import { Activity, ArrowDownToLine, ArrowLeftRight, ArrowUpToLine, BicepsFlexed,
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { dateLabel, Day, FitnessStore, Lift, LiftSet, WorkoutEntry } from './data';
 import { DismissibleDialog, DialogClose, Feedback, Icon, Title } from './ui';
-import { accountPlan, completedExercises, dateFilter, planDayIndex, planGroups, PlanDay, PlannedExercise } from './workoutPlan';
+import { accountPlan, completedExercises, dateFilter, isExerciseComplete, planDayIndex, planGroups, PlanDay, PlannedExercise, workoutMatchesPlan } from './workoutPlan';
 
 import { ProgramEditor } from './ProgramEditor';
 import { weightAdvice } from './intelligence';
@@ -41,9 +41,9 @@ function setDraft(set?: LiftSet): SetDraft {
   };
 }
 
-function ExerciseRow({ exercise, lifts, workout, days, date, readOnly, onSave, draftKey, onEdit, restSeconds, alwaysOpen }: {
+function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly, onSave, draftKey, onEdit, restSeconds, alwaysOpen }: {
   exercise: PlannedExercise; lifts: Lift[]; workout?: WorkoutEntry; days: FitnessStore['data']['days']; date: string; readOnly: boolean; draftKey: string;
-  onSave: (lift: Lift) => Promise<boolean>; onEdit?: () => void; restSeconds?: number; alwaysOpen?: boolean;
+  completed: boolean; onSave: (lift: Lift) => Promise<boolean>; onEdit?: () => void; restSeconds?: number; alwaysOpen?: boolean;
 }) {
   const panelId = useId();
   const [draft, updateDraft] = useWorkoutDraft<ExerciseDraft>(draftKey);
@@ -160,14 +160,14 @@ function ExerciseRow({ exercise, lifts, workout, days, date, readOnly, onSave, d
   }
 
   const GroupIcon = exerciseGroupIcons.get(exercise.group.trim().toLocaleLowerCase('tr'));
-  return <li className="workout-exercise">
+  return <li className="workout-exercise" data-complete={completed}>
     {!alwaysOpen && <button className="workout-exercise-open" type="button" aria-expanded={expanded} aria-controls={panelId}
-      aria-label={`${name} set kaydını aç`} onClick={() => setOpen(value => !value)}>
+      aria-label={`${name} set kaydı${completed ? ' · Tamamlandı' : ''}`} onClick={() => setOpen(value => !value)}>
       <span className="workout-exercise-symbol">{GroupIcon
         ? <GroupIcon size={23} aria-hidden="true" /> : <Icon name="dumbbell" size={23} />}</span>
       <span className="workout-exercise-description">
         <strong className="workout-exercise-name">{title}</strong>
-        <small>{exercise.group} · {savedSets.length}/{exercise.sets} set
+        <small>{exercise.group} · {completed ? exercise.sets : savedRows.filter(Boolean).length}/{exercise.sets} set
           {exercise.target ? ` · ${exercise.target} tekrar` : timed ? ' · Süreli' : ''}
           {restSeconds !== undefined ? ` · ${minutesFormat.format(restSeconds / 60)} dk` : ''}
         </small>
@@ -240,8 +240,11 @@ function ProgramExercise({ store, program, exercise, date, draftScope, onEdit, r
   onEdit?: () => void; restSeconds?: number; alwaysOpen?: boolean;
 }) {
   const day = store.data.days?.[date];
-  const workout = findProgramWorkout(recordedWorkouts(day), program);
+  const workouts = recordedWorkouts(day);
+  const workout = findProgramWorkout(workouts, program);
   const lifts = recordedLifts(workout).filter(lift => !lift.customId && lift.group === exercise.group);
+  const completed = isExerciseComplete(exercise, lifts) || workouts.some(entry =>
+    entry.durationSeconds !== undefined && workoutMatchesPlan(entry, program) && isExerciseComplete(exercise, recordedLifts(entry)));
   const readOnly = store.status !== 'ready' || (day?.workouts != null && !Array.isArray(day.workouts))
     || (workout?.lifts != null && !Array.isArray(workout.lifts));
   const draftKey = `${draftScope}:program:${JSON.stringify(program.id ?? program.day)}:sets:${date}:${JSON.stringify([exercise.group, exercise.options[0]])}`;
@@ -270,7 +273,7 @@ function ProgramExercise({ store, program, exercise, date, draftScope, onEdit, r
   }
 
   return <ExerciseRow key={draftKey} draftKey={draftKey} exercise={exercise} lifts={lifts} workout={workout} date={date} days={store.data.days}
-    readOnly={readOnly} onSave={saveLift} onEdit={onEdit} restSeconds={restSeconds} alwaysOpen={alwaysOpen} />;
+    completed={completed} readOnly={readOnly} onSave={saveLift} onEdit={onEdit} restSeconds={restSeconds} alwaysOpen={alwaysOpen} />;
 }
 
 function ActiveProgramExercise({ exercise, restSeconds, onOpen, onEdit }: {
@@ -278,13 +281,15 @@ function ActiveProgramExercise({ exercise, restSeconds, onOpen, onEdit }: {
 }) {
   const timed = exercise.name === exercise.timedOption;
   const completed = exercise.rows.filter((row, index) => row.done && readActiveSet(row, index + 1, timed)).length;
+  const complete = completed > 0 && completed === exercise.rows.length;
   const GroupIcon = exerciseGroupIcons.get(exercise.group.trim().toLocaleLowerCase('tr'));
-  return <li className="workout-exercise">
+  return <li className="workout-exercise" data-complete={complete}>
     <button className="workout-exercise-open" type="button" onClick={onOpen}>
       <span className="workout-exercise-symbol">{GroupIcon
         ? <GroupIcon size={23} aria-hidden="true" /> : <Icon name="dumbbell" size={23} />}</span>
       <span className="workout-exercise-description">
         <strong className="workout-exercise-name">{exercise.name}</strong>
+        {complete && <span className="sr-only">Tamamlandı</span>}
         <small>{exercise.group} · {completed}/{exercise.rows.length} set
           {timed ? ' · Süreli' : exercise.target ? ` · ${exercise.target} tekrar` : ''}
           {restSeconds ? ` · ${minutesFormat.format(restSeconds / 60)} dk` : ' · Dinlenme kapalı'}

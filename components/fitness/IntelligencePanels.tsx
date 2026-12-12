@@ -1,8 +1,8 @@
 import { ArrowDown, ArrowUp, ChevronDown, Flame } from 'lucide-react';
 import React, { useEffect, useId, useState } from 'react';
 import type { FitnessStore, WorkoutEntry } from './data';
-import { goalTrend, matchesMuscleGroup, muscleVolume, warmupSets, weightTargetReps, workoutReport, type TargetSettings, type WeightAdvice } from './intelligence';
-import { liftSessions, recordedSets, metric } from './trainingMetrics';
+import { matchesMuscleGroup, muscleVolume, warmupSets, weightTargetReps, workoutReport, type WeightAdvice } from './intelligence';
+import { metric } from './trainingMetrics';
 import { BodyMap, sideForMuscleGroup, type BodySide } from './BodyMap';
 import { Icon } from './ui';
 import './intelligence.css';
@@ -70,7 +70,7 @@ export const muscleGroups = ['Göğüs', 'Sırt', 'Omuz', 'Arka omuz', 'Biceps',
 
 export function MusclePanel({ store, date, period = 7, selection }: {
   store: FitnessStore; date: string; period?: number;
-  selection?: { group: string; onChange: (group: string) => void; onShowRecords: () => void };
+  selection?: { group: string; onChange: (group: string) => void };
 }) {
   const titleId = useId();
   const rows = muscleVolume(store.data.days, date, store.account.workoutPlan, period);
@@ -100,8 +100,6 @@ export function MusclePanel({ store, date, period = 7, selection }: {
         </button>;
       })}
     </div>
-    {selected && selection && <button type="button" className="secondary muscle-show-records"
-      onClick={selection.onShowRecords}>{selected} hareket kayıtlarını gör <Icon name="chevron" size={16} /></button>}
     <details className="muscle-details">
       <summary>
         <span>Set ayrıntıları</span>
@@ -130,25 +128,4 @@ export function MusclePanel({ store, date, period = 7, selection }: {
 export function ReportPanel({workout,store,date,onClose}:{workout:WorkoutEntry;store:FitnessStore;date:string;onClose?:()=>void}) {
   const r=workoutReport(workout,store.data.days,date);
   return <section className="intel-panel" aria-label="Antrenman bitiş raporu"><h2>{onClose?'Antrenman kaydedildi!':'Seans raporu'}</h2><p>{workout.name}</p><div className="intel-metrics"><div><small>Hareket</small><b>{r.exercises}</b></div><div><small>Çalışma seti</small><b>{r.sets}</b></div><div><small>Tekrar</small><b>{r.reps}</b></div><div><small>Hacim</small><b>{metric(r.volume)} kg</b></div><div><small>Süre</small><b>{r.minutes===undefined?'—':r.minutes+' dk'}</b></div><div><small>1RM rekoru</small><b>{r.records.length}</b></div></div>{r.records.length>0&&<p>Yeni tahmini 1RM rekorları: {r.records.join(', ')}</p>}<p className="muted">Hacim yalnızca ağırlığı kayıtlı tekrarlı setlerden hesaplanır; ilk kayıt rekor olarak sayılmaz.</p>{onClose&&<button type="button" className="secondary" onClick={onClose}>Geçmişe dön</button>}</section>;
-}
-export function GoalPanel({store,date}:{store:FitnessStore;date:string}) {
-  const t=store.data.targets??{}, profile=store.account.profile;
-  const [editing,setEditing]=useState(false);
-  const [message,setMessage]=useState('');
-  const entries=[['weight','Kilo','kg',profile?.goalWeight],['fat','Yağ oranı','%',t.fat],['waist','Bel','cm',t.waist]] as const;
-  const movements=[...new Set(liftSessions(store.data.days,date).map(s=>s.lift.name))].sort((a,b)=>a.localeCompare(b,'tr'));
-  const strength=t.movement&&t.strengthReps?liftSessions(store.data.days,date).filter(s=>s.lift.name===t.movement).flatMap(s=>recordedSets(s.lift)).filter(s=>'reps'in s&&s.reps>=t.strengthReps!&&typeof s.kg==='number').map(s=>s.kg!):[];
-  return <section className="intel-panel"><div className="intel-heading"><h2>Hedef merkezi</h2><button type="button" className="secondary" onClick={()=>setEditing(v=>!v)}>{editing?'Kapat':'Düzenle'}</button></div>
-    {entries.map(([key,label,unit,target])=>{const r=goalTrend(store.data.days,date,key,target);return <div className="intel-goal" key={key}><span>{label}</span><b>{r.current?metric(r.current.value):'—'} / {target?metric(target):'—'} {unit}</b><small>{r.rate!==undefined?'Haftalık eğilim: '+metric(r.rate)+' '+unit:'Eğilim için en az 14 güne yayılan 4 ölçüm gerekir.'}{r.eta?' · Tahmini: '+r.eta.split('-').reverse().join('.'):''}</small></div>})}
-    {t.movement&&<div className="intel-goal"><span>{t.movement} · {t.strengthReps} tekrar</span><b>{strength.length?metric(Math.max(...strength)):'—'} / {t.strengthKg??'—'} kg</b></div>}
-    {t.deadline&&<p>Hedef tarihi: {t.deadline.split('-').reverse().join('.')}</p>}
-    {editing&&<form className="intel-form" onSubmit={async e=>{e.preventDefault();const form=new FormData(e.currentTarget);const num=(k:string)=>form.get(k)?Number(form.get(k)):undefined;const next:TargetSettings={};const fat=num('fat'),waist=num('waist'),kg=num('strengthKg'),reps=num('strengthReps'),weight=num('weight');const movement=String(form.get('movement')??'').trim();const deadline=String(form.get('deadline')??'');if(fat!==undefined)next.fat=fat;if(waist!==undefined)next.waist=waist;if(movement&&kg!==undefined&&reps!==undefined){next.movement=movement;next.strengthKg=kg;next.strengthReps=reps;}else if(movement||kg!==undefined||reps!==undefined){setMessage('Güç hedefinin üç alanını da doldur.');return;}if(deadline)next.deadline=deadline;const saved=await store.updateAccount(a=>{const {goalWeight:old,...p}=a.profile??{bio:'',goal:''};return {profile:{...p,...(weight===undefined?{}:{goalWeight:weight})},fitness:{...a.fitness,targets:next}}});setMessage(saved?'Hedefler kaydedildi.':'Hedefler kaydedilemedi.');if(saved)setEditing(false);}}>
-      <label>Hedef kilo (kg)<input name="weight" type="number" min="25" max="400" step=".1" defaultValue={profile?.goalWeight}/></label>
-      <label>Hedef yağ oranı (%)<input name="fat" type="number" min="3" max="70" step=".1" defaultValue={t.fat}/></label>
-      <label>Hedef bel (cm)<input name="waist" type="number" min="30" max="250" step=".1" defaultValue={t.waist}/></label>
-      <label>Güç hedefi hareketi<input name="movement" list="intel-movements" maxLength={100} defaultValue={t.movement}/><datalist id="intel-movements">{movements.map(m=><option key={m} value={m}/>)}</datalist></label>
-      <label>Ağırlık (kg)<input name="strengthKg" type="number" min=".1" max="1000" step=".1" defaultValue={t.strengthKg}/></label>
-      <label>Tekrar<input name="strengthReps" type="number" min="1" max="100" defaultValue={t.strengthReps}/></label>
-      <label>Hedef tarihi<input name="deadline" type="date" defaultValue={t.deadline}/></label><button type="submit" className="secondary" disabled={store.saving||store.status!=='ready'}>Hedefleri kaydet</button></form>}
-    {message&&<p role="status">{message}</p>}<p className="muted">Tahmin yalnızca ölçüm eğilimidir; güvenli hedef veya tıbbi öneri değildir. Hedefe ulaştığında ya da eğilim ters yöndeyse tarih hesaplanmaz.</p></section>;
 }
