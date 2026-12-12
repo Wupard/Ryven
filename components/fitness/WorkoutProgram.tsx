@@ -7,8 +7,8 @@ import { accountPlan, completedExercises, dateFilter, planDayIndex, planGroups, 
 import { ProgramEditor } from './ProgramEditor';
 import { weightAdvice } from './intelligence';
 import { WeightSuggestion } from './IntelligencePanels';
-import { findRecordedSet, recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setCountLabel, setLabel, shiftDate, previousWeekSets } from './trainingMetrics';
-import { PreviousWeekButton, WorkoutFlower } from './ActiveWorkout';
+import { findRecordedSet, recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setCountLabel, setLabel, shiftDate, previousWeekSets, lastMatchingSet, previousExerciseSet } from './trainingMetrics';
+import { PreviousSetButton, WorkoutFlower } from './ActiveWorkout';
 import { useWorkoutDraft } from './workoutDraft';
 import { type ActiveExercise, type ActiveSession, readActiveSet } from './activeWorkout';
 
@@ -58,8 +58,10 @@ function ExerciseRow({ exercise, lifts, workout, days, date, readOnly, onSave, d
   const savedRows = Array.from({ length: exercise.sets }, (_, index) => findRecordedSet(savedSets, index + 1));
   const timed = name === exercise.timedOption;
   const lastSets = previousWeekSets(days, date, { name, group: exercise.group }, timed);
-  const firstSet = savedRows[0];
-  const suggestion = timed ? undefined : weightAdvice(days, date, { name, group: exercise.group }, exercise.target, exercise.weightStepKg ?? 2.5, { firstSet, workout });
+  const current = savedRows.findIndex(set => !set);
+  const completedSet = lastMatchingSet(savedSets, timed);
+  const previousSet = completedSet ?? previousExerciseSet(days, date, { name, group: exercise.group }, timed, workout?.id);
+  const suggestion = timed ? undefined : weightAdvice(previousSet, exercise.weightStepKg ?? 2.5);
   const draftRows = draft?.sets[name];
   const rows = savedRows.map((set, index) => {
     const saved = setDraft(set);
@@ -131,19 +133,18 @@ function ExerciseRow({ exercise, lifts, workout, days, date, readOnly, onSave, d
     }
   }
 
-  function loadPreviousWeek() {
+  function loadPreviousSet() {
+    if (current < 0) return 'Yüklenecek boş set yok.';
+    if (!previousSet) return 'Bu hareket için önceki set yok.';
+    const { kg, count } = setDraft(previousSet);
     setError('');
-    updateDraft(previous => {
-      const nextRows = { ...previous?.sets[name] };
-      savedRows.forEach((saved, index) => {
-        const set = findRecordedSet(lastSets, index + 1);
-        if (!saved && set) {
-          const { kg, count } = setDraft(set);
-          nextRows[index] = { kg: { value: kg, override: true }, count: { value: count, override: true } };
-        }
-      });
-      return { name, sets: { ...previous?.sets, [name]: nextRows } };
-    });
+    updateDraft(previous => ({
+      name,
+      sets: {
+        ...previous?.sets,
+        [name]: { ...previous?.sets[name], [current]: { kg: { value: kg, override: true }, count: { value: count, override: true } } },
+      },
+    }));
   }
 
   function applySuggestedWeight(value: string) {
@@ -151,7 +152,7 @@ function ExerciseRow({ exercise, lifts, workout, days, date, readOnly, onSave, d
     updateDraft(previous => {
       const nextRows = { ...previous?.sets[name] };
       savedRows.forEach((saved, index) => {
-        if (saved || (!firstSet && index !== 0)) return;
+        if (saved || (!completedSet && index !== current)) return;
         nextRows[index] = { ...nextRows[index], kg: { ...nextRows[index]?.kg, value } };
       });
       return { name, sets: { ...previous?.sets, [name]: nextRows } };
@@ -185,8 +186,8 @@ function ExerciseRow({ exercise, lifts, workout, days, date, readOnly, onSave, d
           {exercise.options.map(option => <option key={option}>{option}</option>)}
         </select>
       </label>}
-      {!timed && <WeightSuggestion key={JSON.stringify([name, firstSet, suggestion?.kg, suggestion?.reps])}
-        advice={suggestion} remaining={Boolean(firstSet)} onApply={applySuggestedWeight}
+      {!timed && <WeightSuggestion key={JSON.stringify([name, previousSet, suggestion?.kg])}
+        advice={suggestion} remaining={Boolean(completedSet)} onApply={applySuggestedWeight}
         disabled={readOnly || savingSet !== undefined || savedRows.every(Boolean)} />}
       {rows.map((row, index) => {
         const saved = savedRows[index];
@@ -219,10 +220,7 @@ function ExerciseRow({ exercise, lifts, workout, days, date, readOnly, onSave, d
           {previousSet && <small className="program-set-reference">Bir hafta önce · {setLabel(previousSet)}</small>}
         </form>;
       })}
-      <PreviousWeekButton onLoad={loadPreviousWeek}
-        available={savedRows.some((saved, index) => !saved && findRecordedSet(lastSets, index + 1))}
-        disabled={readOnly || savingSet !== undefined}
-        unavailableLabel={lastSets.length ? 'Yüklenecek boş kayıt yok.' : undefined} />
+      <PreviousSetButton key={name} onLoad={loadPreviousSet} disabled={readOnly || savingSet !== undefined} />
       <Feedback className="program-set-error" message={error} />
     </>}</div>
   </li>;

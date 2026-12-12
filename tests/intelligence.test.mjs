@@ -8,40 +8,40 @@ const {portion,searchFoods}=await vite.ssrLoadModule('/components/fitness/foodCa
 const movement={name:'Bench',group:'Göğüs'};
 const entry=(id,reps,kg=80,rir)=>({id,name:'Upper',completed:true,lifts:[{...movement,sets:[1,2,3].map(number=>({number,kg,reps,rir}))}]});
 const date='2026-12-07';
-const firstSet = (kg, reps) => ({ number: 1, kg, reps });
-const twoSessions = (kg, reps) => ({
-  '2026-12-01': { workouts: [entry('older', 8, 20)] },
-  '2026-12-05': { workouts: [entry('latest', reps, kg)] },
-});
-const suggest = (days, current, step = 2.5) => weightAdvice(days, date, movement, '6–8', step, current);
-const proposed = advice => advice && [advice.kg, advice.reps];
+const { previousExerciseSet } = await vite.ssrLoadModule('/components/fitness/trainingMetrics.ts');
+const set = (kg, reps, number = 1) => ({ number, kg, reps });
 
-test('first-set progression needs two records without a minimum number of days', () => {
-  const days = twoSessions(20, 8);
-  assert.deepEqual(proposed(suggest(days)), [22.5, 6]);
-  assert.deepEqual(proposed(suggest(days, undefined, 5)), [25, 6]);
-  assert.equal(suggest({ '2026-12-05': { workouts: [entry('only', 8, 20)] } }), undefined);
-  const timed = { number: 1, seconds: 8, kg: 20 };
-  assert.equal(suggest({ '2026-12-05': { workouts: [entry('only', 8, 20)] } }, { firstSet: timed }), undefined);
-});
-
-test('first set guides remaining loads and reaching the upper target increases the next starting load', () => {
-  const days = twoSessions(20, 8);
-  assert.deepEqual(proposed(suggest(days, { firstSet: firstSet(22.5, 6) })), [22.5, 6]);
-  assert.deepEqual(proposed(suggest(days, { firstSet: firstSet(25, 4) })), [22.5, 6]);
-  assert.deepEqual(proposed(suggest(days, { firstSet: firstSet(22.5, 8) })), [22.5, 8]);
-  assert.deepEqual(proposed(suggest(twoSessions(22.5, 6))), [22.5, 7]);
-  assert.deepEqual(proposed(suggest(twoSessions(22.5, 8))), [25, 6]);
-  assert.deepEqual(proposed(suggest(twoSessions(25, 4))), [22.5, 6]);
+test('weight advice lowers below six reps, stays hidden at six, and raises from seven', () => {
+  assert.equal(weightAdvice(undefined, 2.5), undefined);
+  assert.equal(weightAdvice({ number: 1, kg: 75, seconds: 8 }, 2.5), undefined);
+  assert.equal(weightAdvice(set(undefined, 8), 2.5), undefined);
+  assert.equal(weightAdvice(set(75, 6), 2.5), undefined);
+  assert.deepEqual(weightAdvice(set(75, 5), 2.5), {
+    kg: 72.5, direction: 'decrease', previousKg: 75, previousReps: 5,
+  });
+  for (const reps of [7, 8, 10]) {
+    assert.deepEqual(weightAdvice(set(75, reps), 2.5), {
+      kg: 77.5, direction: 'increase', previousKg: 75, previousReps: reps,
+    });
+  }
+  assert.equal(weightAdvice(set(1, 5), 2.5).kg, 0);
+  assert.equal(weightAdvice(set(75, 8), 0).kg, undefined);
 });
 
-test('a saved first set contributes once and can adapt with one earlier workout', () => {
-  const workout = { ...entry('incomplete', 4, 25), completed: false };
-  const days = { [date]: { workouts: [workout] } };
-  const current = { workout, firstSet: workout.lifts[0].sets[0] };
-  assert.equal(suggest(days, current), undefined);
-  days['2026-12-05'] = { workouts: [entry('prior', 8, 20)] };
-  assert.deepEqual(proposed(suggest(days, current)), [22.5, 6]);
+test('previous set uses the newest matching workout and its last valid set', () => {
+  const latest = set(75, 6, 2);
+  const current = entry('current', 9, 100);
+  const days = {
+    '2026-11-10': { workouts: [entry('older', 8, 60)] },
+    [date]: { workouts: [
+      { id: 'recent', lifts: [{ ...movement, sets: [latest, set(70, 8), set(100, 0, 3)] }] },
+      current,
+    ] },
+  };
+  assert.equal(previousExerciseSet(days, date, movement, false, current.id), latest);
+  assert.equal(previousExerciseSet(days, date, movement, true), undefined);
+  assert.equal(previousExerciseSet(days, date, { ...movement, group: 'Sırt' }, false), undefined);
+  assert.equal(previousExerciseSet(days, '2026-12-06', movement, false), days['2026-11-10'].workouts[0].lifts[0].sets[2]);
 });
 
 test('weekly muscle totals count recorded sets from an unfinished workout within the week', () => {

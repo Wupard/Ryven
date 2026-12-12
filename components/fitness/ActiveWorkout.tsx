@@ -1,10 +1,10 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react';
-import React, { useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, History, TriangleAlert } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
 import { type ActiveSession, emptySet, readActiveSet, setActiveWeight } from './activeWorkout';
 import type { FitnessStore } from './data';
-import { weightAdvice } from './intelligence';
+import { weightAdvice, weightTargetReps } from './intelligence';
 import { WarmupPanel, WeightSuggestion } from './IntelligencePanels';
-import { findRecordedSet, previousWeekSets, recordedNumber } from './trainingMetrics';
+import { previousExerciseSet, recordedNumber } from './trainingMetrics';
 import { updateRestNotification } from './restNotification';
 import { Feedback, FormDialog, Icon } from './ui';
 
@@ -14,14 +14,24 @@ export function WorkoutFlower() {
   </svg>;
 }
 
-export function PreviousWeekButton({ available, disabled, onLoad, unavailableLabel = 'Bir hafta önce bu hareket için kayıt yok.' }: {
-  available: boolean; disabled?: boolean; onLoad: () => void; unavailableLabel?: string;
+export function PreviousSetButton({ disabled, onLoad }: {
+  disabled?: boolean; onLoad: () => string | undefined;
 }) {
-  return <div className="previous-week-action">
-    <button type="button" className="ryven-list-toggle" disabled={disabled || !available} onClick={onLoad}>
-      <Icon name="clock" size={20} /> Bir hafta önceki veriyi yükle
+  const [message, setMessage] = useState('');
+  const reset = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(reset.current), []);
+
+  return <div className="previous-set-action">
+    <button type="button" disabled={disabled} data-warning={Boolean(message)} onClick={() => {
+      const warning = onLoad();
+      window.clearTimeout(reset.current);
+      setMessage(warning ?? '');
+      if (warning) reset.current = window.setTimeout(() => setMessage(''), 2500);
+    }}>
+      {message ? <TriangleAlert size={20} aria-hidden="true" /> : <History size={20} aria-hidden="true" />}
+      <span>{message || 'Bir önceki seti yükle'}</span>
     </button>
-    {!available && <small>{unavailableLabel}</small>}
+    <span className="sr-only" role="status">{message}</span>
   </div>;
 }
 
@@ -48,33 +58,29 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
   const current = exercise.rows.findIndex(row => !row.done);
   const locked = Boolean(session.finish);
   const restSeconds = session.restSeconds ?? exercise.restSeconds ?? defaultRest;
-  const lastSets = previousWeekSets(days, session.date, exercise, timed);
-  const firstRow = exercise.rows[0];
-  const firstSet = firstRow?.done ? readActiveSet(firstRow, 1, timed) : undefined;
-  const advice = timed ? undefined : weightAdvice(days, session.date, exercise, exercise.target, exercise.weightStepKg ?? 2.5, { firstSet });
-  const warmWeight = Number(exercise.rows[0]?.kg) || advice?.kg || 0;
-  const canLoad = exercise.rows.some((row, index) => !row.done && findRecordedSet(lastSets, index + 1));
+  const completedSet = exercise.rows.reduce<ReturnType<typeof readActiveSet>>(
+    (last, row, index) => (row.done && readActiveSet(row, index + 1, timed)) || last, undefined);
+  const previousSet = completedSet ?? previousExerciseSet(days, session.date, exercise, timed, session.id);
+  const advice = timed ? undefined : weightAdvice(previousSet, exercise.weightStepKg ?? 2.5);
+  const warmWeight = Number(exercise.rows[0]?.kg) || advice?.kg || recordedNumber(previousSet?.kg) || 0;
 
   function applySuggestedWeight(kg: string) {
     setError('');
     editExercise(previous => ({ ...previous, rows: previous.rows.map((row, index) =>
-      row.done || (!firstSet && index !== 0) ? row : { ...row, kg }) }));
+      row.done || (!completedSet && index !== current) ? row : { ...row, kg }) }));
   }
 
-  function loadPreviousWeek() {
+  function loadPreviousSet() {
+    if (current < 0) return 'Yüklenecek boş set yok.';
+    if (!previousSet) return 'Bu hareket için önceki set yok.';
+    const targetId = exercise.rows[current].id;
+    const kg = recordedNumber(previousSet.kg)?.toString() ?? '';
+    const count = String('seconds' in previousSet ? previousSet.seconds : previousSet.reps);
     setError('');
     editExercise(previous => ({
       ...previous,
-      rows: previous.rows.map((row, index) => {
-        const set = findRecordedSet(lastSets, index + 1);
-        if (row.done || !set) return row;
-        return {
-          ...row,
-          kg: recordedNumber(set.kg)?.toString() ?? '',
-          kgOverride: index > 0,
-          count: String('seconds' in set ? set.seconds : set.reps),
-        };
-      }),
+      rows: previous.rows.map(row => row.id === targetId && !row.done
+        ? { ...row, kg, kgOverride: true, count } : row),
     }));
   }
 
@@ -106,7 +112,7 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
       <div className="workout-session-label"><span><Icon name="dumbbell" size={17} /> Aktif oturum</span><small>{session.index + 1} / {session.exercises.length} hareket</small></div>
       <h2 ref={exerciseHeading} tabIndex={-1}>{exercise.name}</h2>
       <p className="workout-exercise-target">{exercise.sets} set
-        {timed ? ' · Süreli' : exercise.target ? ` · ${exercise.target} tekrar` : ''}
+        {timed ? ' · Süreli' : ` · Hedef ${weightTargetReps} tekrar`}
       </p>
       <div className="workout-session-progress">
         <div><small>{done} / {rows.length} set tamamlandı</small>
@@ -120,8 +126,8 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
       </div>
     </section>
 
-    {!timed && <WeightSuggestion key={JSON.stringify([exercise.name, session.index, firstSet, advice?.kg, advice?.reps])}
-      advice={advice} remaining={Boolean(firstSet)} onApply={applySuggestedWeight}
+    {!timed && <WeightSuggestion key={JSON.stringify([exercise.name, session.index, previousSet, advice?.kg])}
+      advice={advice} remaining={Boolean(completedSet)} onApply={applySuggestedWeight}
       disabled={locked || busy || exercise.rows.every(row => row.done)} />}
     {!timed && <WarmupPanel key={exercise.name+session.index} weight={warmWeight} step={exercise.weightStepKg || 2.5}/>}
     <div className="workout-sectionhead">
@@ -156,7 +162,7 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
           </label>
           <label className="workout-set-field">
             <input aria-label={`Set ${index + 1} ${timed ? 'saniye' : 'tekrar'}`} type="number" inputMode="numeric" min={1}
-              value={row.count} readOnly={locked} placeholder={exercise.target?.match(/\d+/)?.[0] ?? '—'} onChange={event => {
+              value={row.count} readOnly={locked} placeholder={timed ? '—' : String(weightTargetReps)} onChange={event => {
                 const count = event.target.value;
                 change({ count, done: row.done && Boolean(readActiveSet({ ...row, count }, index + 1, timed)) });
               }} />
@@ -179,8 +185,8 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
         </div>;
       })}
     </div>
-    <PreviousWeekButton available={canLoad} disabled={locked || busy} onLoad={loadPreviousWeek}
-      unavailableLabel={lastSets.length ? 'Yüklenecek boş kayıt yok.' : undefined} />
+    <PreviousSetButton key={JSON.stringify([session.index, exercise.name])}
+      disabled={locked || busy} onLoad={loadPreviousSet} />
     <div className="workout-set-footer">
       <nav className="workout-stepper" aria-label="Hareketler arasında gezin">
         <button type="button" aria-label="Önceki hareket" disabled={!session.index} onClick={() => selectFromFooter(-1)}>

@@ -1,6 +1,85 @@
 
 .intel-panel{border:1px solid var(--md-outline-variant,rgba(127,127,127,.3));border-radius:20px;padding:16px;margin:12px 0;background:var(--md-surface-container,transparent);min-width:0;overflow-wrap:anywhere;display:grid;gap:10px}
-.intel-panel h2{font-size:1.1rem;margin:0}.intel-panel p{margin:0}.intel-panel summary{cursor:pointer;font-weight:650}.intel-panel small{font-size:.82rem}.intel-heading,.intel-warm,.intel-goal{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.intel-warm input{width:20px;height:20px;flex:0 0 auto}.intel-warm span{flex:1}.intel-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.intel-metrics>div{display:grid;gap:4px;padding:12px;border-radius:14px;background:var(--md-surface-container-high,rgba(127,127,127,.1))}.intel-metrics b{font-size:1.1rem}.intel-goal small{width:100%;opacity:.75}.intel-form{display:grid;gap:8px}.intel-form label,.intel-food label{display:grid;gap:5px}.intel-form input,.intel-food input,.intel-food select{width:100%;min-width:0}.intel-food{display:grid;gap:8px}.intel-food-results{display:grid;gap:5px;max-height:180px;overflow:auto}.intel-food-results button{display:flex;justify-content:space-between;gap:8px;text-align:left;padding:8px}.intel-rir{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.intel-rir label{display:grid;gap:3px}.intel-rir select{width:100%;min-width:0}
+.intel-panel h2{font-size:1.1rem;margin:0}.intel-panel p{margin:0}.intel-panel summary{cursor:pointer;font-weight:650}.intel-panel small{font-size:.82rem}.intel-heading,.intel-goal{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.intel-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.intel-metrics>div{display:grid;gap:4px;padding:12px;border-radius:14px;background:var(--md-surface-container-high,rgba(127,127,127,.1))}.intel-metrics b{font-size:1.1rem}.intel-goal small{width:100%;opacity:.75}.intel-form{display:grid;gap:8px}.intel-form label,.intel-food label{display:grid;gap:5px}.intel-form input,.intel-food input,.intel-food select{width:100%;min-width:0}.intel-food{display:grid;gap:8px}.intel-food-results{display:grid;gap:5px;max-height:180px;overflow:auto}.intel-food-results button{display:flex;justify-content:space-between;gap:8px;text-align:left;padding:8px}.intel-rir{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.intel-rir label{display:grid;gap:3px}.intel-rir select{width:100%;min-width:0}
+
+.wfit-design .intel-warmup {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border-radius: 20px;
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+}
+
+.intel-warmup summary {
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: inherit;
+  list-style: none;
+}
+
+.intel-warmup summary::-webkit-details-marker { display: none; }
+
+.intel-warmup-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+
+.intel-warmup-title { display: grid; flex: 1; gap: 2px; }
+.intel-warmup-title small,
+.intel-warmup-body p,
+.intel-warm b span { color: var(--md-on-surface-variant); }
+
+.intel-warmup-chevron { flex: none; color: var(--md-on-surface-variant); }
+.intel-warmup[open] .intel-warmup-chevron { transform: rotate(180deg); }
+
+.intel-warmup-body {
+  display: grid;
+  gap: 6px;
+  padding: 0 12px 12px;
+}
+
+.intel-warmup-body p {
+  padding: 0 2px 4px;
+  font-size: .8rem;
+  line-height: 1.45;
+}
+
+.wfit-design .intel-warm {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 7px 10px;
+  border-radius: 11px;
+  background: var(--md-surface);
+  color: var(--md-on-surface);
+  font-size: .875rem;
+  cursor: pointer;
+}
+
+.wfit-design .intel-warm:has(input:checked) {
+  background: color-mix(in srgb, var(--md-secondary-container) 70%, var(--md-surface));
+}
+
+.wfit-design .intel-warm input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--md-primary);
+}
+
+.intel-warm b { font-variant-numeric: tabular-nums; text-align: end; }
 
 .wfit-design .intel-muscle-panel {
   --muscle-inset: color-mix(in srgb, var(--md-surface) 65%, var(--md-surface-container));
@@ -238,7 +317,6 @@
 
 .weight-suggestion-copy { display: grid; gap: 3px; }
 .weight-suggestion-copy > strong { font-size: clamp(19px, 6vw, 26px); line-height: 1.18; }
-.weight-suggestion-copy > strong span { color: var(--md-primary); font-size: .82em; }
 .wfit-design .weight-suggestion-copy :is(p, small) { color: var(--muted); line-height: 1.4; font-size: .82rem; }
 
 .weight-suggestion-actions {

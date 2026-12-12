@@ -1,62 +1,27 @@
 import type { Day, Lift, LiftSet, WorkoutEntry } from './data';
-import { findRecordedSet, liftSessions, movementKey, recordedSets, recordedLifts, recordedNumber, shiftDate, estimatedMax } from './trainingMetrics';
+import { liftSessions, movementKey, recordedSets, recordedLifts, recordedNumber, shiftDate, estimatedMax } from './trainingMetrics';
 import { accountPlan, type PlanDay } from './workoutPlan';
 
 export type TargetSettings = { fat?: number; waist?: number; movement?: string; strengthKg?: number; strengthReps?: number; deadline?: string };
 const positive = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
 const round = (v: number) => Math.round(v * 100) / 100;
-export type WeightAdvice = { kg: number; reps: number; reason: string };
+export const weightTargetReps = 8;
+export type WeightAdvice = { kg?: number; direction: 'decrease' | 'increase'; previousKg: number; previousReps: number };
 
-function firstWorkSet(set: LiftSet | undefined) {
-  if (!set || !('reps' in set) || 'seconds' in set) return undefined;
-  const kg = recordedNumber(set.kg), reps = recordedNumber(set.reps);
-  if (kg === undefined || kg <= 0 || reps === undefined || !Number.isSafeInteger(reps) || reps < 1) return undefined;
-  return { kg, reps };
-}
+export function weightAdvice(set: LiftSet | undefined, step: number): WeightAdvice | undefined {
+  if (!set || !('reps' in set)) return undefined;
+  const kg = recordedNumber(set.kg);
+  const reps = recordedNumber(set.reps);
+  if (!positive(kg) || !positive(reps) || !Number.isSafeInteger(reps) || reps === 6) return undefined;
 
-export function weightAdvice(days: Record<string, Day> | undefined, date: string, movement: Pick<Lift, 'name' | 'group'>,
-  target: string | undefined, step: number, current?: { firstSet?: LiftSet; workout?: WorkoutEntry }): WeightAdvice | undefined {
-  if (!Number.isFinite(step) || step < 0) return undefined;
-  const range = /^(\d+)(?:\s*[-–—]\s*(\d+))?$/.exec((target ?? '').trim());
-  const low = range ? Number(range[1]) : 6;
-  const high = range ? Number(range[2] ?? range[1]) : 8;
-  if (low < 1 || high < low || high > 100) return undefined;
-
-  const key = movementKey(movement);
-  const byWorkout = new Map<WorkoutEntry, { kg: number; reps: number }>();
-  for (const { lift, workout } of liftSessions(days, date)) {
-    if (workout === current?.workout || movementKey(lift) !== key) continue;
-    const first = firstWorkSet(findRecordedSet(recordedSets(lift), 1));
-    if (first) byWorkout.set(workout, first);
-  }
-  const history = [...byWorkout.values()];
-  const first = firstWorkSet(current?.firstSet);
-  const latest = first ?? history.at(-1);
-  if (!latest || history.length + Number(Boolean(first)) < 2) return undefined;
-
-  if (latest.reps < low) {
-    const decreased = round(latest.kg - step);
-    const previous = [...history].reverse().find(set => set.kg < latest.kg && set.reps >= low);
-    const kg = step > 0 && decreased > 0 ? decreased : previous?.kg;
-    if (kg !== undefined && kg < latest.kg) return {
-      kg, reps: low,
-      reason: first ? 'İlk set alt hedefin altında kaldı. Kalan setlerde ağırlığı azalt.'
-        : 'Son ilk set alt hedefin altında kaldı. Bu sette ağırlığı azalt.',
-    };
-    return { ...latest, reason: 'Tekrar önerisi bu ağırlıkta kaydettiğin ilk sete dayanıyor.' };
-  }
-
-  const increased = round(latest.kg + step);
-  if (!first && latest.reps >= high && increased > latest.kg) return {
-    kg: increased, reps: low, reason: 'Son antrenmanın ilk setinde üst hedefe ulaştın. Yeni ağırlıkla alt hedeften başla.',
-  };
+  const direction = reps < 6 ? 'decrease' : 'increase';
+  const suggestedKg = round(direction === 'decrease' ? Math.max(0, kg - step) : kg + step);
   return {
-    kg: latest.kg,
-    reps: Math.min(high, latest.reps + (first ? 0 : 1)),
-    reason: first ? 'İlk set hedef aralığında. Kalan setlerde bu ağırlığı koru.'
-      : 'Aynı ağırlıkta üst tekrar hedefine doğru ilerle.',
+    direction, previousKg: kg, previousReps: reps,
+    ...(positive(step) && Number.isFinite(suggestedKg) && suggestedKg !== kg ? { kg: suggestedKg } : {}),
   };
 }
+
 export function warmupSets(working: number, step: number) {
   if (!positive(working) || !positive(step) || step >= working) return [];
   const values = working >= step*12 ? [[.4,8],[.6,5],[.8,2]] : [[.5,6],[.75,3]];

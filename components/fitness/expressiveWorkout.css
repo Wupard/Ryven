@@ -566,13 +566,6 @@
   width: 100%;
 }
 
-.previous-week-action small {
-  display: block;
-  margin: 5px 0 0;
-  text-align: center;
-  color: var(--nav-muted);
-}
-
 .wfit-design .dialog.quick-workout-log {
   width: min(480px, calc(100% - 24px));
   padding: clamp(14px, 4vw, 24px);
@@ -622,19 +615,39 @@
 
 .wfit-design .program-screen .program-set-confirm { width: 44px; border-radius: 12px; }
 
-.wfit-design .expressive-workout .previous-week-action .ryven-list-toggle {
-  height: auto;
-  margin-top: 6px;
+.wfit-design .expressive-workout .previous-set-action button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--nav-high);
   color: var(--nav-ink);
-  font-size: .87rem;
+  font-size: .875rem;
   font-weight: 650;
 }
 
-.wfit-design .expressive-workout .previous-week-action .ryven-list-toggle:disabled {
-  opacity: .65;
+.wfit-design .expressive-workout .previous-set-action button svg {
+  flex: none;
+  color: var(--md-primary);
+}
+
+.wfit-design .expressive-workout .previous-set-action button:not(:disabled):hover {
+  background: var(--md-surface-container-high);
+}
+
+.wfit-design .expressive-workout .previous-set-action button[data-warning="true"] {
+  border-color: color-mix(in srgb, var(--md-error) 55%, var(--border));
+  background: color-mix(in srgb, var(--md-error) 12%, var(--nav-high));
+  color: var(--md-error);
+}
+
+.wfit-design .expressive-workout .previous-set-action button[data-warning="true"] svg {
+  color: currentColor;
 }
 
 .wfit-design .dialog.program-editor {
