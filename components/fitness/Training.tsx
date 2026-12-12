@@ -9,9 +9,11 @@ import { accountPlan, type PlanDay, planDayIndex } from './workoutPlan';
 import { recordedLifts, recordedSets, recordedWorkouts } from './trainingMetrics';
 import { ReportPanel, MusclePanel } from './IntelligencePanels';
 import { ActiveWorkout } from './ActiveWorkout';
-import { type ActiveSession, type WorkoutTimerPreferences, activeSessionKey, appendWorkout, startSession, workoutEntry } from './activeWorkout';
+import { type WorkoutTimerPreferences, startSession } from './activeWorkout';
 import './expressiveWorkout.css';
 import { useWorkoutDraft, workoutDraftScope } from './workoutDraft';
+import type { ActiveWorkoutSession } from './useActiveWorkoutSession';
+import { restSecondsSetting } from './restNotification';
 
 class WorkoutContent extends React.Component<
   { children: React.ReactNode; fallback?: React.ReactNode },
@@ -57,19 +59,18 @@ function ProgramPreview({ plan, selected }: { plan: FitnessStore['account']['wor
   </>;
 }
 
-export function Workout({ accountId, store, date, startDay, onStarted }: {
-  accountId: string; store: FitnessStore; date: string; startDay?: number; onStarted: () => void;
+export function Workout({ accountId, store, workout, date, startDay, onStarted }: {
+  accountId: string; store: FitnessStore; workout: ActiveWorkoutSession; date: string; startDay?: number; onStarted: () => void;
 }) {
   const [tab, setTab] = useState(0);
   const [report,setReport] = useState<{entry:WorkoutEntry;date:string}>();
   const draftScope = workoutDraftScope(accountId, store.account.resetId);
   const [cachedPlan, updateCachedPlan] = useWorkoutDraft<{ plan?: PlanDay[]; rest?: number }>(`${draftScope}:plan-cache`);
-  const [session, updateSession] = useWorkoutDraft<ActiveSession>(activeSessionKey(draftScope));
+  const { session, updateSession, receipt, failed, retrySave } = workout;
   const [timers] = useWorkoutDraft<WorkoutTimerPreferences>(`${draftScope}:timers`);
   // Opening Program from navigation always shows the plan; only an explicit start/resume opens the session.
   const [sessionOpen, setSessionOpen] = useState(false);
-  const [sessionError, setSessionError] = useState('');
-  const writeAttempt = useRef<number | undefined>(undefined);
+  const finishing = useRef<string | undefined>(undefined);
   const [selectedDay, updateSelectedDay] = useWorkoutDraft<number>(`${draftScope}:day:${date}`);
   const planDay = Number.isInteger(selectedDay) && selectedDay >= 0 && selectedDay < 7
     ? selectedDay : startDay ?? planDayIndex(date);
@@ -82,14 +83,13 @@ export function Workout({ accountId, store, date, startDay, onStarted }: {
     if (ready) updateCachedPlan(() => ({ plan: savedPlan, rest: savedRest }));
   }, [ready, savedPlan, savedRest, updateCachedPlan]);
   const restSetting = ready ? savedRest : savedRest ?? cachedPlan?.rest;
-  const defaultRest = typeof restSetting === 'number' && restSetting >= 0 && restSetting <= 3600 ? restSetting : 120;
+  const configuredRest = restSetting === undefined ? undefined : restSecondsSetting(restSetting);
 
   function startWorkout(index: number) {
     const program = plan[index];
     if (!session && (!canStart || !program?.exercises.length)) return;
     if (!session) {
       updateSession(previous => previous ?? startSession(program, date, index, timers));
-      setSessionError('');
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
     setSessionOpen(true);
@@ -107,27 +107,19 @@ export function Workout({ accountId, store, date, startDay, onStarted }: {
   }, [startDay, canStart, session, store.status]);
 
   useEffect(() => {
-    const finish = session?.finish;
-    if (!session || !finish || !ready || writeAttempt.current === finish) return;
-    const entry = workoutEntry(session);
-    if (!entry) return;
-    writeAttempt.current = finish;
-    void store.updateDay(session.date, previous => appendWorkout(previous, entry), { enqueue: true }).then(saved => {
-      if (saved) {
-        setReport({entry,date:session.date});
-        updateSession(previous => previous?.id === entry.id ? undefined : previous);
-        setSessionOpen(false);
-        setTab(1);
-        window.scrollTo({ top: 0, behavior: 'instant' });
-      } else {
-        setSessionError('Antrenman cihazda saklandı. Kaydı yeniden deneyebilirsin.');
-      }
-    });
-  }, [session, ready, store.updateDay, updateSession]);
+    if (!receipt || finishing.current !== receipt.entry.id) return;
+    finishing.current = undefined;
+    setReport(receipt);
+    setSessionOpen(false);
+    setTab(1);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [receipt]);
 
   function finishWorkout() {
+    if (!session) return;
+    finishing.current = session.id;
     const finish = Date.now();
-    updateSession(previous => previous ? { ...previous, finish: previous.finish ?? finish, restUntil: undefined } : previous);
+    updateSession(previous => previous ? { ...previous, finish: previous.finish ?? finish, restUntil: undefined, restSetId: undefined } : previous);
     void confetti({
       particleCount: 100, spread: 85, startVelocity: 39, origin: { y: .72 },
       disableForReducedMotion: true, zIndex: 1000,
@@ -138,8 +130,8 @@ export function Workout({ accountId, store, date, startDay, onStarted }: {
 
   if (session && sessionOpen) {
     return <section className="page workout-page">
-      <ActiveWorkout session={session} days={store.data.days} defaultRest={defaultRest} busy={store.saving}
-        status={sessionError || (session.finish && !ready ? 'Antrenman cihazda saklandı. Bağlantı gelince kaydedilecek.' : '')}
+      <ActiveWorkout session={session} days={store.data.days} defaultRest={configuredRest} busy={store.saving}
+        status={failed || !ready ? 'Tamamlanan setler cihazda. Bağlantı gelince eşitlenecek.' : ''}
         update={change => updateSession(previous => previous ? change(previous) : previous)}
         onProgram={() => {
           updateSelectedDay(() => session.planIndex);
@@ -147,13 +139,13 @@ export function Workout({ accountId, store, date, startDay, onStarted }: {
           setSessionOpen(false);
           window.scrollTo({ top: 0, behavior: 'instant' });
         }}
-        onDiscard={() => { updateSession(() => undefined); setSessionOpen(false); }}
+        onDiscard={() => {
+          updateSession(previous => previous && { ...previous, finish: Date.now(), restUntil: undefined, restSetId: undefined });
+          setSessionOpen(false);
+        }}
         onFinish={finishWorkout} />
-      {sessionError && <button type="button" className="secondary" disabled={!ready || store.saving} onClick={() => {
-        writeAttempt.current = undefined;
-        setSessionError('');
-        updateSession(previous => previous ? { ...previous } : previous);
-      }}>Kaydı yeniden dene</button>}
+      {failed && <button type="button" className="secondary" disabled={!ready || store.saving}
+        onClick={retrySave}>Kaydı yeniden dene</button>}
     </section>;
   }
 
@@ -167,11 +159,13 @@ export function Workout({ accountId, store, date, startDay, onStarted }: {
     {!ready && <p className="fitness-status" role="status">{statusMessage[store.status]}
       {store.status === 'error' && <button type="button" className="secondary" onClick={store.reloadAccount}>Tekrar dene</button>}
     </p>}
+    {failed && <button type="button" className="secondary" disabled={!ready || store.saving}
+      onClick={retrySave}>Kaydı yeniden dene</button>}
     {tab !== 0 && <div className="work-tabs"><Tabs labels={['Program', 'Geçmiş', 'İstatistik']} selected={tab} onSelect={setTab} /></div>}
     <WorkoutContent key={tab} fallback={tab === 0 && <ProgramPreview plan={store.account.workoutPlan} selected={planDay} />}>
       {tab === 0 && <WorkoutProgram selected={planDay} onSelect={day => updateSelectedDay(() => day)}
         date={date} store={store} draftScope={draftScope}
-        plan={plan} restSeconds={defaultRest} canStart={canStart} session={session}
+        plan={plan} restSeconds={configuredRest} canStart={canStart} session={session}
         onStart={index => {
           if (index !== undefined) updateSession(previous => previous ? { ...previous, index } : previous);
           startWorkout(planDay);
@@ -249,7 +243,7 @@ export function WorkoutHistory({ store, date }: { store: FitnessStore; date: str
   const [deleting, setDeleting] = useState<HistoryEvent>();
   const ready = store.status === 'ready';
   const completed: HistoryEvent[] = Object.entries(store.data.days ?? {}).flatMap(([day, entry]) => [
-    ...recordedWorkouts(entry).map(workout => ({
+    ...recordedWorkouts(entry).filter(workout => !workout.inProgress).map(workout => ({
       id: workout.id, workout, title: typeof workout.name === 'string' ? workout.name : 'Antrenman', date: day,
       source: 'workouts' as const,
       details: typeof workout.minutes === 'number' && workout.minutes ? `${workout.minutes} dk` : '',

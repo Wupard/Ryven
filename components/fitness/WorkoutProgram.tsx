@@ -10,6 +10,7 @@ import { WeightSuggestion } from './IntelligencePanels';
 import { findRecordedSet, recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setCountLabel, setLabel, shiftDate, previousWeekSets, lastMatchingSet, previousExerciseSet } from './trainingMetrics';
 import { PreviousSetButton, WorkoutFlower } from './ActiveWorkout';
 import { useWorkoutDraft } from './workoutDraft';
+import { restSecondsSetting } from './restNotification';
 import { type ActiveExercise, type ActiveSession, readActiveSet } from './activeWorkout';
 
 type SetDraft = { kg: string; count: string };
@@ -169,7 +170,7 @@ function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly
         <strong className="workout-exercise-name">{title}</strong>
         <small>{exercise.group} · {completed ? exercise.sets : savedRows.filter(Boolean).length}/{exercise.sets} set
           {exercise.target ? ` · ${exercise.target} tekrar` : timed ? ' · Süreli' : ''}
-          {restSeconds !== undefined ? ` · ${minutesFormat.format(restSeconds / 60)} dk` : ''}
+          {restSeconds !== undefined && (restSeconds ? ` · ${minutesFormat.format(restSeconds / 60)} dk` : ' · Dinlenme kapalı')}
         </small>
       </span>
       <Icon name="chevron" size={17} />
@@ -229,7 +230,7 @@ function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly
 function findProgramWorkout(workouts: WorkoutEntry[] = [], program: PlanDay) {
   const id = program.id ?? program.day;
   // Timed sessions are separate records. Inline edits belong to the day's set log.
-  const logs = workouts.filter(entry => entry && entry.durationSeconds === undefined);
+  const logs = workouts.filter(entry => entry && !entry.inProgress && entry.durationSeconds === undefined);
   return logs.find(entry => entry.programId === id)
     ?? logs.find(entry => !entry.programId && entry.programDay === id)
     ?? [...logs].reverse().find(entry => !entry.programId && !entry.programDay && entry.name === program.name && recordedLifts(entry).length);
@@ -348,7 +349,7 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
   session, tools, plan, restSeconds, canStart }: {
   selected: number; onSelect: (index: number) => void; date: string; store: FitnessStore;
   draftScope: string; onStart: (index?: number) => void; session?: ActiveSession; tools: React.ReactNode;
-  plan: readonly PlanDay[]; restSeconds: number; canStart: boolean;
+  plan: readonly PlanDay[]; restSeconds?: number; canStart: boolean;
 }) {
   const [editing, setEditing] = useState<number | 'new' | 'all'>();
   const program = plan[selected] ?? plan[planDayIndex(date)];
@@ -382,14 +383,14 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
         const planned = program.exercises[index];
         const canEditExercise = canEdit && planned?.group === exercise.group && planned.options.includes(exercise.name);
         return <ActiveProgramExercise key={index} exercise={exercise}
-          restSeconds={activeProgram.restDisabled ? undefined : activeProgram.restSeconds ?? exercise.restSeconds ?? restSeconds}
+          restSeconds={restSeconds ?? (activeProgram.restDisabled ? undefined : restSecondsSetting(activeProgram.restSeconds ?? exercise.restSeconds))}
           onOpen={() => onStart(index)} onEdit={canEditExercise ? () => setEditing(index) : undefined} />;
       })}
     </ul> : program.exercises.length ? <ul className="workout-exercises" key={selected}>
       {program.exercises.map((exercise, index) => <ProgramExercise
         key={JSON.stringify([exercise.group, exercise.options, index])}
         exercise={exercise} program={program} date={date} store={store} draftScope={draftScope}
-        restSeconds={exercise.restSeconds ?? restSeconds} onEdit={canEdit ? () => setEditing(index) : undefined} />)}
+        restSeconds={restSeconds ?? restSecondsSetting(exercise.restSeconds)} onEdit={canEdit ? () => setEditing(index) : undefined} />)}
     </ul> : <p>Bu gün için planlanmış hareket yok.</p>}
     <details className="workout-tools">
       <summary><span className="workout-tool-icon"><Icon name="settings" size={24}/></span><span><b>Antrenman araçları</b><small>Program, geçmiş ve istatistik</small></span><Icon name="chevron" size={20}/></summary>

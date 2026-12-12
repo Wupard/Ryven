@@ -40,6 +40,20 @@ export function liftSessions(days: Record<string, Day> = {}, through: string, fr
       recordedLifts(workout).map(lift => ({ date, lift, workout }))));
 }
 
+export function setHistoryPoints(sessions: { date: string; workout: string; sets: LiftSet[] }[]) {
+  return sessions.flatMap(({ date, workout, sets }) => sets.flatMap(set => {
+    const weight = recordedNumber(set.kg);
+    const reps = 'reps' in set ? recordedNumber(set.reps) : undefined;
+    const seconds = 'seconds' in set ? recordedNumber(set.seconds) : undefined;
+    const count = seconds ?? reps;
+    if (count === undefined || !Number.isSafeInteger(count) || count < 1) return [];
+    return [{
+      date, weight: weight !== undefined && weight >= 0 ? weight : undefined, reps, seconds,
+      detail: `${workout} · ${set.number}. set · ${setLabel(set)}`,
+    }];
+  }));
+}
+
 export function findRecordedSet(sets: LiftSet[], number: number) {
   return sets.find(set => recordedNumber(set.number) === number);
 }

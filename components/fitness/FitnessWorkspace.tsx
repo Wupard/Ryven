@@ -14,8 +14,9 @@ import { Progress } from './Progress';
 import { Posture } from './PostureRoutines';
 import { Nutrition } from './Nutrition';
 import { Home } from './MaterialHome';
-import { type ActiveSession, activeSessionKey } from './activeWorkout';
-import { readWorkoutDraft, workoutDraftScope } from './workoutDraft';
+import { workoutDraftScope } from './workoutDraft';
+import { useActiveWorkoutSession } from './useActiveWorkoutSession';
+import { RestAlert } from './RestAlert';
 import { planDayIndex } from './workoutPlan';
 import { MobileNavigation, type Destination } from './MobileNavigation';
 import { AndroidDownload } from './AndroidDownload';
@@ -95,7 +96,7 @@ export function FitnessWorkspace({ user }: { user: User }) {
     setView(destination);
   }
 
-  return <FitnessShell user={user} view={view} onNavigate={onNavigate} store={store} />;
+  return <FitnessShell key={workoutDraftScope(user.id, store.account.resetId)} user={user} view={view} onNavigate={onNavigate} store={store} />;
 }
 
 export function FitnessShell({ user, view: requestedView, onNavigate, store }: Props & { store: FitnessStore }) {
@@ -144,7 +145,8 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
   const settings = { ...defaultSettings, ...store.account.settings };
   const appearance = useMaterialAppearance(settings);
   const draftScope = workoutDraftScope(user.id, store.account.resetId);
-  const activeSession = readWorkoutDraft<ActiveSession>(activeSessionKey(draftScope));
+  const workout = useActiveWorkoutSession(draftScope, store);
+  const activeSession = workout.session;
   const profile = { ...user, photoUrl: store.account.photoUrl ?? user.photoUrl };
   const pageTitle = view === 'about' ? aboutTitle(settings.language)
     : view === 'calculator' ? getTranslation(settings.language, 'calculators')
@@ -204,11 +206,14 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
       {store.status === 'loading' && ['dashboard','workout','progress','nutrition','posture','notes'].includes(view) && <LoadingSkeleton screen={view} />}
       {!ready && store.status !== 'loading' && view !== 'workout' && view !== 'app' && view !== 'notifications' && <p className="fitness-status" role="status">{store.status === 'offline' ? 'Çevrimdışısın. Kayıt eklemek için bağlantını kontrol et.' : 'Kayıtlar alınamadı.'}</p>}
       <Feedback className="fitness-status" message={store.error} />
+      <RestAlert deadline={activeSession?.restUntil} />
+      {workout.failed && view !== 'workout' && ready && <button type="button" className="secondary" disabled={store.saving}
+        onClick={workout.retrySave}>Setleri eşitlemeyi yeniden dene</button>}
       {ready && view === 'nutrition' && <Nutrition store={store} />}
       {view === 'workout' && store.status !== 'loading' && <Workout key={JSON.stringify([profile.id, store.account.resetId, keyDate])}
-        accountId={profile.id} store={store} date={keyDate} startDay={startDay} onStarted={consumeStart} />}
+        accountId={profile.id} store={store} workout={workout} date={keyDate} startDay={startDay} onStarted={consumeStart} />}
       {ready && view === 'posture' && <Posture store={store} date={keyDate} />}
-      {ready && view === 'progress' && <Progress store={store} date={keyDate} showHistory={openHistory} movementRequest={movementRequest} />}
+      {view === 'progress' && (ready || (store.status !== 'loading' && Boolean(activeSession || store.data.days))) && <Progress store={store} session={activeSession} date={keyDate} showHistory={openHistory} movementRequest={movementRequest} />}
       {view === 'profile' && <AccountProfile user={profile} store={store} onAppearance={()=>profileAppearance.current?.showModal()} onSettings={()=>navigate('settings')} onAbout={()=>navigate('about')} />}
       {view === 'settings' && <AccountSettings user={profile} settings={settings} store={store} />}
       {view === 'notes' && store.status !== 'loading' && <Notes store={store} />}

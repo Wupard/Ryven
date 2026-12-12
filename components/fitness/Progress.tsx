@@ -1,15 +1,16 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { MusclePanel, ReportPanel } from './IntelligencePanels';
 import { type FitnessStore } from './data';
+import { type ActiveSession, saveWorkoutEntry, workoutEntry } from './activeWorkout';
 import { matchesMuscleGroup } from './intelligence';
 import { planDayIndex } from './workoutPlan';
 import { compareStrength, liftSessions, metric, movementKey, recordedLifts, recordedNumber, recordedSets,
-  recordedWorkouts, sessionMax, setLabel, signedPercent, strengthDirection, strengthLabel } from './trainingMetrics';
+  recordedWorkouts, sessionMax, setLabel, setHistoryPoints, signedPercent, strengthDirection, strengthLabel } from './trainingMetrics';
 import './expressiveProgress.css';
-import MovementTrendChart from './MovementTrendChart';
+import MovementTrendChart, { type ChartSeries } from './MovementTrendChart';
 import { DialogClose, DismissibleDialog, Icon } from './ui';
 
-export function Progress({ store, date, showHistory = false, movementRequest }: { store: FitnessStore; date: string; showHistory?: boolean; movementRequest?: { key: string } }) {
+export function Progress({ store, date, session, showHistory = false, movementRequest }: { store: FitnessStore; date: string; session?: ActiveSession; showHistory?: boolean; movementRequest?: { key: string } }) {
   const [group, setGroup] = useState('');
   const [selectedMovement, setSelectedMovement] = useState<string>(movementRequest?.key);
   const strengthRef = useRef<HTMLElement>(null);
@@ -31,7 +32,12 @@ export function Progress({ store, date, showHistory = false, movementRequest }: 
       history.scrollIntoView({ block: 'start' });
     }
   }, [showHistory]);
-  const sessions = liftSessions(store.data.days, date);
+  const savedDays = store.data.days;
+  const days = session ? {
+    ...savedDays,
+    [session.date]: saveWorkoutEntry(savedDays?.[session.date] ?? {}, workoutEntry(session)),
+  } : savedDays;
+  const sessions = liftSessions(days, date);
   const movements = new Map<string, { name: string; group: string; sessions: { date: string; workout: string; weight?: number; max?: number; sets: ReturnType<typeof recordedSets> }[] }>();
   let mostRecentKey: string | undefined;
   for (const session of sessions) {
@@ -40,7 +46,7 @@ export function Progress({ store, date, showHistory = false, movementRequest }: 
     if (!sets.length) continue;
     const weighted = sets.flatMap(set => recordedNumber(set.kg) ?? []);
     const max = sessionMax(sets);
-    if (max !== undefined) mostRecentKey = key;
+    mostRecentKey = key;
     const movement = movements.get(key) ?? { name: session.lift.name, group: session.lift.group || 'Diğer', sessions: [] };
     movement.sessions.push({ date: session.date, workout: session.workout.name, weight: weighted.length ? Math.max(...weighted) : undefined, max, sets });
     movements.set(key, movement);
@@ -52,8 +58,8 @@ export function Progress({ store, date, showHistory = false, movementRequest }: 
   const selected = entries.find(entry => entry.key === (selectedMovement ?? mostRecentKey))
     ?? entries.find(entry => entry.key === mostRecentKey) ?? entries[0];
   const kg = (value?: number) => value === undefined ? '—' : `${metric(value)} kg`;
-  const history = Object.entries(store.data.days ?? {}).filter(([key]) => key <= date).sort(([a], [b]) => b.localeCompare(a))
-    .flatMap(([key, day]) => recordedWorkouts(day).map((workout, index) => ({ key, workout, index })));
+  const history = Object.entries(savedDays ?? {}).filter(([key]) => key <= date).sort(([a], [b]) => b.localeCompare(a))
+    .flatMap(([key, day]) => recordedWorkouts(day).filter(workout => !workout.inProgress).map((workout, index) => ({ key, workout, index })));
   const shortDate = (key: string) => key.split('-').reverse().join('.');
   return <section className="page expressive-progress">
     <MusclePanel store={store} date={date} period={weekDays} selection={{ group, onChange: setGroup }} />
@@ -88,6 +94,7 @@ export function Progress({ store, date, showHistory = false, movementRequest }: 
         </div>
         <MovementTrendChart key={`${selected.key}:${chartSeries}`} points={selected.sessions} series={chartSeries} label={chartSeries === 'max' ? 'Tahmini 1RM' : 'Ağırlık'} through={date} showSinglePoint={false} />
       </div>}
+      {selected && <SetHistory key={selected.key} sessions={selected.sessions} through={date} />}
     </section>
     <DismissibleDialog ref={picker} className="dialog progress-movement-picker" aria-labelledby={pickerTitle}>
       <div className="row between"><h2 id={pickerTitle}>Hareket değiştir</h2><DialogClose onClick={() => picker.current?.close()} /></div>
@@ -131,4 +138,28 @@ export function Progress({ store, date, showHistory = false, movementRequest }: 
       </div>}
     </details>
   </section>;
+}
+
+
+function SetHistory({ sessions, through }: {
+  sessions: Parameters<typeof setHistoryPoints>[0]; through: string;
+}) {
+  const [metric, setMetric] = useState<ChartSeries>('weight');
+  const [open, setOpen] = useState(false);
+  const points = setHistoryPoints(sessions);
+  const options = ([
+    ['weight', 'Ağırlık'], ['reps', 'Tekrar'], ['seconds', 'Süre'],
+  ] as const).filter(([key]) => points.some(point => point[key] !== undefined));
+  const [series, label] = options.find(([key]) => key === metric) ?? options[0] ?? ['reps', 'Tekrar'];
+
+  return <details className="progress-set-history" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary><span>Set geçmişi</span><Icon name="chevron" size={18} /></summary>
+    {open && <div className="ryven-chart-panel">
+      {options.length > 1 && <div className="ryven-chart-options" role="group" aria-label="Set geçmişi ölçümü">
+        {options.map(([key, name]) => <button key={key} type="button" aria-pressed={series === key}
+          onClick={() => setMetric(key)}>{name}</button>)}
+      </div>}
+      <MovementTrendChart key={series} points={points} series={series} label={label} through={through} />
+    </div>}
+  </details>;
 }

@@ -90,7 +90,7 @@ test('native color roles require a full hex palette and are selected using the r
 });
 
 test('active workout retains timed sets and stores the finished session only once', async () => {
-  const { appendWorkout, startSession, workoutEntry } = await vite.ssrLoadModule('/components/fitness/activeWorkout.ts');
+  const { saveWorkoutEntry, startSession, workoutEntry } = await vite.ssrLoadModule('/components/fitness/activeWorkout.ts');
   const session = startSession({ day: 'Cuma', name: 'Kuvvet', exercises: [
     { group: 'Sırt', options: ['Row'], sets: 2 },
     { group: 'Karın', options: ['Plank'], sets: 1, timedOption: 'Plank' },
@@ -105,8 +105,8 @@ test('active workout retains timed sets and stores the finished session only onc
     [{ number: 1, kg: 42.5, reps: 8 }],
     [{ number: 1, seconds: 35 }],
   ]);
-  const first = appendWorkout({ meals: [] }, entry);
-  assert.equal(appendWorkout(first, entry), first);
+  const first = saveWorkoutEntry({ meals: [] }, entry);
+  assert.equal(saveWorkoutEntry(first, entry), first);
   assert.deepEqual(first.meals, []);
 });
 
@@ -157,4 +157,38 @@ test('previous-week set loading matches the exact date, muscle group and set typ
   assert.deepEqual(metrics.previousWeekSets(days, day, press, false), [valid]);
   assert.deepEqual(metrics.previousWeekSets(days, day, press, true), [timed]);
   assert.deepEqual(metrics.previousWeekSets(days, '2026-12-03', press, false), []);
+});
+
+test('checked sets update one workout before finish and unchecking removes its unsaved set', async () => {
+  const { saveWorkoutEntry, startSession, workoutEntry } = await vite.ssrLoadModule('/components/fitness/activeWorkout.ts');
+  const session = startSession({ day: 'Cuma', name: 'Kuvvet', exercises: [
+    { group: 'Sırt', options: ['Row'], sets: 2 },
+  ] }, day, 4);
+  const [first, second] = session.exercises[0].rows;
+  session.exercises[0].rows = [
+    { ...first, kg: '65', count: '12', done: true },
+    { ...second, kg: '72.5', count: '7', done: false },
+  ];
+  const pending = workoutEntry(session);
+  assert.equal(pending.inProgress, true);
+  assert.deepEqual(pending.lifts[0].sets, [{ number: 1, kg: 65, reps: 12 }]);
+  const initial = saveWorkoutEntry({ meals: [] }, pending);
+  session.exercises[0].rows[1].done = true;
+  const expanded = saveWorkoutEntry(initial, workoutEntry(session));
+  assert.equal(expanded.workouts.length, 1);
+  assert.equal(expanded.workouts[0].lifts[0].sets.length, 2);
+  const { setHistoryPoints } = await vite.ssrLoadModule('/components/fitness/trainingMetrics.ts');
+  const points = setHistoryPoints([{ date: day, workout: 'Kuvvet', sets: expanded.workouts[0].lifts[0].sets }]);
+  assert.deepEqual(points.map(({ weight, reps }) => [weight, reps]), [[65, 12], [72.5, 7]]);
+  assert.match(points[1].detail, /72,5 kg × 7 tekrar/);
+
+  session.exercises[0].rows[0].done = false;
+  const saved = saveWorkoutEntry(expanded, workoutEntry({ ...session, finish: session.start + 1000 }));
+  assert.equal(saved.workouts[0].completed, true);
+  assert.equal(saved.workouts[0].inProgress, undefined);
+  assert.deepEqual(saved.workouts[0].lifts[0].sets, [{ number: 2, kg: 72.5, reps: 7 }]);
+  assert.equal(saveWorkoutEntry(saved, pending), saved);
+
+  session.exercises[0].rows[1].done = false;
+  assert.deepEqual(saveWorkoutEntry(initial, workoutEntry(session)).workouts, []);
 });

@@ -5,7 +5,8 @@ import type { FitnessStore } from './data';
 import { weightAdvice, weightTargetReps } from './intelligence';
 import { WarmupPanel, WeightSuggestion } from './IntelligencePanels';
 import { previousExerciseSet, recordedNumber } from './trainingMetrics';
-import { updateRestNotification } from './restNotification';
+import { armRestSound, restSecondsSetting } from './restNotification';
+import { RestCountdown } from './RestAlert';
 import { Feedback, FormDialog, Icon } from './ui';
 
 export function WorkoutFlower() {
@@ -44,7 +45,7 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
   onDiscard: () => void;
   busy: boolean;
   status: string;
-  defaultRest: number;
+  defaultRest?: number;
 }) {
   const [error, setError] = useState('');
   const [removing, setRemoving] = useState<number>();
@@ -57,7 +58,7 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
   const exerciseDone = exercise.rows.filter(row => row.done).length;
   const current = exercise.rows.findIndex(row => !row.done);
   const locked = Boolean(session.finish);
-  const restSeconds = session.restSeconds ?? exercise.restSeconds ?? defaultRest;
+  const restSeconds = defaultRest ?? restSecondsSetting(session.restSeconds ?? exercise.restSeconds);
   const completedSet = exercise.rows.reduce<ReturnType<typeof readActiveSet>>(
     (last, row, index) => (row.done && readActiveSet(row, index + 1, timed)) || last, undefined);
   const previousSet = completedSet ?? previousExerciseSet(days, session.date, exercise, timed, session.id);
@@ -97,11 +98,11 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
     });
   }
 
-  function editExercise(change: (previous: typeof exercise) => typeof exercise, restUntil?: number) {
+  function editExercise(change: (previous: typeof exercise) => typeof exercise, rest?: Pick<ActiveSession, 'restUntil' | 'restSetId'>) {
     if (locked) return;
     update(previous => ({
       ...previous,
-      restUntil: restUntil ?? previous.restUntil,
+      ...rest,
       exercises: previous.exercises.map((item, index) => index === session.index ? change(item) : item),
     }));
   }
@@ -130,6 +131,8 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
       advice={advice} remaining={Boolean(completedSet)} onApply={applySuggestedWeight}
       disabled={locked || busy || exercise.rows.every(row => row.done)} />}
     {!timed && <WarmupPanel key={exercise.name+session.index} weight={warmWeight} step={exercise.weightStepKg || 2.5}/>}
+    <RestCountdown deadline={session.restUntil}
+      onSkip={() => update(previous => ({ ...previous, restUntil: undefined, restSetId: undefined }))} />
     <div className="workout-sectionhead">
       <div><h2>Setler</h2><small className="workout-set-counter" aria-live="polite">{exerciseDone} / {exercise.rows.length} set tamamlandı</small></div>
       <button type="button" className="workout-round workout-add-set" disabled={locked || exercise.rows.length >= 30}
@@ -145,9 +148,9 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
     <div className="workout-set-list">
       {exercise.rows.map((row, index) => {
         const number = String(index + 1).padStart(2, '0');
-        function change(patch: Partial<typeof row>, restUntil?: number) {
+        function change(patch: Partial<typeof row>, rest?: Pick<ActiveSession, 'restUntil' | 'restSetId'>) {
           setError('');
-          editExercise(previous => ({ ...previous, rows: previous.rows.map(item => item.id === row.id ? { ...item, ...patch } : item) }), restUntil);
+          editExercise(previous => ({ ...previous, rows: previous.rows.map(item => item.id === row.id ? { ...item, ...patch } : item) }), rest);
         }
         return <div className="workout-set-row" key={row.id} data-state={row.done ? 'complete' : index === current ? 'current' : undefined}>
           <button className="workout-set-index" type="button" disabled={locked || exercise.rows.length <= 1} aria-label={`${index + 1}. seti kaldır`}
@@ -175,9 +178,11 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
                   setError(`${index + 1}. setin ${timed ? 'süresini' : 'tekrar sayısını'} ve varsa ağırlığını kontrol et.`);
                   return;
                 }
-                const deadline = checked && !session.restDisabled && restSeconds > 0 ? Date.now() + restSeconds * 1000 : undefined;
-                change({ done: checked }, deadline);
-                if (deadline) updateRestNotification(deadline);
+                const deadline = checked && (defaultRest !== undefined || !session.restDisabled) && restSeconds > 0 ? Date.now() + restSeconds * 1000 : undefined;
+                if (deadline) armRestSound();
+                const rest = deadline || session.restSetId === row.id
+                  ? { restUntil: deadline, restSetId: deadline ? row.id : undefined } : undefined;
+                change({ done: checked }, rest);
               }} />
             <span className="workout-set-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
               strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4 10-10" /></svg></span>
@@ -199,10 +204,7 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
       </nav>
       <button className="workout-cta" type="button" disabled={busy || locked} onClick={() => {
         if (!done) setError('Önce en az bir set tamamla.');
-        else {
-          updateRestNotification();
-          onFinish();
-        }
+        else onFinish();
       }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
         strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>Antrenmanı bitir</button>
     </div>
@@ -216,10 +218,12 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
     </div>
     <FormDialog saving={false} open={removing !== undefined} title="Set kaldırılsın mı?" submitLabel="Kaldır" onClose={() => setRemoving(undefined)}
       onSave={async () => {
-        editExercise(previous => ({ ...previous, rows: previous.rows.filter((_, index) => index !== removing) }));
+        const rest = removing !== undefined && session.restSetId === exercise.rows[removing]?.id
+          ? { restUntil: undefined, restSetId: undefined } : undefined;
+        editExercise(previous => ({ ...previous, rows: previous.rows.filter((_, index) => index !== removing) }), rest);
         return true;
       }}><p>Bu set oturumdan kaldırılacak.</p></FormDialog>
     <FormDialog saving={false} open={discarding} title="Oturum iptal edilsin mi?" submitLabel="Oturumu iptal et" onClose={() => setDiscarding(false)}
-      onSave={async () => { updateRestNotification(); onDiscard(); return true; }}><p>Bu oturumdaki kaydedilmemiş setler kaldırılacak.</p></FormDialog>
+      onSave={async () => { onDiscard(); return true; }}><p>Tamamlanan setler geçmişte kalır. Açık setler kaldırılır.</p></FormDialog>
   </div>;
 }

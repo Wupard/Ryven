@@ -48,6 +48,8 @@ if (!manifest.includes('.AnnouncementMessagingService')) {
 }
 
 const resources = 'android/app/src/main/res';
+mkdirSync(`${resources}/raw`, { recursive: true });
+copyFileSync('public/fitness/ryven-rest.wav', `${resources}/raw/ryven_rest.wav`);
 const launcherIcons = ['ic_launcher', 'ic_launcher_round'];
 
 function centeredIcon(source, iconSize, artworkSize, background) {
