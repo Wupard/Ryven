@@ -83,7 +83,7 @@ export function toggleItem(items: number[], item: number) {
   return items.includes(item) ? items.filter(value => item !== value) : [...items, item];
 }
 
-export function emptyRecords(resetId: string): Pick<AccountData, 'fitness' | 'notes' | 'historyLog' | 'lastPr' | 'messages' | 'resetId'> {
+export function emptyRecords(resetId: string): Pick<AccountData, 'fitness' | 'notes' | 'exerciseNotes' | 'historyLog' | 'lastPr' | 'messages' | 'resetId'> {
   return { fitness: {}, notes: [], exerciseNotes: {}, historyLog: [], lastPr: null, messages: [], resetId };
 }
 
