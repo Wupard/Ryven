@@ -82,7 +82,7 @@ let scheduled: { deadline: number; exact: boolean } | undefined;
 
 export function updateRestNotification(deadline?: number, retry = false) {
   if (!retry && currentDeadline === deadline) return pending;
-  if (retry && scheduled?.deadline === deadline && scheduled.exact) return pending;
+  if (retry && scheduled && scheduled.deadline === deadline && scheduled.exact) return pending;
   currentDeadline = deadline;
   if (!nativeNotifications()) return;
   pending = pending.then(async () => {
