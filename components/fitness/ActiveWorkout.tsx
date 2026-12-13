@@ -5,8 +5,8 @@ import type { FitnessStore } from './data';
 import { weightAdvice, weightTargetReps } from './intelligence';
 import { WarmupPanel, WeightSuggestion } from './IntelligencePanels';
 import { previousExerciseSet, recordedNumber } from './trainingMetrics';
-import { armRestSound, restSecondsSetting } from './restNotification';
-import { RestCountdown } from './RestAlert';
+import { armRestSound, restSecondsSetting, updateRestNotification } from './restNotification';
+import { RestCountdown, RestPermissionNotice } from './RestAlert';
 import { Feedback, FormDialog, Icon } from './ui';
 
 export function WorkoutFlower() {
@@ -36,9 +36,31 @@ export function PreviousSetButton({ disabled, onLoad }: {
   </div>;
 }
 
-export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDiscard, busy, status, defaultRest }: {
+function ExerciseNote({ store, name, group }: { store: FitnessStore; name: string; group: string }) {
+  const key = JSON.stringify([group, name]);
+  const note = store.account.exerciseNotes?.[key] ?? '';
+  const [open, setOpen] = useState(false);
+  const ready = store.status === 'ready' && !store.saving;
+  return <section className="card stack">
+    <div className="row between"><b>Hareket notu</b><button type="button" className="secondary" disabled={!ready} onClick={() => setOpen(true)}>{note ? 'Düzenle' : '+ Not ekle'}</button></div>
+    {note ? <p className="exercise-personal-note">{note}</p> : <small className="muted">Koltuk açısı, makine ayarı, tutuş veya teknik notları.</small>}
+    {!ready && <small className="muted">Düzenlemek için hesap bağlantısı gerekli.</small>}
+    {open && <FormDialog open title={`${name} · Hareket notu`} saving={store.saving} submitDisabled={!ready} onClose={() => setOpen(false)} onSave={form => {
+      const value = String(form.get('exerciseNote') ?? '').trim();
+      return store.updateAccount(previous => {
+        const exerciseNotes = { ...previous.exerciseNotes };
+        if (value) exerciseNotes[key] = value;
+        else delete exerciseNotes[key];
+        return { exerciseNotes };
+      });
+    }}><label>Not<textarea name="exerciseNote" rows={5} maxLength={1500} defaultValue={note} placeholder="Örn. Koltuk 30°, sırtlık 3. kademe" /></label><small className="muted">Bu harekete sonraki antrenmanlarda da görünür. Silmek için boş kaydet.</small><Feedback message={store.error} /></FormDialog>}
+  </section>;
+}
+
+export function ActiveWorkout({ session, days, store, update, onFinish, onProgram, onDiscard, busy, status, defaultRest }: {
   session: ActiveSession;
   days: FitnessStore['data']['days'];
+  store: FitnessStore;
   update: (change: (session: ActiveSession) => ActiveSession) => void;
   onFinish: () => void;
   onProgram: () => void;
@@ -127,6 +149,8 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
       </div>
     </section>
 
+    <ExerciseNote key={JSON.stringify([exercise.group, exercise.name])} store={store} name={exercise.name} group={exercise.group} />
+    <RestPermissionNotice />
     {!timed && <WeightSuggestion key={JSON.stringify([exercise.name, session.index, previousSet, advice?.kg])}
       advice={advice} remaining={Boolean(completedSet)} onApply={applySuggestedWeight}
       disabled={locked || busy || exercise.rows.every(row => row.done)} />}
@@ -179,7 +203,7 @@ export function ActiveWorkout({ session, days, update, onFinish, onProgram, onDi
                   return;
                 }
                 const deadline = checked && (defaultRest !== undefined || !session.restDisabled) && restSeconds > 0 ? Date.now() + restSeconds * 1000 : undefined;
-                if (deadline) armRestSound();
+                if (deadline) { armRestSound(); void updateRestNotification(deadline); }
                 const rest = deadline || session.restSetId === row.id
                   ? { restUntil: deadline, restSetId: deadline ? row.id : undefined } : undefined;
                 change({ done: checked }, rest);

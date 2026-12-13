@@ -34,6 +34,7 @@ type AccountData = {
   navigationPins?: unknown;
   fitness?: FitnessData;
   notes?: StickyNote[];
+  exerciseNotes?: Record<string, string>;
   historyLog?: HistoryEvent[];
   lastPr?: PRCalcResult | null;
   settings?: AppSettings;
@@ -83,7 +84,7 @@ export function toggleItem(items: number[], item: number) {
 }
 
 export function emptyRecords(resetId: string): Pick<AccountData, 'fitness' | 'notes' | 'historyLog' | 'lastPr' | 'messages' | 'resetId'> {
-  return { fitness: {}, notes: [], historyLog: [], lastPr: null, messages: [], resetId };
+  return { fitness: {}, notes: [], exerciseNotes: {}, historyLog: [], lastPr: null, messages: [], resetId };
 }
 
 export function clearedWorkoutHistory(account: AccountData): Pick<AccountData, 'historyLog' | 'fitness'> {

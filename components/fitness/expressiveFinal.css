@@ -150,3 +150,12 @@
 .wfit-design .daily-reminder-feedback {
   font-size: .875rem;
 }
+
+/* Sticky-note palettes override generic Material dialog button surfaces. */
+.wfit-design .ef-note[data-tone='0'],.wfit-design .ef-tones button[data-tone='0'],.ef-tones button[data-tone='0']{background:#a4e3cb;color:#15382e}
+.wfit-design .ef-note[data-tone='1'],.wfit-design .ef-tones button[data-tone='1'],.ef-tones button[data-tone='1']{background:#ffd9e6;color:#562336}
+.wfit-design .ef-note[data-tone='2'],.wfit-design .ef-tones button[data-tone='2'],.ef-tones button[data-tone='2']{background:#dce5ff;color:#23365d}
+.wfit-design .ef-note[data-tone='3'],.wfit-design .ef-tones button[data-tone='3'],.ef-tones button[data-tone='3']{background:#ffdfa6;color:#513707}
+.wfit-design .ef-note[data-tone='4'],.wfit-design .ef-tones button[data-tone='4'],.ef-tones button[data-tone='4']{background:#ded0ff;color:#39265d}
+.wfit-design .ef-note[data-tone='5'],.wfit-design .ef-tones button[data-tone='5'],.ef-tones button[data-tone='5']{background:#cbe8c5;color:#254321}
+.ef-tones{flex-wrap:wrap}.ef-tones button[aria-pressed=true]{outline-offset:3px}.ef-note-items{display:grid;gap:8px}.wfit-design .ef-note-item{display:flex;align-items:flex-start;gap:8px;color:inherit;font-size:14px;overflow-wrap:anywhere}.wfit-design .ef-note-item input[type=checkbox]{width:18px;height:18px;flex:0 0 18px;margin:1px 0;accent-color:currentColor}.ef-note-item[data-done=true] span{text-decoration:line-through;opacity:.7}.wfit-design .ef-note small{color:inherit}.exercise-personal-note{white-space:pre-wrap;overflow-wrap:anywhere}

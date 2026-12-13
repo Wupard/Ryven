@@ -193,8 +193,8 @@ export function AccountSettings({ user, settings, store }: { user: User; setting
   </section>;
 }
 
-function NoteCard({ note, ready, onEdit, onActions }: {
-  note: StickyNote; ready: boolean; onEdit: () => void; onActions: () => void;
+function NoteCard({ note, ready, onEdit, onActions, onToggle }: {
+  note: StickyNote; ready: boolean; onEdit: () => void; onActions: () => void; onToggle: (id: string) => void;
 }) {
   const press = useRef<{ timer: number; x: number; y: number } | undefined>(undefined);
   const longPressed = useRef(false);
@@ -229,8 +229,15 @@ function NoteCard({ note, ready, onEdit, onActions }: {
         cancelPress();
         if (ready) { longPressed.current = true; onActions(); }
       }}>
-      <h2>{note.title}</h2><p>{note.text}</p>
+      <h2>{note.title}</h2>{note.kind !== 'checklist' && <p>{note.text}</p>}
     </button>
+    {note.kind === 'checklist' && <div className="ef-note-items">
+      {(note.items ?? []).map(item => <label key={item.id} className="ef-note-item" data-done={item.done}>
+        <input type="checkbox" checked={item.done} disabled={!ready} onChange={() => onToggle(item.id)} />
+        <span>{item.text}</span>
+      </label>)}
+      <small>{(note.items ?? []).filter(item => item.done).length} / {(note.items ?? []).length} tamamlandı</small>
+    </div>}
     <div className="ef-note-foot">
       <small>{new Date(note.createdAt).toLocaleDateString('tr-TR')}{note.pinned ? ' · Sabitlendi' : ''}</small>
       <button type="button" className="note-options" disabled={!ready} aria-haspopup="dialog"
@@ -270,6 +277,8 @@ export function Notes({ store }: { store: FitnessStore }) {
   const [query, setQuery] = useState('');
   const [pinned, setPinned] = useState(false);
   const [tone, setTone] = useState('0');
+  const [kind, setKind] = useState<'text' | 'checklist'>('text');
+  const [body, setBody] = useState('');
   const notes = store.account.notes ?? [];
   const current = notes.find(note => note.id === editing);
   const actionNote = notes.find(note => note.id === actions);
@@ -280,13 +289,20 @@ export function Notes({ store }: { store: FitnessStore }) {
   const otherNotes = visible.filter(note => !note.pinned);
 
   function edit(id: string) {
-    setTone(notes.find(note => note.id === id)?.tone ?? '0');
+    const note = notes.find(note => note.id === id);
+    setTone(note?.tone ?? '0');
+    setKind(note?.kind ?? 'text');
+    setBody(note?.kind === 'checklist' ? (note.items ?? []).map(item => item.text).join('\n') : note?.text ?? '');
     setEditing(id);
   }
 
   function cards(items: StickyNote[]) {
     return <div className="ef-note-grid">{items.map(note =>
-      <NoteCard key={note.id} note={note} ready={ready} onEdit={() => edit(note.id)} onActions={() => setActions(note.id)} />)}</div>;
+      <NoteCard key={note.id} note={note} ready={ready} onEdit={() => edit(note.id)} onActions={() => setActions(note.id)} onToggle={id => {
+        void store.updateAccount(previous => ({ notes: (previous.notes ?? []).map(item => item.id === note.id ? {
+          ...item, items: (item.items ?? []).map(task => task.id === id ? { ...task, done: !task.done } : task),
+        } : item) }));
+      }} />)}</div>;
   }
 
   return <section className="page eb-screen ef-notes">
@@ -308,17 +324,26 @@ export function Notes({ store }: { store: FitnessStore }) {
         const title = String(form.get('title')).trim();
         const text = String(form.get('note')).trim();
         if (!title || !text) return Promise.resolve(false);
-        const contents = { title, text, tone };
-        const note = { ...contents, id: crypto.randomUUID(), createdAt: new Date().toISOString(), color: '#a4e3cb', pinned: false };
+        const existing = [...(current?.items ?? [])];
+        const items = kind === 'checklist' ? text.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => {
+          const index = existing.findIndex(item => item.text === line);
+          return index >= 0 ? existing.splice(index, 1)[0] : { id: crypto.randomUUID(), text: line, done: false };
+        }) : [];
+        if (kind === 'checklist' && !items.length) return Promise.resolve(false);
+        const colors = ['#a4e3cb', '#ffd9e6', '#dce5ff', '#ffdfa6', '#ded0ff', '#cbe8c5'];
+        const contents = { title, text, tone, kind, items, color: colors[Number(tone)] ?? colors[0] };
+        const note = { ...contents, id: crypto.randomUUID(), createdAt: new Date().toISOString(), pinned: false };
         return store.updateAccount(previous => ({
           notes: current ? (previous.notes ?? []).map(item => item.id === current.id ? { ...item, ...contents } : item)
             : [note, ...previous.notes ?? []],
         }));
       }}>
       <label>Başlık<input name="title" required maxLength={100} defaultValue={current?.title} /></label>
-      <label>Not<textarea name="note" required rows={8} maxLength={3000} defaultValue={current?.text} /></label>
-      <small>Kart rengi</small><div className="ef-tones">{['0', '1', '2'].map(value =>
-        <button type="button" key={value} data-tone={value} aria-label={'Renk ' + value}
+      <div className="ef-chips"><button type="button" aria-pressed={kind === 'text'} onClick={() => setKind('text')}>Düz not</button>
+        <button type="button" aria-pressed={kind === 'checklist'} onClick={() => setKind('checklist')}>Yapılacaklar</button></div>
+      <label>{kind === 'checklist' ? 'Maddeler (her satıra bir madde)' : 'Not'}<textarea name="note" required rows={8} maxLength={3000} value={body} onChange={event => setBody(event.target.value)} placeholder={kind === 'checklist' ? 'İlk madde\nİkinci madde' : 'Notunu yaz…'} /></label>
+      <small>Kart rengi</small><div className="ef-tones">{['0', '1', '2', '3', '4', '5'].map(value =>
+        <button type="button" key={value} data-tone={value} aria-label={['Mint', 'Pembe', 'Mavi', 'Sarı', 'Mor', 'Yeşil'][Number(value)]}
           aria-pressed={tone === value} onClick={() => setTone(value)} />)}</div>
       {current && <button type="button" className="secondary" onClick={() => { setEditing(undefined); setRemoving(current.id); }}>Sil</button>}
       <Feedback message={store.error} />
