@@ -122,4 +122,6 @@ export interface StickyNote {
   color: string;
   pinned?: boolean;
   tone?: string;
+  kind?: 'text' | 'checklist';
+  items?: { id: string; text: string; done: boolean }[];
 }

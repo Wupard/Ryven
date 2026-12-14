@@ -62,24 +62,38 @@ export async function enableRestNotifications(exact = false) {
   return true;
 }
 
+export async function restNotificationPermission() {
+  if (!nativeNotifications()) return undefined;
+  const { display } = await LocalNotifications.checkPermissions();
+  const { exact_alarm } = await LocalNotifications.checkExactNotificationSetting();
+  return display === 'granted' && exact_alarm === 'granted';
+}
+
 export function armRestSound() {
   prepareRestSound();
-  if (nativeNotifications()) permissionRequest ??= enableRestNotifications().catch(() => false);
+  if (nativeNotifications() && !permissionRequest) {
+    permissionRequest = enableRestNotifications().catch(() => false);
+    void permissionRequest.finally(() => { permissionRequest = undefined; });
+  }
 }
 
 let currentDeadline: number | undefined;
 let scheduled: { deadline: number; exact: boolean } | undefined;
 
-export function updateRestNotification(deadline?: number) {
+export function updateRestNotification(deadline?: number, retry = false) {
+  if (!retry && currentDeadline === deadline) return pending;
+  if (retry && scheduled && scheduled.deadline === deadline && scheduled.exact) return pending;
   currentDeadline = deadline;
   if (!nativeNotifications()) return;
   pending = pending.then(async () => {
+    if (currentDeadline !== deadline) return;
+    if (deadline && deadline <= Date.now()) return;
     scheduled = undefined;
     await LocalNotifications.cancel({ notifications: [{ id: restNotificationId }] });
     if (!deadline) return;
     await permissionRequest;
     if (currentDeadline !== deadline || deadline <= Date.now() || (await LocalNotifications.checkPermissions()).display !== 'granted') return;
-    const exact = (await LocalNotifications.checkExactNotificationSetting()).exact_alarm === 'granted';
+    const exact = await LocalNotifications.checkExactNotificationSetting().then(result => result.exact_alarm === 'granted').catch(() => false);
     await LocalNotifications.createChannel({
       id: channelId, name: 'Ryven · Set arası dinlenme', importance: 4, sound, vibration: true,
     });

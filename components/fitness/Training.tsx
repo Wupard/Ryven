@@ -130,7 +130,7 @@ export function Workout({ accountId, store, workout, date, startDay, onStarted }
 
   if (session && sessionOpen) {
     return <section className="page workout-page">
-      <ActiveWorkout session={session} days={store.data.days} defaultRest={configuredRest} busy={store.saving}
+      <ActiveWorkout session={session} days={store.data.days} store={store} defaultRest={configuredRest} busy={store.saving}
         status={failed || !ready ? 'Tamamlanan setler cihazda. Bağlantı gelince eşitlenecek.' : ''}
         update={change => updateSession(previous => previous ? change(previous) : previous)}
         onProgram={() => {

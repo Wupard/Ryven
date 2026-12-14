@@ -36,7 +36,11 @@ for (const source of ['MainActivity.java', 'DynamicColorPlugin.java', 'Announcem
 }
 
 const manifestPath = 'android/app/src/main/AndroidManifest.xml';
-const manifest = readFileSync(manifestPath, 'utf8');
+let manifest = readFileSync(manifestPath, 'utf8');
+if (!manifest.includes('android.permission.SCHEDULE_EXACT_ALARM')) {
+  manifest = manifest.replace('    <application', '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <application');
+  writeFileSync(manifestPath, manifest);
+}
 if (!manifest.includes('.AnnouncementMessagingService')) {
   writeFileSync(manifestPath, manifest.replace('    </application>', `
         <service android:name=".AnnouncementMessagingService" android:exported="false">
