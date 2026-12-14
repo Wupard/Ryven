@@ -72,7 +72,7 @@ for (const [density, size] of Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xx
     // Adaptive icons are masked by the launcher. Enlarge the centered artwork
     // without stretching it or changing the legacy icon resources.
     const artworkSize = icon.endsWith('_foreground') ? Math.round(size * 1.48) : iconSize;
-    await centeredIcon('public/ryven-icon-512.png', iconSize, artworkSize, '#14110f')
+    await centeredIcon('public/ryven-icon-512.png', iconSize, artworkSize, '#080808')
       .png().toFile(`${resources}/mipmap-${density}/${icon}.png`);
   }
 
@@ -82,10 +82,15 @@ for (const [density, size] of Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xx
     .png().toFile(`${resources}/mipmap-${density}/ic_launcher_monochrome.png`);
 }
 
+const launcherValues = `${resources}/values`;
+mkdirSync(launcherValues, { recursive: true });
+writeFileSync(`${launcherValues}/ryven_launcher_background.xml`, '<resources><color name="ryven_launcher_background">#080808</color></resources>');
 const themedIcons = `${resources}/mipmap-anydpi-v33`;
 mkdirSync(themedIcons, { recursive: true });
 for (const icon of launcherIcons) {
-  const adaptiveIcon = readFileSync(`${resources}/mipmap-anydpi-v26/${icon}.xml`, 'utf8');
+  const adaptivePath = `${resources}/mipmap-anydpi-v26/${icon}.xml`;
+  const adaptiveIcon = readFileSync(adaptivePath, 'utf8').replace(/(<background\b[^>]*android:drawable=")[^"]+("[^>]*>)/, '$1@color/ryven_launcher_background$2');
+  writeFileSync(adaptivePath, adaptiveIcon);
   writeFileSync(`${themedIcons}/${icon}.xml`, adaptiveIcon.replace('</adaptive-icon>',
     '    <monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>\n</adaptive-icon>'));
 }
