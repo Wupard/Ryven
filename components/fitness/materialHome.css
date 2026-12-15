@@ -263,3 +263,9 @@
 .wfit-design .home-greeting time { font-size: .78rem; align-self: center; }
 
 .wfit-design .home-strength[data-direction='loss'] .home-reading { color: var(--md-error); }
+
+.wfit-design .dashboard-actions{display:flex;flex-wrap:wrap;gap:6px}
+.wfit-design .dashboard-actions button{min-width:44px;min-height:44px}
+.wfit-design .dashboard-actions button[aria-pressed=true]{background:var(--nav-primary);color:var(--nav-on)}
+.wfit-design .material-home > .home-customize {grid-column:1/-1;justify-self:end}
+.wfit-design .material-home > * {min-width:0;overflow-wrap:anywhere}

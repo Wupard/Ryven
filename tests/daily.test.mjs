@@ -10,6 +10,7 @@ const vite = await createServer({
 after(() => vite.close());
 
 const load = (file) => vite.ssrLoadModule('/components/fitness/' + file + '.ts');
+const dashboard = await load('dashboardModel');
 const model = await load('postureModel');
 const { reminderPlan } = await load('postureReminders');
 const { advance, initial } = await vite.ssrLoadModule('/components/fitness/GuidedPosture.tsx');
@@ -108,4 +109,37 @@ test('holds, sides and set progression survive serialization and skip never mark
   assert.equal(other.side, 1);
   assert.equal(advance(x, other).set, 2);
   assert.equal(model.postureProgress(legacy, {}, monday)[0].done, 0);
+});
+
+test('dashboard excludes rest days, reflects both routines and scheduled workouts', () => {
+  assert.equal(dashboard.daily(legacy, monday, false).percent, 100);
+  assert.equal(dashboard.daily(legacy, tuesday, false).tasks.length, 3);
+  assert.equal(dashboard.daily(legacy, tuesday, false).percent, 33);
+  const empty = { routines: { morning: [], evening: [] } };
+  assert.equal(dashboard.daily(empty, monday, false).percent, undefined);
+});
+test('nutrition clamps bars and reports excess separately from success', () => {
+  assert.deepEqual(dashboard.nutritionStatus(2300, 2000), { value: 2000, over: true });
+  for (const target of [undefined, 0, NaN, -10])
+    assert.equal(dashboard.nutritionStatus(20, target), undefined);
+});
+test('dashboard restores missing cards and protects essential controls', () => {
+  const saved = dashboard.layout({
+    order: ['progress', 'progress', 'unknown'],
+    hidden: ['goals', 'workout', 'strength'],
+    pinned: ['record'],
+  });
+  assert.deepEqual(saved.hidden, ['strength']);
+  assert.equal(saved.order[0], 'record');
+  assert.deepEqual(dashboard.layout(JSON.parse(JSON.stringify(saved))), saved);
+});
+test('period progress filters dates and in-progress workouts', () => {
+  const days = {
+    [monday]: { measurement: { weight: 74 }, workouts: [{ completed: true }] },
+    [tuesday]: { measurement: { weight: 73 }, workouts: [{ inProgress: true }] },
+  };
+  const result = dashboard.periodReport(days, tuesday, 7);
+  assert.equal(result.count, 1);
+  assert.equal(result.weight, -1);
+  assert.equal(dashboard.periodReport(days, monday, 30).weight, undefined);
 });
