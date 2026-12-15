@@ -4,11 +4,13 @@ import type { symbols } from './icons';
 import { NavigationIcon } from './navigationIcons';
 import { maxPinned } from './navigationPreferences';
 import { DismissibleDialog, DialogClose } from './ui';
+import { useAutoHideNavigation } from './useAutoHideNavigation';
 import './navigation.css';
 
 export type Destination = readonly [ViewState, keyof typeof symbols, string, string?];
 
 type Props = {
+  autoHide: boolean;
   destinations: readonly Destination[];
   pins: readonly ViewState[];
   syncError: boolean;
@@ -22,8 +24,9 @@ type Props = {
 };
 
 export function MobileNavigation({
-  destinations, pins, syncError, onPinsChange, onRetry, view, open, onNavigate, onOpen, onClose,
+  autoHide, destinations, pins, syncError, onPinsChange, onRetry, view, open, onNavigate, onOpen, onClose,
 }: Props) {
+  const { dock, hidden } = useAutoHideNavigation(view, autoHide && !open && view !== 'workout');
   const sheetId = useId();
   const titleId = useId();
   const [editing, setEditing] = useState(false);
@@ -202,7 +205,7 @@ export function MobileNavigation({
   const otherActive = !pins.includes(view);
 
   return <div className="expressive-navigation mobileonly">
-    <nav className="expressive-dock" aria-label="Ana navigasyon" {...swipeHandlers('up')}>
+    <nav ref={dock} inert={hidden} data-hidden={hidden} className="expressive-dock" aria-label="Ana navigasyon" {...swipeHandlers('up')}>
       <span className="grip" aria-hidden="true" onClick={() => menuButton.current && onOpen(menuButton.current)} />
       <div className="dockrow">
         {shortcuts.map(item => <button key={item[0]} type="button" className={view === item[0] ? 'active' : ''}

@@ -78,6 +78,7 @@ export interface PreSetDietPlan {
 export type Language = 'en' | 'tr';
 
 export interface AppSettings {
+  autoHideNavigation?: boolean;
   language: Language;
   theme: 'light' | 'dark' | 'system';
   palette?: 'system' | 'rose' | 'ocean' | 'forest' | 'lavender' | 'turquoise' | 'amber' | 'coral' | 'slate';

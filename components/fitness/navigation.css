@@ -361,3 +361,17 @@ html:has(.expressive-sheet[open]) { overflow: hidden; }
   user-select: none;
   -webkit-touch-callout: none;
 }
+
+.wfit-design .expressive-navigation .expressive-dock {
+  background: color-mix(in srgb, var(--nav-high) 92%, transparent);
+  backdrop-filter: blur(12px);
+  transition: transform 250ms ease-out, opacity 250ms ease-out;
+}
+.wfit-design .expressive-navigation .expressive-dock[data-hidden=true] {
+  transform: translate(-50%, calc(100% + 32px + env(safe-area-inset-bottom)));
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wfit-design .expressive-navigation .expressive-dock { transition: none; }
+}

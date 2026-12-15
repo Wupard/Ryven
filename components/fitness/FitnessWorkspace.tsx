@@ -138,6 +138,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
     changeSearch('');
     setNotifications(false);
     setMobileTools(false);
+    document.querySelector('.wfit-design > main.main')?.scrollTo(0, 0);
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
   const matches = [...navigation, ...tools].filter(([, , name]) => name.toLocaleLowerCase('tr').includes(query.toLocaleLowerCase('tr')));
@@ -230,7 +231,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
     </main>
     <Toast appearance="fitness" message="Değişiklikler kaydedildi." revision={store.saveRevision}
       isVisible={store.saveRevision > dismissedSave} onClose={() => setDismissedSave(store.saveRevision)} />
-    <MobileNavigation key={user.id} pins={preferences.pins} onPinsChange={preferences.update}
+    <MobileNavigation autoHide={settings.autoHideNavigation !== false && !notifications && !activeSession} key={user.id} pins={preferences.pins} onPinsChange={preferences.update}
       syncError={preferences.error} onRetry={() => {
         if (store.status === 'error') store.reloadAccount();
         else preferences.retry();

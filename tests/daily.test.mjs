@@ -23,3 +23,19 @@ test('rest on resume uses the current deadline and never goes negative', () => {
   assert.equal(remainingSeconds(7000, 5000), 2);
   for (const end of [undefined, NaN, Infinity, 5000, 4000]) assert.equal(remainingSeconds(end, 5000), 0);
 });
+
+const { scrollTracker } = await load('useAutoHideNavigation');
+test('dock thresholds, direction reversal, nested scrolling, reset and preference', () => {
+  const move = scrollTracker();
+  assert.equal(move(22, 100), false);
+  assert.equal(move(80, 100, true, true), false);
+  assert.equal(move(24, 100), true);
+  assert.equal(move(15, 100), true);
+  assert.equal(move(8, 100), false);
+  assert.equal(move(50, 100), true);
+  assert.equal(move(80, 100, false), false);
+  assert.equal(move(100, 0), false);
+  assert.equal(move(99, 100), true);
+  assert.equal(scrollTracker(99)(99, 100), false);
+  assert.equal(move(-5, 100), false);
+});

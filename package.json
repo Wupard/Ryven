@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build --configLoader runner",
     "preview": "vite preview",
     "check": "tsc --noEmit",
-    "build:android": "vite build --mode android",
+    "build:android": "vite build --configLoader runner --mode android",
     "android:prepare": "npm run build:android && node scripts/prepare-android.mjs",
     "test": "node --test tests/*.test.mjs"
   },

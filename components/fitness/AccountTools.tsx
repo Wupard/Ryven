@@ -150,6 +150,9 @@ export function AccountSettings({ user, settings, store }: { user: User; setting
         <Title icon="settings">Uygulama tercihleri</Title>
         <div className="account-options"><div><strong>Dil</strong><p className="muted">Araçların görüntüleme dili</p></div><Tabs labels={['Türkçe', 'English']} selected={settings.language === 'tr' ? 0 : 1}
           disabled={!canWrite} onSelect={index => void updateSettings({ language: index === 0 ? 'tr' : 'en' })} /></div>
+        <label className="row"><input type="checkbox" disabled={!canWrite} checked={settings.autoHideNavigation !== false}
+          onChange={event => void updateSettings({ autoHideNavigation: event.target.checked })} />
+          {settings.language === 'en' ? 'Automatically hide bottom navigation while scrolling' : 'Kaydırırken alt gezinme çubuğunu otomatik gizle'}</label>
         <AppearanceOptions settings={settings} disabled={!canWrite} updateSettings={updateSettings} />
       </article>
       <article className="card stack">
