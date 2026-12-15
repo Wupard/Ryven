@@ -1,10 +1,12 @@
-import React, { useRef } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { useCountdown, clock } from './SessionTimer';
 import { type FitnessStore, type RoutinePeriod } from './data';
 import { completedPosture, periods, postureRoutine, type Step } from './postureModel';
 import { description } from './PosturePlanner';
 import { useWorkoutDraft } from './workoutDraft';
-import { Meter } from './ui';
+import { DialogClose, DismissibleDialog } from './ui';
+import { Ring, PeriodIcon } from './RoutineUI';
+import { Check, ChevronLeft, ChevronRight, CircleCheck, Ellipsis, LogOut, Pause, Play, RotateCcw, Square } from 'lucide-react';
 import { remainingSeconds } from './lifecycle';
 
 export type Cursor = {
@@ -15,7 +17,7 @@ export type Cursor = {
   seconds?: number;
   deadline?: number;
 };
-type Draft = { ids: number[]; index: number; positions: Record<string, Cursor> };
+type Draft = { elapsedMs?: number; ids: number[]; index: number; positions: Record<string, Cursor> };
 export const initial: Cursor = { set: 1, side: 0, rep: 1 };
 export function advance(x: Step, c: Cursor, hold = false): Cursor | undefined {
   if (c.rest) return { ...initial, set: c.set };
@@ -48,12 +50,21 @@ export function GuidedPosture({
   const done = completedPosture(store.data.days?.[date] ?? {}, period);
   const ids = steps.map((x) => x.exercise);
   const valid = draft && JSON.stringify(draft.ids) === JSON.stringify(ids) && steps[draft.index];
+  const menu = useRef<HTMLDialogElement>(null);
+  const [started] = useState(() => Date.now() - (valid ? draft.elapsedMs ?? 0 : 0));
+  const [summary, finish] = useState<{completed: number; seconds: number}>();
+  const elapsed = () => Math.max(0, Date.now() - started);
   const index = valid
     ? draft.index
     : Math.max(
         0,
         steps.findIndex((x) => !done.includes(x.exercise)),
       );
+  const panel = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (panel.current && panel.current.getBoundingClientRect().top < 0)
+      panel.current.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [index, summary]);
   const positions = valid ? (draft.positions ?? {}) : {};
   const x = steps[index],
     c = positions[x.exercise] ?? initial;
@@ -61,7 +72,7 @@ export function GuidedPosture({
   const left = useCountdown(c.deadline) ?? c.seconds ?? time;
   const locked = useRef(0);
   const update = (cursor: Cursor, target = index) =>
-    save(() => ({ index: target, ids, positions: { ...positions, [x.exercise]: cursor } }));
+    save(() => ({ elapsedMs: elapsed(), index: target, ids, positions: { ...positions, [x.exercise]: cursor } }));
   function pause() {
     return c.deadline ? { ...c, deadline: undefined, seconds: remainingSeconds(c.deadline) } : c;
   }
@@ -108,90 +119,83 @@ export function GuidedPosture({
     else {
       const unfinished = steps.findIndex((s, i) => i !== index && !done.includes(s.exercise));
       if (unfinished >= 0) update(initial, unfinished);
-      else save(() => undefined);
+      else {
+        showSummary(steps.length);
+        return;
+      }
       exit();
     }
   }
   const count = steps.filter((item) => done.includes(item.exercise)).length;
+  function showSummary(completed: number) {
+    finish({completed, seconds: Math.floor(elapsed() / 1000)});
+    save(() => undefined);
+  }
+  if (summary) return (
+    <article ref={panel} className="routine-card routine-result" role="status">
+      <Ring fraction={summary.completed / steps.length}><CircleCheck size={44}/></Ring>
+      <h2>{periods[period]} rutini {summary.completed === steps.length ? 'tamamlandı' : 'sona erdi'}</h2>
+      <p>{summary.completed} / {steps.length} hareket · Oturum süresi {clock(summary.seconds)}</p>
+      <button className="primary" onClick={exit}>Postüre dön</button>
+    </article>
+  );
+  const running = !!c.deadline && left > 0;
+  const TimerIcon = !left ? RotateCcw : running ? Pause : Play;
+  const hold = !c.rest && x.hold > 0 && c.rep < x.reps;
+  const action = c.rest ? (left ? 'Arayı geç' : 'Sete başla')
+    : hold ? 'Tekrarı tamamla' : x.sides && !c.side ? 'Sol tarafı tamamla' : 'Seti tamamla';
   return (
-    <article className="card stack">
-      <p>
-        {periods[period]} · Hareket {index + 1}/{steps.length} · Tamamlanan {count}/{steps.length}
-      </p>
-      <Meter percent={(count / steps.length) * 100} />
-      <h2>{x.name}</h2>
-      <p>
-        {x.region} · {description(x)}
-      </p>
-      <p>{x.instructions}</p>
-      {x.note && <p>Notum · {x.note}</p>}
-      <strong>
-        {c.rest ? 'Dinlenme · ' : ''}Set {c.set}/{x.sets} {x.sides ? (c.side ? '· Sağ' : '· Sol') : ''}{' '}
-        {x.hold > 0 && !c.rest ? '· Tekrar ' + c.rep + '/' + x.reps : ''}
-      </strong>
-      {time > 0 && (
-        <>
-          <strong role="timer">{clock(left)}</strong>
-          <button
-            className="secondary"
-            onClick={() =>
-              update(c.deadline && left ? pause() : { ...c, deadline: Date.now() + (left || time) * 1000 })
-            }
-          >
-            {!left ? 'Yeniden başlat' : c.deadline ? 'Duraklat' : c.seconds ? 'Sürdür' : 'Başlat'}
-          </button>
-        </>
-      )}
-      <div className="feature-actions">
-        {c.rest ? (
-          <button className="primary" onClick={() => progress('set')}>
-            {left ? 'Arayı geç' : 'Sete başla'}
-          </button>
-        ) : (
-          <>
-            {!!x.hold && (
-              <button className="secondary" onClick={() => progress('hold')}>
-                Tekrarı tamamla
-              </button>
-            )}
-            <button className="primary" disabled={store.saving} onClick={() => progress('set')}>
-              {x.sides && !c.side ? 'Sol tarafı tamamla' : 'Seti tamamla'}
-            </button>
-            <button className="secondary" disabled={store.saving} onClick={() => progress('exercise')}>
-              Hareketi tamamla
-            </button>
-          </>
-        )}
-        <button className="secondary" onClick={() => progress('skip')}>
-          Atla
-        </button>
-        <button className="secondary" disabled={!index} onClick={() => go(index - 1)}>
-          Önceki
-        </button>
-        <button className="secondary" disabled={index === steps.length - 1} onClick={() => go(index + 1)}>
-          Sonraki
-        </button>
-        <button
-          className="secondary"
-          onClick={() => {
-            update(pause());
-            exit();
-          }}
-        >
-          Kaydet ve çık
-        </button>
-        <button
-          className="secondary"
-          onClick={() => {
-            if (confirm('Tamamlanan hareketler korunacak. Yarım setleri bırakıp rutini bitir?')) {
-              save(() => undefined);
-              exit();
-            }
-          }}
-        >
-          Rutini bitir
-        </button>
+    <article ref={panel} className="routine-card routine-session" data-rest={!!c.rest}>
+      <div className="routine-heading">
+        <PeriodIcon period={period}/>
+        <div>
+          <b>{periods[period]} rutini</b>
+          <small>Hareket {index + 1}/{steps.length} · {count} tamamlandı</small>
+        </div>
+        <button className="routine-icon" aria-label="Rutin seçenekleri" aria-haspopup="dialog"
+          onClick={() => menu.current?.showModal()}><Ellipsis/></button>
       </div>
+      <div className="routine-track" aria-hidden>
+        {steps.map((step, i) => <i key={step.exercise} data-active={i === index} data-done={done.includes(step.exercise)}/>)}
+      </div>
+      <div className="routine-focus" key={x.exercise + '-' + !!c.rest}>
+        <small>{c.rest ? 'Sıradaki · ' + x.name : [x.region, description(x)].filter(Boolean).join(' · ')}</small>
+        <h2>{c.rest ? 'Dinlenme' : x.name}</h2>
+        {!c.rest && x.instructions && <p>{x.instructions}</p>}
+        {!c.rest && x.note && <p>Notum · {x.note}</p>}
+        <Ring fraction={time ? left / time : c.set / x.sets}>
+          {time > 0 ? <>
+            <strong role="timer">{clock(left)}</strong>
+            <button className="routine-toggle" onClick={() => update(running ? pause() :
+                { ...c, deadline: Date.now() + (left || time) * 1000 })}>
+              <TimerIcon size={16}/>{!left ? 'Yeniden başlat' : running ? 'Duraklat' : c.seconds ? 'Sürdür' : 'Başlat'}
+            </button>
+          </> : <><strong>{x.reps}</strong><b>tekrar</b></>}
+        </Ring>
+        <b>Set {c.set}/{x.sets}{!c.rest && x.sides && (c.side ? ' · Sağ' : ' · Sol')}
+          {!c.rest && x.hold > 0 && ' · Tekrar ' + c.rep + '/' + x.reps}</b>
+      </div>
+      <button className="primary" disabled={store.saving} onClick={() => progress(hold ? 'hold' : 'set')}>
+        <Check size={19}/>{action}
+      </button>
+      <div className="routine-controls">
+        <button disabled={store.saving || !index} onClick={() => go(index - 1)}><ChevronLeft size={17}/>Önceki</button>
+        <button disabled={store.saving} onClick={() => progress('skip')}>Atla</button>
+        <button disabled={store.saving || index === steps.length - 1} onClick={() => go(index + 1)}>Sonraki<ChevronRight size={17}/></button>
+      </div>
+      <DismissibleDialog ref={menu} className="dialog routine-menu" aria-label="Rutin seçenekleri">
+        <div className="row between"><h2>Rutin seçenekleri</h2><DialogClose onClick={() => menu.current?.close()}/></div>
+        <button disabled={store.saving} onClick={() => { update(pause()); exit(); }}><LogOut/>Kaydet ve çık</button>
+        {hold && <button disabled={store.saving} onClick={() => {menu.current?.close(); void progress('set');}}>
+          <Check/>{x.sides && !c.side ? 'Sol tarafı tamamla' : 'Seti tamamla'}
+        </button>}
+        {!c.rest && <button disabled={store.saving} onClick={() => {menu.current?.close(); void progress('exercise');}}>
+          <CircleCheck/>Hareketi tamamla
+        </button>}
+        <button disabled={store.saving} onClick={() => {
+          if (confirm('Tamamlanan hareketler korunacak. Yarım setleri bırakıp rutini bitir?')) showSummary(count);
+        }}><Square/>Rutini bitir</button>
+      </DismissibleDialog>
     </article>
   );
 }

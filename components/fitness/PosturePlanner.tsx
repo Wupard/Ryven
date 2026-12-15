@@ -61,6 +61,7 @@ export function Planner({
   }
   return (
     <FormDialog
+      className="routine-editor"
       open
       title={weekdays[index] + ' · ' + periods[period]}
       saving={store.saving}

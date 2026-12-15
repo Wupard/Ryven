@@ -1,4 +1,3 @@
-import { PosturePhotos } from './PosturePhotos';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { MusclePanel, ReportPanel } from './IntelligencePanels';
 import { type FitnessStore } from './data';
@@ -63,7 +62,6 @@ export function Progress({ store, date, session, showHistory = false, movementRe
     .flatMap(([key, day]) => recordedWorkouts(day).filter(workout => !workout.inProgress).map((workout, index) => ({ key, workout, index })));
   const shortDate = (key: string) => key.split('-').reverse().join('.');
   return <section className="page expressive-progress">
-    <PosturePhotos store={store} date={date}/>
     <MusclePanel store={store} date={date} period={weekDays} selection={{ group, onChange: setGroup }} />
     <section className="progress-strength" ref={strengthRef} aria-label="Hareketin güç gelişimi">
       <div className="ep-row progress-strength-heading">

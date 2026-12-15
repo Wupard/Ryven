@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import type { ViewState } from '../../types';
 import { dateLabel, totals, type FitnessStore, type RoutinePeriod } from './data';
-import { completedPosture, postureProgress, postureRoutine } from './PostureRoutines';
+import { postureProgress } from './PostureRoutines';
 import {
   isWorkoutComplete,
   metric,
@@ -12,17 +12,16 @@ import {
   weeklyTraining,
 } from './trainingMetrics';
 import { accountPlan, planDayIndex } from './workoutPlan';
-import { DismissibleDialog, Check, DialogClose, Feedback, Icon } from './ui';
+import { DismissibleDialog, DialogClose, Feedback, Icon } from './ui';
 import './materialHome.css';
 import { daily, layout, nutritionStatus, type CardId } from './dashboardModel';
 import { Personalize, PeriodSummary } from './DashboardCards';
 import { MealEntryDialog } from './Nutrition';
-import { setExercise, postureStats } from './postureModel';
-import { description } from './PosturePlanner';
+import { periods, postureStats } from './postureModel';
+import { readWorkoutDraft, workoutDraftScope } from './workoutDraft';
+import { PeriodIcon, RoutineList, Ring } from './RoutineUI';
 import { percentLabel } from './PostureRoutines';
 import { shiftDate } from './trainingMetrics';
-
-const periods: Record<RoutinePeriod, string> = { morning: 'Sabah', evening: 'Akşam' };
 
 function HomePosture({
   store,
@@ -51,8 +50,8 @@ function HomePosture({
   const done = routines.reduce((sum, routine) => sum + routine.done, 0);
   const total = routines.reduce((sum, routine) => sum + routine.total, 0);
   const percent = total ? Math.round((100 * done) / total) : 0;
+  const partial = period && readWorkoutDraft(workoutDraftScope(store.userId, store.account.resetId) + ':posture:' + date + ':' + period);
   const selected = routines.find((routine) => routine.period === period);
-  const checkedSteps = period ? completedPosture(day, period) : [];
   const disabled = store.saving || store.status !== 'ready';
 
   useLayoutEffect(() => {
@@ -66,9 +65,7 @@ function HomePosture({
           <small>Günlük rutin</small>
           <h2>Postür</h2>
         </div>
-        <span className="home-flower" aria-label={`${completedRoutines} / ${scheduled} rutin tamamlandı`}>
-          {completedRoutines}/{scheduled}
-        </span>
+        <Ring fraction={percent/100}><b>{scheduled ? completedRoutines + '/' + scheduled : '—'}</b></Ring>
       </div>
       <div className="home-routine-actions">
         {routines.map(({ period: item, done, total }) => (
@@ -82,15 +79,7 @@ function HomePosture({
               setPeriod(item);
             }}
           >
-            {item === 'morning' ? (
-              <span className="home-routine-icon" aria-hidden="true">
-                ☀
-              </span>
-            ) : (
-              <span className="home-routine-icon" aria-hidden="true">
-                ☾
-              </span>
-            )}
+            <PeriodIcon period={item} />
             <b>{periods[item]}</b>
             <small>{total ? done + '/' + total + ' hareket' : 'Dinlenme'}</small>
           </button>
@@ -117,42 +106,18 @@ function HomePosture({
               <DialogClose onClick={() => sheet.current?.close()} />
             </div>
             <p className="muted">
-              {selected.done} / {selected.total} hareket
+              {selected.total ? selected.done + ' / ' + selected.total + ' hareket' : 'Dinlenme'}
             </p>
-            <ul>
-              {postureRoutine(store.account, period, date).map((item) => {
-                const { exercise, name } = item;
-                const checked = checkedSteps.includes(exercise);
-                return (
-                  <li key={exercise}>
-                    <button
-                      type="button"
-                      className="home-routine-step"
-                      aria-pressed={checked}
-                      disabled={disabled}
-                      onClick={() => {
-                        void setExercise(store, date, period, exercise, !checked);
-                      }}
-                    >
-                      <Check done={checked} />
-                      <span>
-                        <b>{name}</b>
-                        <small>{description(item)}</small>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <RoutineList store={store} date={date} period={period} steps={selected.steps} />
             {!!selected.total && selected.done < selected.total && (
               <button className="primary" disabled={disabled} onClick={() => start(period)}>
-                {selected.done ? 'Devam et' : 'Rutini başlat'}
+                {selected.done || partial ? 'Devam et' : 'Rutini başlat'}
               </button>
             )}
             <Feedback message={store.error} />
-            <button autoFocus type="button" className="primary" onClick={() => sheet.current?.close()}>
-              Bitti
-            </button>
+            {(selected.complete || !selected.total) && (
+              <button type="button" className="secondary" onClick={() => sheet.current?.close()}>Kapat</button>
+            )}
           </>
         )}
       </DismissibleDialog>

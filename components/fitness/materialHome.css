@@ -148,18 +148,7 @@
 }
 
 .wfit-design .home-posture h2 { font-size: 25px; }
-.wfit-design .home-flower {
-  width: 52px;
-  height: 52px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  color: var(--md-on-primary);
-  background: var(--md-primary);
-  clip-path: polygon(50% 0%,65% 12%,85% 8%,90% 30%,100% 50%,90% 68%,85% 92%,65% 88%,50% 100%,35% 88%,15% 92%,10% 68%,0% 50%,10% 30%,15% 8%,35% 12%);
-  font-size: 1.1rem;
-  font-weight: 750;
-}
+.wfit-design .home-posture .routine-ring { width: 56px; }
 
 .wfit-design .home-routine-actions {
   display: grid;
@@ -170,20 +159,19 @@
 
 .wfit-design .material-home .home-routine-actions button {
   display: grid;
-  gap: 1px;
+  gap: 3px;
   text-align: start;
-  padding: 10px 15px;
-  border-radius: 30px 12px 12px 30px;
-  background-color: var(--field-bg);
+  padding: 12px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--card) 93%, var(--md-primary));
 }
 
-.wfit-design .material-home .home-routine-actions button + button { border-radius: 12px 30px 30px 12px; }
 .wfit-design .material-home .home-routine-actions button[data-complete='true'] {
   background-color: var(--md-primary-container);
   color: var(--md-on-primary-container);
 }
 
-.wfit-design .home-routine-icon { font-size: 22px; }
+
 .wfit-design .material-home progress {
   width: 100%;
   height: 7px;
@@ -201,27 +189,6 @@
 .wfit-design .material-home progress::-webkit-progress-value { background: var(--md-primary); }
 .wfit-design .material-home progress::-moz-progress-bar { background: var(--md-primary); }
 .wfit-design .home-routine-dialog { max-height: calc(100dvh - 38px); }
-.wfit-design .material-home .home-routine-dialog ul {
-  display: grid;
-  gap: 6px;
-  margin: 12px 0;
-  padding: 0;
-  list-style: none;
-}
-.wfit-design .material-home .home-routine-step {
-  display: flex;
-  align-items: center;
-  text-align: start;
-  gap: 9px;
-  width: 100%;
-  min-height: 48px;
-  border-radius: 14px;
-  background-color: var(--field-bg);
-  padding: 8px;
-}
-
-.wfit-design .home-routine-step > span:last-child { display: grid; }
-.wfit-design .home-routine-step .checkcircle { flex-shrink: 0; }
 .wfit-design .home-intake { display: grid; gap: 6px; }
 .wfit-design .home-intake h2 { font-size: 1.1rem; }
 
@@ -326,7 +293,7 @@
   text-align: center;
 }
 .wfit-design .period-options {
-  background: var(--md-surface);
+  background: color-mix(in srgb, var(--card) 90%, var(--md-primary));
   border-radius: 30px;
   padding: 4px;
 }
@@ -388,3 +355,5 @@
 @container (max-width: 270px) {
   .wfit-design .editor-tools button { width: 40px; }
 }
+.wfit-design .home-routine-dialog .routine-list { margin-block: 12px; }
+.wfit-design .home-routine-dialog > button { width: 100%; min-height: 48px; }

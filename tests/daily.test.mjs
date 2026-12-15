@@ -184,3 +184,27 @@ test('period summary recognizes finished legacy plan entries without counting dr
   const days = { [monday]: { workouts: [entry, { ...entry, inProgress: true }, { ...entry, lifts: [] }] } };
   assert.equal(dashboard.periodReport(days, monday, 7, plan).count, 1);
 });
+
+test('posture screens show rest days, saved progress and the correct exercise control', async () => {
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { Posture } = await vite.ssrLoadModule('/components/fitness/PostureRoutines.tsx');
+  const render = (account, initial) => renderToStaticMarkup(createElement(Posture, {
+    store: { account, data: account.fitness ?? {}, status: 'ready' },
+    date: monday, scope: 'test', reminderError: '', initial,
+  }));
+  const rest = render({ routines: { morning: [], evening: [] } });
+  assert.match(rest, /Dinlenme günü/);
+  assert.doesNotMatch(rest, /Rutini başlat|Postür fotoğrafları/);
+  const partial = render({ fitness: { days: { [monday]: { posture: [0] } } } });
+  assert.match(partial, /Devam et/);
+  assert.match(partial, /8 dk kaldı/);
+  const timed = render({}, 'morning');
+  assert.match(timed, /role="timer">1:00/);
+  assert.match(timed, /Rutin seçenekleri/);
+  const reps = render({ postureSchedule: {
+    '0-morning': { [monday]: { steps: [model.step('Wall Slide', 'Omuz', 2, 12, '')] } },
+  } }, 'morning');
+  assert.match(reps, /12 tekrar/);
+  assert.doesNotMatch(reps, /role="timer"/);
+});
