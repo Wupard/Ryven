@@ -870,3 +870,54 @@
 
 .workout-rest-countdown b { margin-inline-start: 8px; font-variant-numeric: tabular-nums; }
 .wfit-design .workout-rest-countdown button { min-height: 40px; }
+
+.active-workout-screen .workout-note {
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--nav-surface);
+}
+
+.wfit-design .active-workout-screen .workout-note-trigger {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--md-primary);
+  text-align: start;
+  font: inherit;
+}
+
+.wfit-design .active-workout-screen .workout-note-trigger:enabled:active {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.workout-note-icon {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border-radius: 12px;
+  color: var(--md-on-secondary-container);
+  background: var(--md-secondary-container);
+}
+
+.workout-note-copy {
+  display: grid;
+  gap: 3px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.workout-note-copy strong { font-size: 13px; }
+.workout-note-copy .exercise-personal-note {
+  color: var(--nav-ink);
+  font-size: 15px;
+  font-weight: 520;
+}
+
+.workout-note > small { display: block; padding: 0 14px 12px; }

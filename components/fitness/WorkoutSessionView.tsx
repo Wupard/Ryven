@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, History, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, ArrowRight, History, NotebookPen, Pencil, Plus, TriangleAlert } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { type ActiveSession, emptySet, readActiveSet, setActiveWeight } from './activeWorkout';
 import type { FitnessStore } from './data';
@@ -41,10 +41,19 @@ function ExerciseNote({ store, name, group }: { store: FitnessStore; name: strin
   const note = store.account.exerciseNotes?.[key] ?? '';
   const [open, setOpen] = useState(false);
   const ready = store.status === 'ready' && !store.saving;
-  return <section className="card stack">
-    <div className="row between"><b>Hareket notu</b><button type="button" className="secondary" disabled={!ready} onClick={() => setOpen(true)}>{note ? 'Düzenle' : '+ Not ekle'}</button></div>
-    {note ? <p className="exercise-personal-note">{note}</p> : <small className="muted">Koltuk açısı, makine ayarı, tutuş veya teknik notları.</small>}
-    {!ready && <small className="muted">Düzenlemek için hesap bağlantısı gerekli.</small>}
+  return <section className="workout-note" aria-label="Hareket notu">
+    <button type="button" className="workout-note-trigger" disabled={!ready} onClick={() => setOpen(true)}
+      aria-haspopup="dialog">
+      <span className="workout-note-icon"><NotebookPen size={19} aria-hidden="true" /></span>
+      <span className="workout-note-copy">
+        <strong>{note ? 'Hareket notu' : 'Not ekle'}</strong>
+        {note ? <span className="exercise-personal-note">{note}</span>
+          : <small>Makine ayarını veya tutuşunu kaydet.</small>}
+      </span>
+      {note && <span className="sr-only">Düzenle</span>}
+      {note ? <Pencil size={17} aria-hidden="true" /> : <Plus size={20} aria-hidden="true" />}
+    </button>
+    {store.status !== 'ready' && <small>Düzenlemek için hesap bağlantısı gerekli.</small>}
     {open && <FormDialog open title={`${name} · Hareket notu`} saving={store.saving} submitDisabled={!ready} onClose={() => setOpen(false)} onSave={form => {
       const value = String(form.get('exerciseNote') ?? '').trim();
       return store.updateAccount(previous => {
@@ -53,7 +62,7 @@ function ExerciseNote({ store, name, group }: { store: FitnessStore; name: strin
         else delete exerciseNotes[key];
         return { exerciseNotes };
       });
-    }}><label>Not<textarea name="exerciseNote" rows={5} maxLength={1500} defaultValue={note} placeholder="Örn. Koltuk 30°, sırtlık 3. kademe" /></label><small className="muted">Bu harekete sonraki antrenmanlarda da görünür. Silmek için boş kaydet.</small><Feedback message={store.error} /></FormDialog>}
+    }}><label>Not<textarea name="exerciseNote" rows={5} maxLength={1500} defaultValue={note} placeholder="Örn. Koltuk 30°, sırtlık 3. kademe" /></label><small className="muted">Bu not sonraki antrenmanlarda da görünür. Silmek için alanı boş bırakıp kaydet.</small><Feedback message={store.error} /></FormDialog>}
   </section>;
 }
 
