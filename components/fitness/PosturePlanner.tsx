@@ -1,3 +1,4 @@
+import { readWorkoutDraft } from './workoutDraft';
 import React, { useState } from 'react';
 import type { FitnessStore, RoutinePeriod } from './data';
 import { planDayIndex } from './workoutPlan';
@@ -18,12 +19,14 @@ import {
 } from './postureModel';
 
 export function Planner({
+  scope,
   store,
   date,
   period,
   index,
   onClose,
 }: {
+  scope: string;
   store: FitnessStore;
   date: string;
   period: RoutinePeriod;
@@ -32,10 +35,13 @@ export function Planner({
 }) {
   const key = routineKey(index, period);
   const started =
-    index === planDayIndex(date) && !!completedPosture(store.data.days?.[date] ?? {}, period).length;
+    index === planDayIndex(date) &&
+    (!!completedPosture(store.data.days?.[date] ?? {}, period).length ||
+      !!readWorkoutDraft(scope + ':posture:' + date + ':' + period));
   const effective = started ? shiftDate(date, 1) : date;
   const [original] = useState(() => postureRoutine(store.account, period, effective, index));
   const [items, set] = useState(original);
+  const [newItem,setNewItem]=useState<number>();
   const [source, choose] = useState(key);
   const sources = weekdays.flatMap((day, i) =>
     slots.map((p) => ({
@@ -150,7 +156,7 @@ export function Planner({
           : 'Dinlenme'}
       </p>
       {items.map((x, i) => (
-        <details key={x.exercise} open={!x.name || undefined}>
+        <details key={x.exercise} open={newItem===x.exercise||undefined}>
           <summary>
             {i + 1}. {x.name || 'Yeni hareket'} · {description(x)}
           </summary>
@@ -221,7 +227,7 @@ export function Planner({
           </div>
         </details>
       ))}
-      <button type="button" className="secondary" onClick={() => set([...items, step('', '', 1, 10, '')])}>
+      <button type="button" className="secondary" onClick={() => {const item=step('', '', 1, 10, '');setNewItem(item.exercise);set([...items,item])}}>
         Hareket ekle
       </button>
       <button type="button" className="secondary" onClick={() => set([])}>

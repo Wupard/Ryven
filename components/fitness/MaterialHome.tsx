@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import type { ViewState } from '../../types';
-import { dateLabel, posturePlan, toggleItem, totals, type FitnessStore, type RoutinePeriod } from './data';
+import { dateLabel, totals, type FitnessStore, type RoutinePeriod } from './data';
 import { completedPosture, postureProgress, postureRoutine } from './PostureRoutines';
 import {
   isWorkoutComplete,
@@ -17,7 +17,7 @@ import './materialHome.css';
 import { daily, layout, nutritionStatus, type CardId } from './dashboardModel';
 import { Personalize, PeriodSummary } from './DashboardCards';
 import { MealEntryDialog } from './Nutrition';
-import { postureStats } from './postureModel';
+import { setExercise, postureStats } from './postureModel';
 import { description } from './PosturePlanner';
 import { percentLabel } from './PostureRoutines';
 import { shiftDate } from './trainingMetrics';
@@ -37,7 +37,7 @@ function HomePosture({
   const sheet = useRef<HTMLDialogElement>(null);
   const day = store.data.days?.[date] ?? {};
   const routines = postureProgress(store.account, day, date);
-  const stats = postureStats(store.account, date);
+  const stats = React.useMemo(() => postureStats(store.account, date), [store.account, date]);
   const scheduled = routines.filter((x) => x.total).length;
   let next = '';
   for (let offset = 0; offset <= 7 && !next; offset++) {
@@ -131,13 +131,7 @@ function HomePosture({
                       aria-pressed={checked}
                       disabled={disabled}
                       onClick={() => {
-                        void store.updateDay(date, (previous) => ({
-                          ...previous,
-                          postureRoutines: {
-                            ...previous.postureRoutines,
-                            [period]: toggleItem(completedPosture(previous, period), exercise),
-                          },
-                        }));
+                        void setExercise(store, date, period, exercise, !checked);
                       }}
                     >
                       <Check done={checked} />

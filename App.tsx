@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { updateRestNotification } from './components/fitness/restNotification';
 import { cancelPostureReminders } from './components/fitness/postureReminders';
 import { observeStartup } from './components/fitness/lifecycle';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
@@ -13,6 +14,17 @@ import { FitnessWorkspace } from './components/fitness/FitnessWorkspace';
 import { AndroidUpdatePrompt } from './components/fitness/AndroidUpdatePrompt';
 import { AnnouncementNotifications, requestInitialAnnouncementPermission } from './services/announcements';
 import { User } from './types';
+
+class WorkspaceBoundary extends React.Component<React.PropsWithChildren, {failed:boolean}> {
+  state = {failed:false};
+  static getDerivedStateFromError(){return {failed:true}}
+  render(){
+    return this.state.failed ? <main className="wfit-design eb-startup"><section className="card stack" role="alert">
+      Ekran yüklenemedi. Kayıtlarını yeniden almayı dene.
+      <button className="primary" onClick={()=>this.setState({failed:false})}>Yeniden dene</button>
+    </section></main> : this.props.children;
+  }
+}
 
 export const App = () => {
   const android = Capacitor.getPlatform() === 'android';
@@ -50,7 +62,7 @@ export const App = () => {
 
   useEffect(() => observeStartup<FirebaseUser | null>((next, error) => onAuthStateChanged(auth, next, error), current => {
     setFailed(false);
-    if (!current) cancelPostureReminders();
+    if (!current) {cancelPostureReminders(); void updateRestNotification(undefined,true);}
     setUser(current ? {
       id: current.uid,
       name: current.displayName || 'Ryven',
@@ -68,7 +80,7 @@ export const App = () => {
         Oturum bilgileri alınamadı. Bağlantını kontrol et.
         <button className="primary" onClick={() => { setFailed(false); setLoading(true); setRetry(n => n + 1); }}>Tekrar dene</button>
       </section></main> : loading ? <main className="wfit-design eb-startup"><LoadingSkeleton screen="dashboard" /></main>
-        : user ? <FitnessWorkspace key={user.id} user={user} /> : <Login onLogin={profile => {
+        : user ? <WorkspaceBoundary key={user.id}><FitnessWorkspace user={user} /></WorkspaceBoundary> : <Login onLogin={profile => {
           const current = auth.currentUser;
           // A completed login callback can arrive after sign-out or an account switch.
           if (current?.uid === profile.id) {

@@ -156,6 +156,8 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
       disabled={locked || busy || exercise.rows.every(row => row.done)} />}
     {!timed && <WarmupPanel key={exercise.name+session.index} weight={warmWeight} step={exercise.weightStepKg || 2.5}/>}
     <RestCountdown deadline={session.restUntil}
+      onExtend={() => update(previous => previous.restUntil && previous.restUntil > Date.now()
+        ? { ...previous, restUntil: previous.restUntil + 15000 } : previous)}
       onSkip={() => update(previous => ({ ...previous, restUntil: undefined, restSetId: undefined }))} />
     <div className="workout-sectionhead">
       <div><h2>Setler</h2><small className="workout-set-counter" aria-live="polite">{exerciseDone} / {exercise.rows.length} set tamamlandı</small></div>

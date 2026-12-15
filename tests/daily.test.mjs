@@ -10,6 +10,7 @@ const vite = await createServer({
 after(() => vite.close());
 
 const load = (file) => vite.ssrLoadModule('/components/fitness/' + file + '.ts');
+const {totals} = await load('data');
 const dashboard = await load('dashboardModel');
 const model = await load('postureModel');
 const { reminderPlan } = await load('postureReminders');
@@ -142,4 +143,17 @@ test('period progress filters dates and in-progress workouts', () => {
   assert.equal(result.count, 1);
   assert.equal(result.weight, -1);
   assert.equal(dashboard.periodReport(days, monday, 30).weight, undefined);
+});
+
+test('missing and malformed meal data cannot poison daily totals', () => {
+  assert.deepEqual(totals([null,{kcal:'20',fat:-1},{kcal:10,protein:Infinity}]),{kcal:30,protein:0,fat:0,carbs:0});
+});
+test('repeated completion stays idempotent and removing it preserves the other period', async()=>{
+ let account=structuredClone(legacy);
+ const store={updateAccount:async fn=>{account={...account,...fn(account)};return true}};
+ await model.setExercise(store,monday,'morning',0,true);
+ await model.setExercise(store,monday,'morning',0,true);
+ assert.deepEqual(account.fitness.days[monday].postureRoutines.morning,[0]);
+ await model.setExercise(store,monday,'morning',0,false);
+ assert.deepEqual(account.fitness.days[monday].postureRoutines.evening,[1]);
 });

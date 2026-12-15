@@ -36,9 +36,10 @@ export function step(
   seconds = 0,
   hold = 0,
   sides = false,
+  exercise = Math.floor(Math.random() * 1e12) + 100,
 ): Step {
   return {
-    exercise: Math.floor(Math.random() * 1e12) + 100,
+    exercise,
     name,
     region,
     sets,
@@ -122,7 +123,10 @@ export function postureRoutine(
           1,
           0,
           notes[id],
-          item.seconds > 0 ? item.seconds : 60,
+          Number.isFinite(item.seconds) && item.seconds > 0 ? item.seconds : 60,
+          0,
+          false,
+          id,
         ),
         exercise: id,
         rest: 0,
@@ -166,7 +170,10 @@ export function postureStats(account: Account, today: string) {
           day.postureRoutines?.[x.period] ||
           (x.period === 'morning' && day.posture)),
     );
-    if (!eligible.length) continue;
+    if (!eligible.length) {
+      if (date !== today && (!account.postureSince || date < account.postureSince)) streak = 0;
+      continue;
+    }
     const done = eligible.filter((x) => x.complete).length;
     for (const x of eligible) {
       exercises += x.done;
@@ -212,3 +219,30 @@ const notes = [
   'Pelvisini hafifçe geriye al ve gövden dik kalırken öne ilerle.',
   'Ayakların yerdeyken kalçanı kaldır ve kontrollü biçimde geri indir.',
 ];
+
+export function setExercise(
+  store: FitnessStore,
+  date: string,
+  period: RoutinePeriod,
+  exercise: number,
+  checked: boolean,
+) {
+  return store.updateAccount((prev) => {
+    if (!postureRoutine(prev, period, date).some((x) => x.exercise === exercise))
+      throw Error('Routine changed');
+    const fitness = prev.fitness ?? {},
+      day = fitness.days?.[date] ?? {};
+    const list = completedPosture(day, period).filter((id) => id !== exercise);
+    if (checked) list.push(exercise);
+    return {
+      postureSince: prev.postureSince ?? date,
+      fitness: {
+        ...fitness,
+        days: {
+          ...fitness.days,
+          [date]: { ...day, postureRoutines: { ...day.postureRoutines, [period]: list } },
+        },
+      },
+    };
+  });
+}

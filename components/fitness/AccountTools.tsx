@@ -1,3 +1,4 @@
+import { resizePhoto } from './photo';
 import './expressiveFinal.css';
 import { Capacitor } from '@capacitor/core';
 import { AndroidSettings } from './AndroidSettings';
@@ -83,17 +84,7 @@ function ProfileEditor({ user, store, open, onClose }: { open: boolean; user: Us
             setStatus('');
             setReading(true);
             try {
-              const image = await createImageBitmap(file);
-              const scale = Math.min(1, 320 / Math.max(image.width, image.height));
-              const canvas = document.createElement('canvas');
-              canvas.width = Math.max(1, Math.round(image.width * scale));
-              canvas.height = Math.max(1, Math.round(image.height * scale));
-              try {
-                canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
-                setPhoto(canvas.toDataURL('image/webp', .82));
-              } finally {
-                image.close();
-              }
+              setPhoto(await resizePhoto(file, 320));
             } catch {
               setStatus('Bu görsel açılamadı.');
             } finally {

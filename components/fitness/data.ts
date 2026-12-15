@@ -32,6 +32,8 @@ export type RoutineStep = { exercise: number; seconds: number };
 
 export type SavedMessage = { id: string; role: 'user' | 'model'; text: string };
 type AccountData = {
+  announcementReads?: string[];
+  posturePhotoKey?: string;
   dashboard?: import('./dashboardModel').Layout;
   postureSchedule?: import('./postureModel').Schedule;
   postureSince?: string;
@@ -78,10 +80,14 @@ export function dateLabel(date: Date) {
 }
 
 export function totals(meals: Meal[] = []): Goals {
-  return meals.reduce((sum, meal) => ({
-    kcal: sum.kcal + meal.kcal, protein: sum.protein + meal.protein,
-    carbs: sum.carbs + meal.carbs, fat: sum.fat + meal.fat,
-  }), { kcal: 0, protein: 0, carbs: 0, fat: 0 });
+  const sum = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
+  for (const meal of Array.isArray(meals) ? meals : []) {
+    for (const key of ['kcal', 'protein', 'carbs', 'fat'] as const) {
+      const amount = Number(meal?.[key]);
+      if (Number.isFinite(amount) && amount >= 0) sum[key] += amount;
+    }
+  }
+  return sum;
 }
 
 export function toggleItem(items: number[], item: number) {
@@ -186,7 +192,7 @@ export function useFitness(userId: string) {
 
   async function resetRecords() {
     const resetId = crypto.randomUUID();
-    const saved = await updateAccount(() => emptyRecords(resetId));
+    const saved = await updateAccount(() => ({ ...emptyRecords(resetId), postureSince: dayKey(), posturePhotoKey: '' }));
     if (saved) {
       try {
         clearWorkoutDrafts(workoutDraftScope(userId, account.resetId));
@@ -198,7 +204,7 @@ export function useFitness(userId: string) {
     return saved;
   }
 
-  return { account, data: account.fitness ?? {}, status, saving, error, saveRevision, reloadAccount, refreshAccount, write, updateDay, updateAccount, resetRecords };
+  return { userId, account, data: account.fitness ?? {}, status, saving, error, saveRevision, reloadAccount, refreshAccount, write, updateDay, updateAccount, resetRecords };
 }
 
 export type FitnessStore = ReturnType<typeof useFitness>;

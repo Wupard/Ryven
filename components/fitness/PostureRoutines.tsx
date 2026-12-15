@@ -1,3 +1,5 @@
+import { setExercise } from './postureModel';
+import { PosturePhotos } from './PosturePhotos';
 import React, { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -117,18 +119,7 @@ export function Posture({
                       disabled={disabled}
                       aria-pressed={checked.includes(x.exercise)}
                       onClick={() =>
-                        void store.updateDay(date, (prev) => {
-                          const list = completedPosture(prev, period);
-                          return {
-                            ...prev,
-                            postureRoutines: {
-                              ...prev.postureRoutines,
-                              [period]: list.includes(x.exercise)
-                                ? list.filter((id) => id !== x.exercise)
-                                : [...list, x.exercise],
-                            },
-                          };
-                        })
+                        void setExercise(store, date, period, x.exercise, !checked.includes(x.exercise))
                       }
                     >
                       <Check done={checked.includes(x.exercise)} />
@@ -232,7 +223,10 @@ export function Posture({
         ))}
         <Feedback message={permission || reminderError} />
       </section>
-      {editor && <Planner {...editor} store={store} date={date} onClose={() => edit(undefined)} />}
+      <PosturePhotos store={store} date={date} />
+      {editor && (
+        <Planner scope={scope} {...editor} store={store} date={date} onClose={() => edit(undefined)} />
+      )}
     </section>
   );
 }

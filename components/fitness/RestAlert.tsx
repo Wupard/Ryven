@@ -49,7 +49,7 @@ export function RestAlert({ deadline }: { deadline?: number }) {
     onClose={() => setCompleted(undefined)} />;
 }
 
-export function RestCountdown({ deadline, onSkip }: { deadline?: number; onSkip: () => void }) {
+export function RestCountdown({ deadline, onSkip, onExtend }: { deadline?: number; onSkip: () => void; onExtend: () => void }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     setNow(Date.now());
@@ -68,6 +68,7 @@ export function RestCountdown({ deadline, onSkip }: { deadline?: number; onSkip:
   const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   return <aside className="workout-rest-countdown" aria-label="Set arası dinlenme">
     <span>Dinlenme <b role="timer">{time}</b></span>
+    <button type="button" className="secondary" aria-label="Dinlenmeyi 15 saniye uzat" onClick={onExtend}>+15 sn</button>
     <button type="button" className="secondary" onClick={onSkip}>Atla</button>
   </aside>;
 }

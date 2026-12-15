@@ -54,7 +54,7 @@ export function GuidedPosture({
         0,
         steps.findIndex((x) => !done.includes(x.exercise)),
       );
-  const positions = valid ? draft.positions : {};
+  const positions = valid ? (draft.positions ?? {}) : {};
   const x = steps[index],
     c = positions[x.exercise] ?? initial;
   const time = c.rest ? x.rest : x.seconds || x.hold;
@@ -67,10 +67,6 @@ export function GuidedPosture({
   }
   function go(i: number) {
     update(pause(), i);
-    exitIfInvalid(i);
-  }
-  function exitIfInvalid(i: number) {
-    if (i >= steps.length) exit();
   }
   async function progress(action: 'hold' | 'set' | 'exercise' | 'skip') {
     if (Date.now() < locked.current || store.saving) return;
@@ -110,7 +106,9 @@ export function GuidedPosture({
     const target = steps.findIndex((s, i) => i > index && !done.includes(s.exercise));
     if (target >= 0) update(initial, target);
     else {
-      save(() => undefined);
+      const unfinished = steps.findIndex((s, i) => i !== index && !done.includes(s.exercise));
+      if (unfinished >= 0) update(initial, unfinished);
+      else save(() => undefined);
       exit();
     }
   }

@@ -166,3 +166,11 @@
 .wfit-design .ef-posture summary{cursor:pointer;padding-block:12px}
 .wfit-design .ef-posture .feature-actions{display:flex;flex-wrap:wrap;gap:8px}
 .wfit-design .ef-posture .exercise small{display:block}
+
+.wfit-design .posture-photos :is(input,select,img,figure){max-width:100%;min-width:0;margin:0}
+.wfit-design .posture-photos {overflow-wrap:anywhere}
+.wfit-design .posture-photos summary {cursor:pointer;padding:12px 0}
+.wfit-design .ef-posture.eb-screen {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+
+.wfit-design .workout-rest-countdown {flex-wrap:wrap}
+.wfit-design .posture-photos article {display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-block:10px}

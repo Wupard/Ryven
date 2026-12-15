@@ -130,15 +130,19 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
     setMobileTools(true);
   }
 
+  const [,setHour] = useState(()=>new Date().getHours());
   const [keyDate, setDate] = useState(() => dayKey());
   useEffect(() => {
-    const sync = () => setDate(dayKey());
+    const sync = () => {setDate(dayKey());setHour(new Date().getHours());};
     const timer = window.setInterval(sync, 15000);
     document.addEventListener('visibilitychange', sync);
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', sync); };
   }, []);
   const reminderError = usePostureReminders(store,keyDate);
   const [routine,setRoutine] = useState<'morning'|'evening'>();
+  useEffect(() => {
+    if (view === 'posture' && store.status === 'ready') setRoutine(undefined);
+  }, [view, store.status]);
   function navigate(destination: ViewState) {
     setRoutine(undefined);
     setStartDay(undefined);
@@ -191,7 +195,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
         <QuickActions store={store} date={keyDate} draftScope={draftScope} destinations={mobileDestinations}
           onNavigate={navigate} onMovement={key => { navigate('progress'); setMovementRequest({ key }); }}
           onStart={() => { navigate('workout'); setStartDay(planDayIndex(keyDate)); }} hasActiveSession={Boolean(activeSession)} />
-        <NotificationBell key={user.id} accountId={user.id} open={notifications} onToggle={() => {
+        <NotificationBell store={store} key={user.id} accountId={user.id} open={notifications} onToggle={() => {
           if (!notifications) changeSearch('');
           setNotifications(!notifications);
         }} />
@@ -231,7 +235,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
       {view === 'notes' && store.status !== 'loading' && <Notes store={store} />}
       {view === 'about' && <About language={settings.language} />}
       {view === 'app' && <AndroidDownload />}
-      {view === 'notifications' && <NotificationBell accountId={user.id} open page />}
+      {view === 'notifications' && <NotificationBell store={store} accountId={user.id} open page />}
       {view === 'duyuru' && <AnnouncementComposer accountId={user.id} />}
       {view === 'calculator' && <Calculators key={store.account.resetId} language={settings.language}
         onSavePr={pr => {

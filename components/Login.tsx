@@ -58,6 +58,9 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
 
   const getFirebaseErrorMessage = (error: any) => {
     switch (error.code) {
+      case 'auth/popup-blocked': return 'Google giriş penceresine izin verip yeniden dene.';
+      case 'auth/popup-closed-by-user': return 'Google girişi iptal edildi.';
+      case 'auth/network-request-failed': return 'Bağlantını kontrol edip yeniden dene.';
       case 'auth/invalid-credential': return 'E-posta veya şifre hatalı.';
       case 'auth/user-not-found': return 'Bu e-posta adresiyle kayıtlı bir kullanıcı bulunamadı.';
       case 'auth/wrong-password': return 'Girdiğiniz şifre hatalı.';

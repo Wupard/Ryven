@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { loadAnnouncements, subscribeAnnouncements, watchAnnouncementResume, type Announcement } from '../../services/announcements';
+import type {FitnessStore} from './data';
 import { Icon } from './ui';
 import './expressiveFinal.css';
 
@@ -8,12 +9,13 @@ const dateLabel = new Intl.DateTimeFormat('tr', { day: 'numeric', month: 'long',
 function readIds(key: string): string[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
-    if (Array.isArray(saved)) return saved.filter(id => typeof id === 'string').slice(0, 100);
+    if (Array.isArray(saved)) return saved.filter(id => typeof id === 'string').slice(0, 512);
   } catch { /* Storage may be unavailable. */ }
   return [];
 }
 
-export function NotificationBell({ accountId, open, onToggle, page = false }: {
+export function NotificationBell({ accountId, store, open, onToggle, page = false }: {
+  store: FitnessStore;
   accountId: string;
   open: boolean;
   onToggle?: () => void;
@@ -22,7 +24,7 @@ export function NotificationBell({ accountId, open, onToggle, page = false }: {
   const panel = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const storage = 'ryven:announcements:read:' + accountId;
-  const [seen, setSeen] = useState(() => readIds(storage));
+  const [local, setSeen] = useState(() => readIds(storage));
   useEffect(() => {
     const sync = () => setSeen(readIds(storage));
     sync();
@@ -30,6 +32,8 @@ export function NotificationBell({ accountId, open, onToggle, page = false }: {
     window.addEventListener('storage', sync);
     return () => { window.removeEventListener('ryven:announcement-read', sync); window.removeEventListener('storage', sync); };
   }, [open, storage]);
+  const cloud = Array.isArray(store.account.announcementReads) ? store.account.announcementReads : [];
+  const seen = [...new Set([...local,...cloud])];
   const [notices, setNotices] = useState<Announcement[]>();
   const [failed, setFailed] = useState(false);
   const [filter,setFilter]=useState('all');
@@ -62,8 +66,11 @@ export function NotificationBell({ accountId, open, onToggle, page = false }: {
   }, [open, page]);
 
   function markRead(ids: string[]) {
-    const next = [...new Set([...ids, ...readIds(storage), ...seen])].slice(0, 100);
+    const next = [...new Set([...ids, ...readIds(storage), ...seen])].slice(0, 512);
     setSeen(next);
+    if(store.status==='ready') void store.updateAccount(previous=>({
+      announcementReads:[...new Set([...ids,...(Array.isArray(previous.announcementReads)?previous.announcementReads:[]),...next])].slice(0, 512)
+    }),{enqueue:true});
     try { localStorage.setItem(storage, JSON.stringify(next)); window.dispatchEvent(new Event('ryven:announcement-read')); } catch { /* Keep the in-session state. */ }
   }
 
