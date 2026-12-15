@@ -48,7 +48,7 @@ function HomePosture({ store, date }: { store: FitnessStore; date: string }) {
         <div className="row between"><h2 id="home-routine-title">{periods[period]} rutini</h2>
           <DialogClose onClick={() => sheet.current?.close()} /></div>
         <p className="muted">{selected.done} / {selected.total} hareket</p>
-        <ul>{postureRoutine(store.account, period).map(({ exercise, seconds }) => {
+        <ul>{postureRoutine(store.account, period).map(({ exercise, seconds, name }) => {
           const checked = checkedSteps.includes(exercise);
           return <li key={exercise}>
             <button type="button" className="home-routine-step" aria-pressed={checked} disabled={disabled} onClick={() => {
@@ -60,7 +60,7 @@ function HomePosture({ store, date }: { store: FitnessStore; date: string }) {
                 },
               }));
             }}>
-              <Check done={checked} /><span><b>{posturePlan[exercise][0]}</b><small>{seconds} sn · {posturePlan[exercise][1]}</small></span>
+              <Check done={checked} /><span><b>{name}</b><small>{seconds} sn · {name}</small></span>
             </button>
           </li>;
         })}</ul>

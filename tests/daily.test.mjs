@@ -2,19 +2,37 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { createServer } from 'vite';
 
-const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, watch: null, ws: false } });
+const vite = await createServer({
+  configFile: false,
+  optimizeDeps: { noDiscovery: true },
+  server: { middlewareMode: true, watch: null, ws: false },
+});
 after(() => vite.close());
 
-const load = file => vite.ssrLoadModule('/components/fitness/' + file + '.ts');
+const load = (file) => vite.ssrLoadModule('/components/fitness/' + file + '.ts');
+const model = await load('postureModel');
+const { reminderPlan } = await load('postureReminders');
+const { advance, initial } = await vite.ssrLoadModule('/components/fitness/GuidedPosture.tsx');
+const { scrollTracker } = await load('useAutoHideNavigation');
 const { remainingSeconds, observeStartup } = await load('lifecycle');
 
 test('session initialization times out, recovers, signs out and ignores late callbacks', async () => {
   const states = [];
   let emit;
-  const stop = observeStartup(next => { emit = next; return () => states.push('stop'); },
-    user => states.push(user), () => states.push('error'), 2);
-  await new Promise(resolve => setTimeout(resolve, 10));
-  emit('account'); emit(null); stop(); emit('old');
+  const stop = observeStartup(
+    (next) => {
+      emit = next;
+      return () => states.push('stop');
+    },
+    (user) => states.push(user),
+    () => states.push('error'),
+    2,
+  );
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  emit('account');
+  emit(null);
+  stop();
+  emit('old');
   assert.deepEqual(states, ['error', 'account', null, 'stop']);
 });
 
@@ -24,7 +42,6 @@ test('rest on resume uses the current deadline and never goes negative', () => {
   for (const end of [undefined, NaN, Infinity, 5000, 4000]) assert.equal(remainingSeconds(end, 5000), 0);
 });
 
-const { scrollTracker } = await load('useAutoHideNavigation');
 test('dock thresholds, direction reversal, nested scrolling, reset and preference', () => {
   const move = scrollTracker();
   assert.equal(move(22, 100), false);
@@ -38,4 +55,57 @@ test('dock thresholds, direction reversal, nested scrolling, reset and preferenc
   assert.equal(move(99, 100), true);
   assert.equal(scrollTracker(99)(99, 100), false);
   assert.equal(move(-5, 100), false);
+});
+
+const monday = '2026-11-30',
+  tuesday = '2026-12-01';
+const legacy = {
+  routines: { morning: [{ exercise: 0, seconds: 10 }], evening: [{ exercise: 1, seconds: 20 }] },
+  postureSince: monday,
+  fitness: {
+    days: { [monday]: { posture: [0], postureRoutines: { evening: [1] } }, [tuesday]: { posture: [0] } },
+  },
+};
+test('legacy morning and evening stay independent across midnight and month boundaries', () => {
+  const stats = model.postureStats(legacy, tuesday);
+  assert.equal(stats.weekly, 75);
+  assert.equal(stats.monthly, 50);
+  assert.equal(stats.streak, 1);
+  assert.equal(stats.exercises, 3);
+  assert.equal(model.postureStats(legacy, monday).completed, 2);
+  assert.equal(model.postureStats(legacy, '2026-12-07').weekly, 0);
+});
+test('rest slots, scheduled changes and historical preservation', () => {
+  const updated = {
+    ...legacy,
+    postureSchedule: { '1-evening': { [tuesday]: { steps: [] } }, '0-morning': { [tuesday]: { steps: [] } } },
+  };
+  assert.equal(model.postureStats(updated, tuesday).weekly, 100);
+  assert.equal(model.postureStats(updated, tuesday).longest, 2);
+  assert.equal(model.postureRoutine(updated, 'morning', monday).length, 1);
+  assert.equal(model.postureRoutine(updated, 'morning', '2026-12-07').length, 0);
+  assert.equal(model.percentage(0, 0), undefined);
+  assert.equal(
+    model.postureRoutine({ routines: { morning: [null, { exercise: 99 }] } }, 'morning').length,
+    0,
+  );
+});
+test('reminders have unique IDs, skip unscheduled days and disable independently', () => {
+  const account = {
+    ...legacy,
+    postureReminders: { morning: '08:00', evening: '21:30' },
+    postureSchedule: { '1-evening': { [tuesday]: { steps: [] } } },
+  };
+  const list = reminderPlan(account, monday);
+  assert.equal(new Set(list.map((x) => x.id)).size, 13);
+  assert.equal(reminderPlan({ ...account, postureReminders: { morning: '08:00' } }, monday).length, 7);
+});
+test('holds, sides and set progression survive serialization and skip never marks completion', () => {
+  const x = model.step('test', '', 2, 2, '', 0, 5, true);
+  assert.equal(model.estimate(x), 71);
+  const second = advance(x, initial, true);
+  const other = advance(x, JSON.parse(JSON.stringify(second)), true);
+  assert.equal(other.side, 1);
+  assert.equal(advance(x, other).set, 2);
+  assert.equal(model.postureProgress(legacy, {}, monday)[0].done, 0);
 });

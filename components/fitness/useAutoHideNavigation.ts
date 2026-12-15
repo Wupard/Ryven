@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
 export function scrollTracker(start = 0) {
-  let previous = start, distance = 0, hidden = false;
+  let previous = start,
+    distance = 0,
+    hidden = false;
   return (position: number, max: number, enabled = true, nested = false) => {
     if (nested) return hidden;
     const top = Math.max(0, Math.min(max, position));
@@ -9,7 +11,7 @@ export function scrollTracker(start = 0) {
     previous = top;
     if (!enabled || top <= 1) {
       distance = 0;
-      return hidden = false;
+      return (hidden = false);
     }
     distance = distance * delta < 0 ? delta : distance + delta;
     if (distance >= 24 || distance <= -16) {
@@ -28,24 +30,34 @@ export function useAutoHideNavigation(view: string, enabled: boolean) {
     const main = document.querySelector<HTMLElement>('.wfit-design > main.main');
     const root = document.scrollingElement;
     if (!enabled || !main || !root) return;
-    const container = /auto|scroll/.test(getComputedStyle(main).overflowY) && main.clientHeight <= innerHeight ? main : root;
+    const container =
+      /auto|scroll/.test(getComputedStyle(main).overflowY) && main.clientHeight <= innerHeight ? main : root;
     const target = container === root ? window : container;
     const track = scrollTracker(container.scrollTop);
-    let frame = 0, last = false;
+    let frame = 0,
+      last = false;
     const sync = (reset = false) => {
       const focus = document.activeElement;
-      const locked = reset || !!document.querySelector('dialog[open]') ||
+      const locked =
+        reset ||
+        !!document.querySelector('dialog[open]') ||
         !!focus?.matches('input, textarea, select, [contenteditable=true]') ||
         (dock.current?.contains(focus) && focus?.matches(':focus-visible'));
       const next = track(container.scrollTop, container.scrollHeight - container.clientHeight, !locked);
-      if (next !== last) setHidden(last = next);
+      if (next !== last) setHidden((last = next));
     };
     const scroll = (event: Event) => {
       if (event.target !== container && event.target !== document && event.target !== window) return;
-      if (!frame) frame = requestAnimationFrame(() => { frame = 0; sync(); });
+      if (!frame)
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          sync();
+        });
     };
     const reset = () => sync(true);
-    const key = (e: KeyboardEvent) => { if (e.key === 'Tab') reset(); };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') reset();
+    };
     const observer = new ResizeObserver(() => {
       if (container.scrollHeight <= container.clientHeight) reset();
     });

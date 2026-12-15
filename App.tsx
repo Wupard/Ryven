@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { cancelPostureReminders } from './components/fitness/postureReminders';
 import { observeStartup } from './components/fitness/lifecycle';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import { Capacitor } from '@capacitor/core';
@@ -49,6 +50,7 @@ export const App = () => {
 
   useEffect(() => observeStartup<FirebaseUser | null>((next, error) => onAuthStateChanged(auth, next, error), current => {
     setFailed(false);
+    if (!current) cancelPostureReminders();
     setUser(current ? {
       id: current.uid,
       name: current.displayName || 'Ryven',

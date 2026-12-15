@@ -1,169 +1,238 @@
 import React, { useState } from 'react';
-import './expressiveFinal.css';
-import { Day, FitnessStore, posturePlan, RoutinePeriod, RoutineStep, toggleItem } from './data';
-import { clock, useCountdown } from './SessionTimer';
-import { Check, Feedback, FormDialog, Icon, Meter, Title } from './ui';
+import { Capacitor } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
+import { dateLabel, type FitnessStore, type RoutinePeriod } from './data';
+import {
+  periods,
+  slots,
+  weekdays,
+  percentage,
+  postureStats,
+  postureProgress,
+  postureRoutine,
+  completedPosture,
+  estimate,
+} from './postureModel';
+import { Planner, description } from './PosturePlanner';
+import { GuidedPosture } from './GuidedPosture';
+import { planDayIndex } from './workoutPlan';
+import { shiftDate } from './trainingMetrics';
+import { readWorkoutDraft } from './workoutDraft';
+import { Meter, Feedback, Check } from './ui';
+export { postureProgress, completedPosture, postureRoutine } from './postureModel';
 
-const periods: Record<RoutinePeriod, string> = { morning: 'Sabah', evening: 'Akşam' };
-const defaultRoutines: Record<RoutinePeriod, RoutineStep[]> = {
-  morning: posturePlan.map((_, exercise) => ({ exercise, seconds: 60 })),
-  evening: [2, 3, 4].map(exercise => ({ exercise, seconds: 60 })),
-};
-const notes = [
-  'Başını öne eğmeden çeneni hafifçe geriye çek.',
-  'Kollarını duvar boyunca rahat ettiğin aralıkta kaldırıp indir.',
-  'Üst sırtını yavaşça aç. Hareketi belinden zorlamadan yap.',
-  'Ön kolunu kapı pervazına koy ve göğsünde hafif gerilme hissedene kadar öne ilerle.',
-  'Pelvisini hafifçe geriye al ve gövden dik kalırken öne ilerle.',
-  'Ayakların yerdeyken kalçanı kaldır ve kontrollü biçimde geri indir.',
-];
+export const percentLabel = (value?: number) => (value === undefined ? '—' : '%' + value);
 
-export function completedPosture(day: Day, period: RoutinePeriod) {
-  return day.postureRoutines?.[period] ?? (period === 'morning' ? day.posture ?? [] : []);
-}
-
-export function postureRoutine(account: FitnessStore['account'], period: RoutinePeriod) {
-  return (account.routines ?? defaultRoutines)[period];
-}
-
-export function postureProgress(account: FitnessStore['account'], day: Day) {
-  const counts = (Object.keys(periods) as RoutinePeriod[]).map(period => {
-    const completed = completedPosture(day, period);
-    const steps = postureRoutine(account, period);
-    return { period, done: steps.filter(step => completed.includes(step.exercise)).length, total: steps.length };
-  });
-  return counts;
-}
-
-export function PostureSummary({ day, account, open }: {
-  day: Day; account: FitnessStore['account']; open?: () => void;
+export function Posture({
+  store,
+  date,
+  scope,
+  initial,
+  reminderError,
+}: {
+  store: FitnessStore;
+  date: string;
+  scope: string;
+  initial?: RoutinePeriod;
+  reminderError: string;
 }) {
-  return <article className="card posture stack">
-    <div className="row between"><Title icon="person">Postür</Title>
-      {open && <button className="round" aria-label="Postür rutinini aç" onClick={open}><Icon name="chevron" size={20} /></button>}
-    </div>
-    {postureProgress(account, day).map(({ period, done, total }) => <div key={period}>
-      <div className="row between"><strong>{periods[period]}</strong><span>{done}/{total}</span></div>
-      <Meter percent={total ? Math.round(done / total * 100) : 0} />
-    </div>)}
-  </article>;
-}
-
-function RoutineEditor({ store, period, steps, onClose }: {
-  store: FitnessStore; period: RoutinePeriod; steps: RoutineStep[]; onClose: () => void;
-}) {
-  const [order, setOrder] = useState(() => [...steps.map(step => step.exercise),
-    ...posturePlan.flatMap((_, index) => steps.some(step => step.exercise === index) ? [] : [index])]);
-  const [values, setValues] = useState(() => Object.fromEntries(steps.map(step => [step.exercise, String(step.seconds)])));
-  const [error, setError] = useState('');
-  function move(index: number, offset: number) {
-    const next = [...order];
-    [next[index], next[index + offset]] = [next[index + offset], next[index]];
-    setOrder(next);
-  }
-  return <FormDialog open title={`${periods[period]} rutinini düzenle`} onClose={onClose} saving={store.saving}
-    onSave={async () => {
-      const updated = order.filter(exercise => exercise in values).map(exercise => ({ exercise, seconds: Number(values[exercise]) }));
-      if (!updated.length || updated.some(step => !Number.isInteger(step.seconds) || step.seconds < 5 || step.seconds > 300)) {
-        setError('En az bir hareket seç ve süreleri 5–300 saniye arasında gir.');
-        return false;
-      }
-      setError('');
-      return store.updateAccount(account => ({ routines: { ...(account.routines ?? defaultRoutines), [period]: updated } }));
-    }}>
-    {order.map((exercise, index) => <fieldset className="feature-fields" key={exercise}>
-      <legend>{posturePlan[exercise][0]}</legend>
-      <div className="feature-actions">
-        <button type="button" className="secondary" aria-pressed={exercise in values} onClick={() => {
-          setValues(previous => {
-            const next = { ...previous };
-            if (exercise in next) delete next[exercise];
-            else next[exercise] = '60';
-            return next;
-          });
-        }}>{exercise in values ? 'Rutinden çıkar' : 'Rutine ekle'}</button>
-        <button type="button" className="secondary" disabled={index === 0} onClick={() => move(index, -1)}>Yukarı</button>
-        <button type="button" className="secondary" disabled={index === order.length - 1} onClick={() => move(index, 1)}>Aşağı</button>
-      </div>
-      {exercise in values && <label>Süre (sn)<input type="number" min={5} max={300}
-        value={values[exercise]} onChange={event => setValues({ ...values, [exercise]: event.target.value })} /></label>}
-    </fieldset>)}
-    <Feedback message={error || store.error} />
-  </FormDialog>;
-}
-
-export function Posture({ store, date }: { store: FitnessStore; date: string }) {
-  const [period, setPeriod] = useState<RoutinePeriod>('morning');
-  const [editing, setEditing] = useState(false);
-  const [session, setSession] = useState<{ steps: RoutineStep[]; index: number; deadline: number }>();
-  const [finished, setFinished] = useState(false);
-  const remaining = useCountdown(session?.deadline);
+  const [session, start] = useState(initial);
+  const [editor, edit] = useState<{ index: number; period: RoutinePeriod }>();
+  const [permission, notice] = useState('');
   const day = store.data.days?.[date] ?? {};
-  const steps = postureRoutine(store.account, period);
-  const complete = completedPosture(day, period);
-  const current = session?.steps[session.index];
-  const next = session?.steps[(session?.index ?? 0) + 1];
+  const counts = postureProgress(store.account, day, date),
+    stats = postureStats(store.account, date);
+  const total = counts.reduce((n, x) => n + x.total, 0),
+    done = counts.reduce((n, x) => n + x.done, 0);
+  const current = counts.find((x) => x.period === session);
   const disabled = store.saving || store.status !== 'ready';
-
-  function saveStep(exercise: number, toggle: boolean) {
-    return store.updateDay(date, previous => {
-      const saved = completedPosture(previous, period);
-      const updated = toggle ? toggleItem(saved, exercise) : [...new Set([...saved, exercise])];
-      return { ...previous, postureRoutines: { ...previous.postureRoutines, [period]: updated } };
-    });
-  }
-
-  async function finishStep() {
-    if (!session || !current || !await saveStep(current.exercise, false)) return;
-    if (next) setSession({ ...session, index: session.index + 1, deadline: Date.now() + next.seconds * 1000 });
-    else {
-      setSession(undefined);
-      setFinished(true);
+  const reminders = store.account.postureReminders;
+  async function remind(period: RoutinePeriod, time: string) {
+    notice('');
+    try {
+      if (
+        time &&
+        Capacitor.getPlatform() === 'android' &&
+        (await LocalNotifications.requestPermissions()).display !== 'granted'
+      ) {
+        notice('Hatırlatma için bildirim izni gerekiyor.');
+        return;
+      }
+      await store.updateAccount((prev) => ({
+        postureReminders: { ...prev.postureReminders, [period]: time },
+      }));
+    } catch {
+      notice('Bildirim izni kontrol edilemedi.');
     }
   }
-
-  const counts=postureProgress(store.account,day);
-  const done=counts.reduce((sum,c)=>sum+c.done,0),total=counts.reduce((sum,c)=>sum+c.total,0);
-  const percent=total?Math.round(done/total*100):0;
-  return <section className="page eb-screen ef-posture"><section className="eb-hero"><small>Bugünkü ilerleme</small><div className="eb-row"><div><div className="eb-big">%{percent}</div><p>{done} / {total} hareket tamamlandı</p></div><span className="eb-symbol"><Icon name="person" size={34}/></span></div><Meter percent={percent} color="var(--nav-primary)"/></section><div className="eb-macros"><article><small>Sabah</small><strong>{counts[0].done}/{counts[0].total}</strong></article><article><small>Akşam</small><strong>{counts[1].done}/{counts[1].total}</strong></article><article><small>Toplam</small><strong>{done}</strong></article></div><div className="stack posturelist">
-      <div className="ef-routine-tabs">
-        {(Object.keys(periods) as RoutinePeriod[]).map(item => <button type="button" className="secondary" key={item}
-          aria-pressed={period === item} disabled={!!session || store.saving}
-          onClick={() => { setPeriod(item); setFinished(false); }}>{periods[item]}</button>)}
-        <button type="button" className="secondary" disabled={disabled || !!session} onClick={() => setEditing(true)}>Rutini düzenle</button>
-      </div>
-      {current && session ? <article className="card stack">
-        <p className="muted">{session.index + 1}/{session.steps.length} · {periods[period]} rutini</p>
-        <h2>{posturePlan[current.exercise][0]}</h2>
-        <p>{notes[current.exercise]}</p>
-        <strong role="timer">{clock(Math.min(current.seconds, remaining ?? current.seconds))}</strong>
-        {next && <p className="muted">Sıradaki hareket · {posturePlan[next.exercise][0]}</p>}
-        <div className="feature-actions">
-          <button type="button" className="secondary" disabled={disabled} onClick={() => void finishStep()}>
-            {next ? 'Tamamla ve ilerle' : 'Rutini tamamla'}</button>
-          <button type="button" className="secondary" disabled={store.saving} onClick={() => setSession(undefined)}>Seansı bitir</button>
-        </div>
-      </article> : <>
-        {finished && <p role="status">Rutin tamamlandı.</p>}
-        <button type="button" className="secondary" disabled={!steps.length || disabled} onClick={() => {
-          setFinished(false);
-          setSession({ steps, index: 0, deadline: Date.now() + steps[0].seconds * 1000 });
-        }}>Rutini başlat</button>
-        {steps.map(({ exercise, seconds }) => {
-          const done = complete.includes(exercise);
-          return <button type="button" key={exercise} className={`exercise${done ? ' done' : ''}`} aria-pressed={done}
-            disabled={disabled} onClick={() => { void saveStep(exercise, true); }}>
-            <Icon name="person" size={34} /><div className="grow"><h3>{posturePlan[exercise][0]}</h3>
-              <small>{seconds} sn · {posturePlan[exercise][1]}</small></div><Check done={done} />
-          </button>;
+  if (current?.total)
+    return (
+      <section className="page eb-screen ef-posture">
+        <GuidedPosture
+          key={current.period}
+          period={current.period}
+          steps={current.steps}
+          store={store}
+          scope={scope}
+          date={date}
+          exit={() => start(undefined)}
+        />
+      </section>
+    );
+  return (
+    <section className="page eb-screen ef-posture">
+      <section className="eb-hero">
+        <small>{dateLabel(new Date(date + 'T12:00:00'))}</small>
+        <div className="eb-big">{total ? percentLabel(percentage(done, total)) : 'Dinlenme'}</div>
+        <p>
+          {done} / {total} hareket tamamlandı
+        </p>
+        <Meter percent={percentage(done, total) ?? 0} color="var(--nav-primary)" />
+      </section>
+      {counts.map(({ period, steps, done, total, complete }) => {
+        const checked = completedPosture(day, period);
+        const partial = readWorkoutDraft(scope + ':posture:' + date + ':' + period);
+        return (
+          <article className="card stack" key={period}>
+            <h2>
+              {periods[period]} · {total ? done + '/' + total : 'Dinlenme'}
+            </h2>
+            {!!total && (
+              <>
+                <small>
+                  Yaklaşık {Math.ceil(steps.reduce((n, s) => n + estimate(s), 0) / 60)} dk ·{' '}
+                  {[...new Set(steps.map((x) => x.region))].join(', ')}
+                </small>
+                {!complete && (
+                  <button className="primary" onClick={() => start(period)}>
+                    {done || partial ? 'Devam et' : 'Rutini başlat'}
+                  </button>
+                )}
+                <details>
+                  <summary>{complete ? 'Tamamlanan rutini görüntüle' : 'Hareketleri incele'}</summary>
+                  {steps.map((x) => (
+                    <button
+                      key={x.exercise}
+                      className="exercise"
+                      disabled={disabled}
+                      aria-pressed={checked.includes(x.exercise)}
+                      onClick={() =>
+                        void store.updateDay(date, (prev) => {
+                          const list = completedPosture(prev, period);
+                          return {
+                            ...prev,
+                            postureRoutines: {
+                              ...prev.postureRoutines,
+                              [period]: list.includes(x.exercise)
+                                ? list.filter((id) => id !== x.exercise)
+                                : [...list, x.exercise],
+                            },
+                          };
+                        })
+                      }
+                    >
+                      <Check done={checked.includes(x.exercise)} />
+                      <span>
+                        {x.name} · {description(x)}
+                        <small>
+                          {x.instructions} {x.note}
+                        </small>
+                      </span>
+                    </button>
+                  ))}
+                </details>
+              </>
+            )}
+            <button className="secondary" onClick={() => edit({ period, index: planDayIndex(date) })}>
+              Rutini düzenle
+            </button>
+          </article>
+        );
+      })}
+      <article className="card stack">
+        <h2>Haftalık plan</h2>
+        {weekdays.map((dayName, index) => {
+          const key = shiftDate(stats.week, index),
+            record = stats.history.find((d) => d.date === key);
+          return (
+            <div className="routine-week" key={key}>
+              <b>
+                {dayName} <small>{record ? record.done + '/' + record.total : key > date ? '' : '—'}</small>
+              </b>
+              {slots.map((period) => (
+                <button key={period} className="secondary" onClick={() => edit({ period, index })}>
+                  {periods[period]} ·{' '}
+                  {postureRoutine(store.account, period, shiftDate(date, 7), index).length || 'Ara'}
+                </button>
+              ))}
+            </div>
+          );
         })}
-        <button type="button" className="secondary" disabled={disabled || !complete.length}
-          onClick={() => { void store.updateDay(date, previous => ({
-            ...previous, postureRoutines: { ...previous.postureRoutines, [period]: [] },
-          })); }}>Rutini sıfırla</button>
-      </>}
-      <Feedback message={store.error} />
-      {editing && <RoutineEditor store={store} period={period} steps={steps} onClose={() => setEditing(false)} />}
-    </div>
-  </section>;
+      </article>
+      <article className="card stack">
+        <h2>Rutin geçmişi</h2>
+        <p>
+          Bu hafta {percentLabel(stats.weekly)} · Bu ay {percentLabel(stats.monthly)}
+        </p>
+        <p>
+          Seri {stats.streak} gün · En uzun {stats.longest} gün
+        </p>
+        <p>
+          {stats.completed} rutin · {stats.exercises} hareket
+        </p>
+        <p>
+          {slots
+            .map(
+              (p) => periods[p] + ' ' + percentLabel(percentage(stats.byPeriod[p][0], stats.byPeriod[p][1])),
+            )
+            .join(' · ')}
+        </p>
+        <details>
+          <summary>Günlük kayıtlar</summary>
+          {stats.history
+            .slice()
+            .reverse()
+            .map((d) => (
+              <p key={d.date}>
+                {d.date} · {d.done}/{d.total} rutin
+              </p>
+            ))}
+        </details>
+      </article>
+      <section className="card stack">
+        <h2>Hatırlatmalar</h2>
+        <small>
+          {Capacitor.getPlatform() === 'android'
+            ? 'Yalnızca planlı günler. Pil ayarları teslimi geciktirebilir.'
+            : 'Saatlerin kaydedilir. Zamanlanmış bildirimler Android uygulamasında çalışır.'}
+        </small>
+        {slots.map((p) => (
+          <div className="row between" key={p}>
+            <label>
+              <input
+                type="checkbox"
+                disabled={disabled}
+                checked={!!reminders?.[p]}
+                onChange={(e) => remind(p, e.target.checked ? (p === 'morning' ? '08:00' : '20:00') : '')}
+              />{' '}
+              {periods[p]}
+            </label>
+            {!!reminders?.[p] && (
+              <input
+                type="time"
+                aria-label={periods[p]}
+                disabled={disabled}
+                value={reminders[p]}
+                onChange={(e) => {
+                  if (e.target.value) void remind(p, e.target.value);
+                }}
+              />
+            )}
+          </div>
+        ))}
+        <Feedback message={permission || reminderError} />
+      </section>
+      {editor && <Planner {...editor} store={store} date={date} onClose={() => edit(undefined)} />}
+    </section>
+  );
 }

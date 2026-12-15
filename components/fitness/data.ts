@@ -32,6 +32,9 @@ export type RoutineStep = { exercise: number; seconds: number };
 
 export type SavedMessage = { id: string; role: 'user' | 'model'; text: string };
 type AccountData = {
+  postureSchedule?: import('./postureModel').Schedule;
+  postureSince?: string;
+  postureReminders?: import('./postureModel').Reminders;
   navigationPins?: unknown;
   fitness?: FitnessData;
   notes?: StickyNote[];

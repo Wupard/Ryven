@@ -11,6 +11,7 @@ import { Calculators } from '../Calculators';
 import { getTranslation } from '../../translations';
 import { DismissibleDialog, DialogClose, Feedback, Icon } from './ui';
 import { Progress } from './Progress';
+import { usePostureReminders } from './postureReminders';
 import { Posture } from './PostureRoutines';
 import { Nutrition } from './Nutrition';
 import { Home } from './MaterialHome';
@@ -129,8 +130,17 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
     setMobileTools(true);
   }
 
-  const keyDate = dayKey();
+  const [keyDate, setDate] = useState(() => dayKey());
+  useEffect(() => {
+    const sync = () => setDate(dayKey());
+    const timer = window.setInterval(sync, 15000);
+    document.addEventListener('visibilitychange', sync);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', sync); };
+  }, []);
+  const reminderError = usePostureReminders(store,keyDate);
+  const [routine,setRoutine] = useState<'morning'|'evening'>();
   function navigate(destination: ViewState) {
+    setRoutine(undefined);
     setStartDay(undefined);
     setOpenHistory(false);
     setMovementRequest(undefined);
@@ -214,7 +224,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
       {ready && view === 'nutrition' && <Nutrition store={store} />}
       {view === 'workout' && store.status !== 'loading' && <Workout key={JSON.stringify([profile.id, store.account.resetId, keyDate])}
         accountId={profile.id} store={store} workout={workout} date={keyDate} startDay={startDay} onStarted={consumeStart} />}
-      {ready && view === 'posture' && <Posture store={store} date={keyDate} />}
+      {ready && view === 'posture' && <Posture key={keyDate} scope={draftScope} reminderError={reminderError} initial={routine} store={store} date={keyDate} />}
       {view === 'progress' && (ready || (store.status !== 'loading' && Boolean(activeSession || store.data.days))) && <Progress store={store} session={activeSession} date={keyDate} showHistory={openHistory} movementRequest={movementRequest} />}
       {view === 'profile' && <AccountProfile user={profile} store={store} onAppearance={()=>profileAppearance.current?.showModal()} onSettings={()=>navigate('settings')} onAbout={()=>navigate('about')} />}
       {view === 'settings' && <AccountSettings user={profile} settings={settings} store={store} />}

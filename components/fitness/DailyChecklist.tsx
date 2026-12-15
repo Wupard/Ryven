@@ -23,7 +23,7 @@ export function DailyChecklist({ store, date, onNavigate }: {
   const done = {
     workout: !!(day.workout?.completed || day.workouts?.length),
     nutrition: !!day.meals?.length,
-    posture: postureProgress(store.account, day).some(routine => routine.total > 0 && routine.done === routine.total),
+    posture: postureProgress(store.account, day, date).some(routine => routine.total > 0 && routine.done === routine.total),
     water: !!day.water,
   };
   const defaults = defaultTasks.filter(task => settings.enabledDefaults.includes(task.id));
