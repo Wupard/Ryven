@@ -181,7 +181,9 @@ export function Home({
 }) {
   const days = store.data.days ?? {};
   const today = days[date];
-  const program = accountPlan(store.account.workoutPlan)[planDayIndex(date)];
+  const plan = accountPlan(store.account.workoutPlan);
+  const weekday = planDayIndex(date);
+  const program = plan[weekday];
   const hasProgram = program.exercises.length > 0;
   const setCount = program.exercises.reduce((sum, exercise) => sum + exercise.sets, 0);
   const { record } = weeklyTraining(days, date);
@@ -192,34 +194,13 @@ export function Home({
   const hasMeals = !!today?.meals?.length;
   const signed = strength.change === undefined ? '—' : signedPercent(strength.change);
 
-  const summary = daily(store.account, date, hasActiveSession);
+  const summary = daily(store.account, date);
   const [customize, setCustomize] = useState(false),
     [meal, setMeal] = useState(false);
   const config = layout(store.account.dashboard);
   const hour = new Date().getHours();
   const cards: Record<CardId, React.ReactElement> = {
-    goals: (
-      <article className="card stack">
-        <h2>Bugünün hedefleri</h2>
-        {summary.percent === undefined ? (
-          <p>Planlı etkinlik yok.</p>
-        ) : (
-          <>
-            <strong>
-              {summary.done}/{summary.tasks.length} etkinlik · %{summary.percent}
-            </strong>
-            <progress value={summary.percent} max={100} aria-label="Planlı etkinlikler" />
-            {summary.tasks.map((x, i) => (
-              <small key={i}>
-                {x.name} · {x.done ? 'Tamamlandı' : x.started ? 'Sürüyor' : 'Bekliyor'}
-              </small>
-            ))}
-          </>
-        )}
-        {goals && <small>Beslenme ayrı izlenir.</small>}
-      </article>
-    ),
-    progress: <PeriodSummary store={store} date={date} />,
+    progress: <PeriodSummary store={store} date={date} onOpen={() => onNavigate('progress')} />,
     workout: (
       <article className="card hero workout-home">
         <div className="row between">
@@ -370,21 +351,36 @@ export function Home({
   };
   return (
     <section className="page material-home" id="home" aria-label="Ana sayfa">
-      <div className="home-greeting">
-        <p>
-          {hour < 12 ? 'Günaydın' : hour < 18 ? 'İyi günler' : 'İyi akşamlar'}
-          {name && name !== 'Ryven' ? ', ' + name : ''}
-        </p>
-        <time dateTime={date}>{dateLabel(new Date(date + 'T12:00:00'))}</time>
-      </div>
-
-      <button
-        className="secondary home-customize"
-        disabled={store.status !== 'ready'}
-        onClick={() => setCustomize(true)}
-      >
-        Ana sayfayı düzenle
-      </button>
+      <header className="home-greeting">
+        <div className="row between">
+          <div>
+            <time dateTime={date}>{dateLabel(new Date(date + 'T12:00:00'))}</time>
+            <h2>
+              {hour < 12 ? 'Günaydın' : hour < 18 ? 'İyi günler' : 'İyi akşamlar'}
+              {name && name !== 'Ryven' ? ', ' + name : ''}
+            </h2>
+          </div>
+          <button type="button" className="home-customize" aria-haspopup="dialog"
+            aria-label="Ana sayfayı düzenle" disabled={store.status !== 'ready'} onClick={() => setCustomize(true)}>
+            <Icon name="edit" size={18} /> Düzenle
+          </button>
+        </div>
+        <ol className="home-week" aria-label="Bu haftanın antrenmanları">
+          {['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'].map((label, i) => {
+            const key = shiftDate(date, i - weekday);
+            const done = key <= date && isWorkoutComplete(days[key], plan[i]);
+            const planned = !!plan[i].exercises.length;
+            return (
+              <li key={key} aria-current={key === date ? 'date' : undefined}
+                aria-label={dateLabel(new Date(key + 'T12:00:00')) + (done ? ', tamamlandı' : planned ? ', antrenman' : ', dinlenme')}>
+                {label}
+                <b>{Number(key.slice(-2))}</b>
+                {done ? <Icon name="check" size={14} /> : <span data-planned={planned} />}
+              </li>
+            );
+          })}
+        </ol>
+      </header>
       {config.order
         .filter((id) => !config.hidden.includes(id))
         .map((id) => (

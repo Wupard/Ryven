@@ -112,12 +112,30 @@ test('holds, sides and set progression survive serialization and skip never mark
   assert.equal(model.postureProgress(legacy, {}, monday)[0].done, 0);
 });
 
-test('dashboard excludes rest days, reflects both routines and scheduled workouts', () => {
-  assert.equal(dashboard.daily(legacy, monday, false).percent, 100);
-  assert.equal(dashboard.daily(legacy, tuesday, false).tasks.length, 3);
-  assert.equal(dashboard.daily(legacy, tuesday, false).percent, 33);
-  const empty = { routines: { morning: [], evening: [] } };
-  assert.equal(dashboard.daily(empty, monday, false).percent, undefined);
+test('old layouts drop the removed goals card without losing other preferences', () => {
+  const saved = dashboard.layout({
+    order: ['goals', 'strength', 'nutrition'],
+    pinned: ['goals', 'strength'],
+    hidden: ['nutrition'],
+  });
+  assert.deepEqual(saved.pinned, ['strength']);
+  assert.deepEqual(saved.hidden, ['nutrition']);
+  assert.equal(saved.order.includes('goals'), false);
+  assert.equal(saved.order[0], 'strength');
+});
+
+test('period ranges count completed sessions separately from active days', () => {
+  const days = {
+    '2026-09-02': { workouts: [{ completed: true }] },
+    '2026-09-03': { workout: { completed: true } },
+    '2026-11-02': { workouts: [{ completed: true }] },
+    '2026-11-25': { workouts: [{ completed: true }, { completed: true }] },
+    '2026-12-01': { workouts: [{ completed: false }] },
+    '2026-12-02': { workouts: [{ completed: true }] },
+  };
+  const reports = [7, 30, 90].map(n => dashboard.periodReport(days, tuesday, n));
+  assert.deepEqual(reports.map(r => r.count), [2, 3, 4]);
+  assert.deepEqual(reports.map(r => r.frequency), [1, 2, 3]);
 });
 test('nutrition clamps bars and reports excess separately from success', () => {
   assert.deepEqual(dashboard.nutritionStatus(2300, 2000), { value: 2000, over: true });
@@ -156,4 +174,13 @@ test('repeated completion stays idempotent and removing it preserves the other p
  assert.deepEqual(account.fitness.days[monday].postureRoutines.morning,[0]);
  await model.setExercise(store,monday,'morning',0,false);
  assert.deepEqual(account.fitness.days[monday].postureRoutines.evening,[1]);
+});
+
+test('period summary recognizes finished legacy plan entries without counting drafts', () => {
+  const plan = [{ day: 'Pazartesi', exercises: [{ group: 'Bacak', options: ['Squat'], sets: 1 }] }];
+  const entry = { programDay: 'Pazartesi', lifts: [
+    { name: 'Squat', group: 'Bacak', sets: [{ number: 1, reps: 10 }] },
+  ] };
+  const days = { [monday]: { workouts: [entry, { ...entry, inProgress: true }, { ...entry, lifts: [] }] } };
+  assert.equal(dashboard.periodReport(days, monday, 7, plan).count, 1);
 });
