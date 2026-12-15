@@ -8,7 +8,7 @@ import { LiftHistory, WorkoutProgram } from './WorkoutProgram';
 import { accountPlan, type PlanDay, planDayIndex } from './workoutPlan';
 import { recordedLifts, recordedSets, recordedWorkouts } from './trainingMetrics';
 import { ReportPanel, MusclePanel } from './IntelligencePanels';
-import { ActiveWorkout } from './ActiveWorkout';
+import { ActiveWorkout } from './WorkoutSessionView';
 import { type WorkoutTimerPreferences, startSession } from './activeWorkout';
 import './expressiveWorkout.css';
 import { useWorkoutDraft, workoutDraftScope } from './workoutDraft';

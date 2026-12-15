@@ -8,7 +8,7 @@ import { ProgramEditor } from './ProgramEditor';
 import { weightAdvice } from './intelligence';
 import { WeightSuggestion } from './IntelligencePanels';
 import { findRecordedSet, recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setCountLabel, setLabel, shiftDate, previousWeekSets, lastMatchingSet, previousExerciseSet } from './trainingMetrics';
-import { PreviousSetButton, WorkoutFlower } from './ActiveWorkout';
+import { PreviousSetButton, WorkoutFlower } from './WorkoutSessionView';
 import { useWorkoutDraft } from './workoutDraft';
 import { restSecondsSetting } from './restNotification';
 import { type ActiveExercise, type ActiveSession, readActiveSet } from './activeWorkout';

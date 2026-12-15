@@ -1,28 +1,46 @@
 import React, { useEffect, useState } from 'react';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
+import { remainingSeconds } from './lifecycle';
 import { Toast } from '../ui/Toast';
 import { alertRestEnded, enableRestNotifications, restNotificationPermission, updateRestNotification } from './restNotification';
 
 export function RestAlert({ deadline }: { deadline?: number }) {
   const [completed, setCompleted] = useState<number>();
   useEffect(() => {
-    if (!deadline || deadline <= Date.now()) return;
+    if (!deadline || !remainingSeconds(deadline)) {
+      void updateRestNotification(undefined, true);
+      return;
+    }
+    let ended = false;
+    let timer: number;
     void updateRestNotification(deadline);
-    const timer = window.setTimeout(() => {
+    function reconcile() {
+      if (ended || !deadline) return;
+      window.clearTimeout(timer);
+      if (remainingSeconds(deadline)) {
+        timer = window.setTimeout(reconcile, Math.max(0, deadline - Date.now()));
+        return;
+      }
+      ended = true;
       setCompleted(deadline);
       void alertRestEnded(deadline);
-    }, Math.max(0, deadline - Date.now()));
-    return () => window.clearTimeout(timer);
-  }, [deadline]);
-
-  useEffect(() => {
-    if (!deadline) void updateRestNotification();
-    if (!deadline || Capacitor.getPlatform() !== 'android') return;
-    const listener = App.addListener('resume', () => {
-      if (deadline > Date.now()) void updateRestNotification(deadline, true);
-    });
-    return () => { void listener.then(handle => handle.remove()); };
+    }
+    reconcile();
+    const resume = () => {
+      reconcile();
+      if (!ended) void updateRestNotification(deadline, true);
+    };
+    document.addEventListener('visibilitychange', reconcile);
+    window.addEventListener('pageshow', resume);
+    const listener = Capacitor.getPlatform() === 'android' && App.addListener('resume', resume);
+    return () => {
+      ended = true;
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', reconcile);
+      window.removeEventListener('pageshow', resume);
+      if (listener) void listener.then(handle => handle.remove()).catch(() => {});
+    };
   }, [deadline]);
 
   return <Toast appearance="fitness" type="info" duration={4500}
@@ -41,9 +59,11 @@ export function RestCountdown({ deadline, onSkip }: { deadline?: number; onSkip:
       setNow(time);
       if (time >= deadline) window.clearInterval(timer);
     }, 250);
-    return () => window.clearInterval(timer);
+    const sync = () => setNow(Date.now());
+    document.addEventListener('visibilitychange', sync);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', sync); };
   }, [deadline]);
-  const seconds = Math.max(0, Math.ceil(((deadline ?? 0) - now) / 1000));
+  const seconds = remainingSeconds(deadline, now);
   if (!seconds) return null;
   const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   return <aside className="workout-rest-countdown" aria-label="Set arası dinlenme">
@@ -62,7 +82,7 @@ export function RestPermissionNotice() {
     const refresh = () => { void restNotificationPermission().then(value => { if (active) setEnabled(value); }).catch(() => { if (active) setEnabled(false); }); };
     refresh();
     const listener = App.addListener('resume', refresh);
-    return () => { active = false; void listener.then(handle => handle.remove()); };
+    return () => { active = false; void listener.then(handle => handle.remove()).catch(() => {}); };
   }, []);
   if (enabled !== false) return null;
   return <aside className="card stack"><b>Dinlenme bildirimleri</b><small className="muted">Ekran kilitliyken zamanında bildirim almak için Android bildirim ve kesin alarm izinlerini aç.</small>

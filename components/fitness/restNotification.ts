@@ -87,10 +87,10 @@ export function updateRestNotification(deadline?: number, retry = false) {
   if (!nativeNotifications()) return;
   pending = pending.then(async () => {
     if (currentDeadline !== deadline) return;
-    if (deadline && deadline <= Date.now()) return;
+    // Cancel even when a replacement expired while waiting for the native bridge.
     scheduled = undefined;
     await LocalNotifications.cancel({ notifications: [{ id: restNotificationId }] });
-    if (!deadline) return;
+    if (!deadline || deadline <= Date.now()) return;
     await permissionRequest;
     if (currentDeadline !== deadline || deadline <= Date.now() || (await LocalNotifications.checkPermissions()).display !== 'granted') return;
     const exact = await LocalNotifications.checkExactNotificationSetting().then(result => result.exact_alarm === 'granted').catch(() => false);

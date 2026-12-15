@@ -205,6 +205,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
       </DismissibleDialog>}
       {store.status === 'loading' && ['dashboard','workout','progress','nutrition','posture','notes'].includes(view) && <LoadingSkeleton screen={view} />}
       {!ready && store.status !== 'loading' && view !== 'workout' && view !== 'app' && view !== 'notifications' && <p className="fitness-status" role="status">{store.status === 'offline' ? 'Çevrimdışısın. Kayıt eklemek için bağlantını kontrol et.' : 'Kayıtlar alınamadı.'}</p>}
+      {store.status === 'error' && <button className="secondary" onClick={store.reloadAccount}>Kayıtları yeniden yükle</button>}
       <Feedback className="fitness-status" message={store.error} />
       <RestAlert deadline={activeSession?.restUntil} />
       {workout.failed && view !== 'workout' && ready && <button type="button" className="secondary" disabled={store.saving}

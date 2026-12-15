@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { onAuthStateChanged } from 'firebase/auth';
+import { observeStartup } from './components/fitness/lifecycle';
+import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import { Capacitor } from '@capacitor/core';
 import { App as NativeApp } from '@capacitor/app';
 import { auth } from './services/firebase';
@@ -15,6 +16,8 @@ import { User } from './types';
 export const App = () => {
   const android = Capacitor.getPlatform() === 'android';
   const [user, setUser] = useState<User | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(true);
   const [showIntro, setShowIntro] = useState(() =>
     android && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -44,7 +47,8 @@ export const App = () => {
     return () => { void resume.then(listener => listener.remove()).catch(() => {}); };
   }, [android, permissionChecked]);
 
-  useEffect(() => onAuthStateChanged(auth, current => {
+  useEffect(() => observeStartup<FirebaseUser | null>((next, error) => onAuthStateChanged(auth, next, error), current => {
+    setFailed(false);
     setUser(current ? {
       id: current.uid,
       name: current.displayName || 'Ryven',
@@ -53,12 +57,15 @@ export const App = () => {
       photoUrl: current.photoURL ?? undefined,
     } : null);
     setLoading(false);
-  }), []);
+  }, () => setFailed(true)), [retry]);
 
   return <>
     {android && <AndroidUpdatePrompt ready={!showIntro && permissionChecked} />}
     <div inert={showIntro || undefined}>
-      {loading ? <main className="wfit-design eb-startup"><LoadingSkeleton screen="dashboard" /></main>
+      {failed ? <main className="wfit-design eb-startup"><section className="card stack" role="alert">
+        Oturum bilgileri alınamadı. Bağlantını kontrol et.
+        <button className="primary" onClick={() => { setFailed(false); setLoading(true); setRetry(n => n + 1); }}>Tekrar dene</button>
+      </section></main> : loading ? <main className="wfit-design eb-startup"><LoadingSkeleton screen="dashboard" /></main>
         : user ? <FitnessWorkspace key={user.id} user={user} /> : <Login onLogin={profile => {
           const current = auth.currentUser;
           // A completed login callback can arrive after sign-out or an account switch.

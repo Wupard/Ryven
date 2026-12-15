@@ -1,7 +1,8 @@
 import type { TargetSettings } from './intelligence';
 import type { PlanDay } from './workoutPlan';
 import { useEffect, useRef, useState } from 'react';
-import { doc, getDocFromServer, onSnapshot, runTransaction } from 'firebase/firestore';
+import { observeStartup } from './lifecycle';
+import { doc, type DocumentSnapshot, getDocFromServer, onSnapshot, runTransaction } from 'firebase/firestore';
 import { AppSettings, HistoryEvent, PRCalcResult, StickyNote } from '../../types';
 import { auth, db } from '../../services/firebase';
 import { clearWorkoutDrafts, workoutDraftScope } from './workoutDraft';
@@ -107,8 +108,18 @@ export function useFitness(userId: string) {
   const [saveRevision, setSaveRevision] = useState(0);
   const [loadRevision, setLoadRevision] = useState(0);
 
-  useEffect(() => onSnapshot(doc(db, 'users', userId), { includeMetadataChanges: true }, snapshot => {
-    setAccount(snapshot.data() ?? {});
+  useEffect(() => observeStartup<DocumentSnapshot>((next, fail) =>
+    onSnapshot(doc(db, 'users', userId), { includeMetadataChanges: true }, next, fail), snapshot => {
+    if (auth.currentUser?.uid !== userId) return;
+    const raw = snapshot.data() ?? {};
+    const days = raw.fitness?.days ?? {};
+    if (typeof days !== 'object' || Array.isArray(days) || Object.values(days).some((day: Day) =>
+      !day || typeof day !== 'object' || [day.workouts, day.meals, day.posture].some(list =>
+        list != null && (!Array.isArray(list) || list.some(item => item == null))))) {
+      setStatus('error');
+      return;
+    }
+    setAccount(raw);
     setStatus(snapshot.metadata.fromCache ? 'offline' : 'ready');
   }, () => setStatus('error')), [userId, loadRevision]);
 

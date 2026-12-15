@@ -72,12 +72,16 @@ export function loadAnnouncements(force = false): Promise<Announcement[]> {
       const response = await fetch(feedUrl, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
       if (!response.ok) throw new Error('Notifications unavailable');
       const payload = await response.json() as { notices: Announcement[] };
+      if (!Array.isArray(payload?.notices)) throw new Error('Invalid notice feed');
       remote = payload.notices;
     } catch (error) {
-      if (!native.length && !lastResponse) throw error;
+      if (!native.length) throw error;
       remote = lastResponse?.notices ?? [];
     }
-    const notices = [...new Map([...native, ...remote].map(n => [n.id, n])).values()]
+    const notices = [...new Map([...native, ...remote].filter(n =>
+      n && typeof n.id === 'string' && n.id && typeof n.title === 'string' && typeof n.body === 'string'
+      && typeof n.url === 'string' && /^(https:\/\/|\/(?!\/))/i.test(n.url)
+      && Number.isFinite(new Date(n.publishedAt).getTime())).map(n => [n.id, n])).values()]
       .sort((a, b) => b.publishedAt - a.publishedAt);
     lastResponse = { loadedAt: Date.now(), notices };
     listeners.forEach(listener => listener(notices));
