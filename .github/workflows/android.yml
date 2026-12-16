@@ -37,6 +37,10 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+      - name: Test transfer and permission handling
+        run: |
+          javac -d "$RUNNER_TEMP" native/android/UpdateTransfer.java tests/UpdateTransferTest.java
+          java -ea -cp "$RUNNER_TEMP" xyz.wupard.ryven.UpdateTransferTest
       - run: npm run build
       - name: Prepare Android sources
         env:

@@ -42,7 +42,7 @@ export function AndroidUpdatePrompt({ ready }: { ready: boolean }) {
       const latest = await checkAndroidVersion();
       if (id !== sequence.current) return;
       setRelease(latest);
-      if (latest.update && status.state !== 'cancelled') show(true);
+      if (latest.update && (status.state !== 'cancelled' || latest.update !== status.version)) show(true);
     } catch {
       if (id === sequence.current) fail('Sürüm kontrolü yapılamadı. Bağlantını kontrol et.');
     }

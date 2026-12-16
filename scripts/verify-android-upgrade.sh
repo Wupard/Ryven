@@ -38,6 +38,16 @@ test "$(adb shell getprop ro.build.version.sdk)" = 35
 adb install "$apk"
 verify_version "$current_code" "$current_name"
 verify_launch
+# Confirm the target declares the install permission and Android can revoke/grant it.
+adb shell dumpsys package "$package" > /tmp/ryven-package.txt
+grep -Fq android.permission.REQUEST_INSTALL_PACKAGES /tmp/ryven-package.txt
+for mode in deny allow default; do
+  adb shell cmd appops set "$package" REQUEST_INSTALL_PACKAGES "$mode"
+  if [[ "$mode" != default ]]; then
+    ops="$(adb shell cmd appops get "$package" REQUEST_INSTALL_PACKAGES)"
+    grep -Fq "REQUEST_INSTALL_PACKAGES: $mode" <<< "$ops"
+  fi
+done
 adb uninstall "$package"
 
 adb install "$previous_apk"

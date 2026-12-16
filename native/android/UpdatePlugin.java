@@ -24,6 +24,7 @@ public class UpdatePlugin extends Plugin {
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private static final Object lock = new Object();
     private static String state, version, error;
+    private static java.lang.ref.WeakReference<UpdatePlugin> current;
     private static int code, size;
     private static volatile int bytes;
     private static volatile boolean cancelled;
@@ -46,6 +47,7 @@ public class UpdatePlugin extends Plugin {
         apk = new File(getContext().getCacheDir(), "Ryven.apk");
         prefs = getContext().getSharedPreferences("ryvenUpdate", 0);
         synchronized (lock) {
+            current = new java.lang.ref.WeakReference<>(this);
             if (state != null) return;
             version = prefs.getString("version", "");
             code = prefs.getInt("code", 0);
@@ -54,7 +56,7 @@ public class UpdatePlugin extends Plugin {
             try {
                 if (code > 0 && installed().versionCode >= code && !state.equals("idle")) {
                     apk.delete();
-                    transition("completed");
+                    transition(state.equals("installing") && installed().versionCode == code ? "completed" : "idle");
                 } else if (state.equals("installing") || state.equals("ready") || state.equals("permission")) {
                     if (!apk.exists()) transition("failed");
                     else if (!state.equals("permission")) transition("ready");
@@ -121,12 +123,7 @@ public class UpdatePlugin extends Plugin {
                 apk.delete();
                 if (apk.getParentFile().getUsableSpace() < size * 2L) throw new IOException("storage");
                 try (InputStream in = open(""); FileOutputStream out = new FileOutputStream(apk)) {
-                    int n;
-                    while (!cancelled && (n = in.read(buffer)) != -1) {
-                        if (n > size - bytes) throw new IOException();
-                        out.write(buffer, 0, n);
-                        bytes += n;
-                    }
+                    UpdateTransfer.copy(in, out, size, () -> cancelled, n -> bytes = n);
                 }
                 connection.disconnect();
             }
@@ -155,7 +152,13 @@ public class UpdatePlugin extends Plugin {
                 if (cancelled) throw new IOException();
                 prefs.edit().putString("hash", checksum).apply();
                 if (download) transition("ready");
-                else getActivity().runOnUiThread(this::launch);
+                else new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    synchronized (lock) {
+                        UpdatePlugin plugin = current.get();
+                        if (plugin == null || plugin.getActivity().isDestroyed()) transition("ready");
+                        else plugin.launch();
+                    }
+                });
             }
         } catch (Exception e) {
             synchronized (lock) {
@@ -227,7 +230,7 @@ public class UpdatePlugin extends Plugin {
 
     @Override protected void handleOnResume() {
         synchronized (lock) {
-            if ("permission".equals(state) && allowed()) resumeInstall();
+            if (UpdateTransfer.canResume(state, allowed())) resumeInstall();
         }
     }
 
