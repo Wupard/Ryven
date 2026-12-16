@@ -28,7 +28,7 @@ export function AndroidUpdatePrompt({ ready }: { ready: boolean }) {
   const [received, setReceived] = useState(0);
   const [message, setMessage] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
-  const pending = useRef<Release>();
+  const pending = useRef<Release | undefined>(undefined);
   const busy = useRef(false);
   const cancelled = useRef(false);
   const dismissed = useRef('');
@@ -61,6 +61,7 @@ export function AndroidUpdatePrompt({ ready }: { ready: boolean }) {
       if (!(await updater.permission()).allowed) {
         pending.current = next;
         setPhase('permission');
+        busy.current = false;
         await updater.openSettings();
         return;
       }
