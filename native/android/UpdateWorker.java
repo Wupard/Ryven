@@ -68,7 +68,7 @@ public final class UpdateWorker extends Worker {
         if (lastSample != 0 && now - lastSample < 750 && bytes != size) return;
         synchronized (LOCK) {
             if (stopped()) return;
-            long speed = lastSample == 0 ? 0 : (bytes - lastBytes) * 1000L / Math.max(1, now - lastSample);
+            long speed = lastSample == 0 || bytes <= lastBytes ? 0 : (bytes - lastBytes) * 1000L / Math.max(1, now - lastSample);
             prefs.edit().putLong("speed",speed).putLong("sample",now).apply();
             lastBytes = bytes;
             lastSample = now;
@@ -94,12 +94,16 @@ public final class UpdateWorker extends Worker {
 
     @Override public Result doWork() {
         synchronized (WRITER) {
+            final File apk;
+            final int size, code;
+            final String version;
             synchronized (LOCK) {
                 if (stopped() || !UpdateTransfer.active(prefs.getString("state",""))) return Result.success();
+                apk = file(getApplicationContext(), prefs);
+                size = prefs.getInt("size", 0);
+                code = prefs.getInt("code",0);
+                version = prefs.getString("version", "");
             }
-            File apk = file(getApplicationContext(), prefs);
-            int size = prefs.getInt("size", 0);
-            String version = prefs.getString("version", "");
             try {
                 int offset = (int)apk.length();
                 if (apk.getParentFile().getUsableSpace() < 2L * size - offset) throw new IOException("storage");
@@ -133,7 +137,7 @@ public final class UpdateWorker extends Worker {
                     if (stopped()) return Result.success();
                     prefs.edit().putString("state","verifying").apply();
                 }
-                verify(getApplicationContext(), apk, size, version, prefs.getInt("code",0), checksum);
+                verify(getApplicationContext(), apk, size, version, code, checksum);
                 synchronized (LOCK) {
                     if (stopped()) return Result.success();
                     prefs.edit().putString("hash",checksum).putString("state","ready").remove("error").commit();
@@ -161,6 +165,10 @@ public final class UpdateWorker extends Worker {
                 }
             } finally {
                 if (connection != null) connection.disconnect();
+                synchronized (LOCK) {
+                    if (!session.equals(prefs.getString("session","")) || "cancelled".equals(prefs.getString("state","")))
+                        apk.delete();
+                }
             }
         }
     }

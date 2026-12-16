@@ -68,3 +68,25 @@ test "$(adb shell cat "$app_dir/$fixture")" = "$marker"
 adb shell "test -d '$app_dir/app_webview'"
 verify_launch
 test "$(adb shell cat "$app_dir/$fixture")" = "$marker"
+
+# Signed-out emulator. Taps must reach the native inbox queue before login,
+# including a cold start and subsequent singleTask deliveries.
+adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS
+adb shell am force-stop "$package"
+verify_inbox() {
+  local extra="$1" id="$2" expected="$3"
+  adb shell am start -W -n "$activity" --es "$extra" "$id"
+  for attempt in {1..20}; do
+    if adb shell cat "$app_dir/shared_prefs/notificationRoute.xml" 2>/dev/null | grep -Fq ">$expected</string>"; then
+      return 0
+    fi
+    sleep 1
+  done
+  echo "Missing queued inbox route for $id" >&2
+  return 1
+}
+verify_inbox ryvenNotice "android-v$current_name" "android-v$current_name"
+verify_inbox ryvenNotice issue-42 issue-42
+adb shell input keyevent KEYCODE_HOME
+verify_inbox ryvenNotice update-session update-session
+verify_inbox LocalNotficationObject '{}' local

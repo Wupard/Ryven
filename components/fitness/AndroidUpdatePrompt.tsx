@@ -1,3 +1,4 @@
+import bundledNotes from '../../releases/android-v0.7.0.md?raw';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { App } from '@capacitor/app';
 import { registerPlugin } from '@capacitor/core';
@@ -38,6 +39,7 @@ export function AndroidUpdatePrompt({ ready }: { ready: boolean }) {
   const sequence = useRef(0);
   const busy = useRef(false);
   const inbox = useRef(false);
+  const latestState = useRef<Status['state']>('idle');
   const deferred = useRef('');
 
   async function check(manual = false, poll = false) {
@@ -48,8 +50,9 @@ export function AndroidUpdatePrompt({ ready }: { ready: boolean }) {
       if (id !== sequence.current) return;
       fail('');
       setJob(status);
+      latestState.current = status.state;
       if (status.state === 'completed' || (readyState(status.state) && !status.postponed && !document.hidden)) show(true);
-      if (poll || !['idle','failed','cancelled'].includes(status.state)) return;
+      if ((poll && !['failed','cancelled'].includes(status.state)) || !['idle','failed','cancelled'].includes(status.state)) return;
       const latest = await checkAndroidVersion();
       if (id !== sequence.current) return;
       setRelease(latest);
@@ -65,7 +68,7 @@ export function AndroidUpdatePrompt({ ready }: { ready: boolean }) {
     const request = () => void check(true);
     const route = () => {
       inbox.current = true;
-      show(false);
+      if (!readyState(latestState.current) && latestState.current !== 'completed') show(false);
     };
     window.addEventListener('ryven-inbox', route);
     window.addEventListener('ryven-update', request);
@@ -94,8 +97,8 @@ export function AndroidUpdatePrompt({ ready }: { ready: boolean }) {
   useEffect(() => {
     const text = job && job.state !== 'idle' && job.state !== 'completed'
       ? labels[job.state] + (job.state === 'downloading' ? ' · %' + downloadMetrics(job).percent : '') : '';
-    window.dispatchEvent(new CustomEvent('ryven-job',{detail:text}));
     const emit = () => window.dispatchEvent(new CustomEvent('ryven-job',{detail:text}));
+    emit();
     window.addEventListener('ryven-job-request',emit);
     return () => window.removeEventListener('ryven-job-request',emit);
   },[job]);
@@ -110,6 +113,7 @@ export function AndroidUpdatePrompt({ ready }: { ready: boolean }) {
   if (!open || !ready) return null;
   const success = state === 'completed';
   const info = active || readyState(state) || success ? job : release;
+  const notes = info?.notes || (success && job?.version === '0.7.0' ? bundledNotes : '');
   const dismiss = () => {
     if (readyState(state)) void native.acknowledge();
     if (release) deferred.current = release.version;
@@ -143,10 +147,10 @@ export function AndroidUpdatePrompt({ ready }: { ready: boolean }) {
     </header>
     {state === 'downloading' && job && <Transfer job={job}/>}
     {(problem || job?.error) && <p role="alert">{problem || job?.error}</p>}
-    {info?.notes && <details key={state} open={state === 'available'}>
+    {notes && <details key={state} open={state === 'available'}>
       <summary>Yenilikler</summary>
       <Markdown allowedElements={['p','h1','h2','h3','h4','ul','ol','li','strong','em','br','code']} unwrapDisallowed>
-        {info.notes}
+        {notes}
       </Markdown>
     </details>}
     <footer>

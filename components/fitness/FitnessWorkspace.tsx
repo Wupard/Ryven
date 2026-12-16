@@ -117,7 +117,6 @@ export function FitnessShell({ initialized, user, view: requestedView, onNavigat
   const [startDay, setStartDay] = useState<number>();
   const consumeStart = useCallback(() => setStartDay(undefined), []);
   const [expanded, setExpanded] = useState(false);
-  const [notifications, setNotifications] = useState(false);
   const [{ value: search, query }, setSearch] = useState({ value: '', query: '' });
   const [dismissedSave, setDismissedSave] = useState(0);
   const [mobileTools, setMobileTools] = useState(false);
@@ -125,7 +124,6 @@ export function FitnessShell({ initialized, user, view: requestedView, onNavigat
 
   function changeSearch(value: string) {
     setSearch(previous => ({ value, query: value.trim() || previous.query }));
-    if (value.trim()) setNotifications(false);
   }
 
   function openMobileTools(trigger: HTMLButtonElement) {
@@ -156,7 +154,7 @@ export function FitnessShell({ initialized, user, view: requestedView, onNavigat
     setMovementRequest(undefined);
     onNavigate(destination);
     changeSearch('');
-    setNotifications(false);
+    setTarget(undefined);
     setMobileTools(false);
     document.querySelector('.wfit-design > main.main')?.scrollTo(0, 0);
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -175,8 +173,8 @@ export function FitnessShell({ initialized, user, view: requestedView, onNavigat
       const {id} = await AnnouncementNotifications.takeRoute();
       if (!active || !id) return;
       window.dispatchEvent(new Event('ryven-inbox'));
-      setTarget({id});
       route.current('notifications');
+      setTarget({id});
     };
     const listener = AnnouncementNotifications.addListener('inbox', consume);
     void listener.then(consume);
@@ -220,7 +218,7 @@ export function FitnessShell({ initialized, user, view: requestedView, onNavigat
         <QuickActions store={store} date={keyDate} draftScope={draftScope} destinations={mobileDestinations}
           onNavigate={navigate} onMovement={key => { navigate('progress'); setMovementRequest({ key }); }}
           onStart={() => { navigate('workout'); setStartDay(planDayIndex(keyDate)); }} hasActiveSession={Boolean(activeSession)} />
-        <NotificationBell store={store} key={user.id} accountId={user.id} open={notifications} onToggle={() => {
+        <NotificationBell store={store} key={user.id} accountId={user.id} open={false} onToggle={() => {
           navigate('notifications');
         }} />
         <button className="profile-button" aria-label="Profil" onClick={() => navigate('profile')}>
@@ -260,7 +258,7 @@ export function FitnessShell({ initialized, user, view: requestedView, onNavigat
       {view === 'notes' && store.status !== 'loading' && <Notes store={store} />}
       {view === 'about' && <About language={settings.language} />}
       {view === 'app' && <AndroidDownload />}
-      {view === 'notifications' && <NotificationBell store={store} accountId={user.id} open page target={target} />}
+      {view === 'notifications' && <NotificationBell store={store} accountId={user.id} open page target={target} onApp={() => navigate('app')} />}
       {view === 'duyuru' && <AnnouncementComposer accountId={user.id} />}
       {view === 'calculator' && <Calculators key={store.account.resetId} language={settings.language}
         onSavePr={pr => {
@@ -270,7 +268,7 @@ export function FitnessShell({ initialized, user, view: requestedView, onNavigat
     </main>
     <Toast appearance="fitness" message="Değişiklikler kaydedildi." revision={store.saveRevision}
       isVisible={store.saveRevision > dismissedSave} onClose={() => setDismissedSave(store.saveRevision)} />
-    <MobileNavigation autoHide={settings.autoHideNavigation !== false && !notifications && !activeSession} key={user.id} pins={preferences.pins} onPinsChange={preferences.update}
+    <MobileNavigation autoHide={settings.autoHideNavigation !== false && !activeSession} key={user.id} pins={preferences.pins} onPinsChange={preferences.update}
       syncError={preferences.error} onRetry={() => {
         if (store.status === 'error') store.reloadAccount();
         else preferences.retry();

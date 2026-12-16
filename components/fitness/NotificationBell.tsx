@@ -15,13 +15,14 @@ function readIds(key: string): string[] {
   return [];
 }
 
-export function NotificationBell({ accountId, store, open, onToggle, page = false, target }: {
+export function NotificationBell({ accountId, store, open, onToggle, page = false, target, onApp }: {
   store: FitnessStore;
   accountId: string;
   open: boolean;
   onToggle?: () => void;
   page?: boolean;
   target?: {id:string};
+  onApp?: () => void;
 }) {
   const [status,setStatus] = useState('');
   useEffect(() => {
@@ -33,10 +34,7 @@ export function NotificationBell({ accountId, store, open, onToggle, page = fals
   }, [page]);
   const showUpdate = () => {
     if (Capacitor.getPlatform() === 'android') window.dispatchEvent(new Event('ryven-update'));
-    else {
-      history.pushState(null,'',import.meta.env.BASE_URL+'app');
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    }
+    else onApp?.();
   };
   const storage = 'ryven:announcements:read:' + accountId;
   const [local, setSeen] = useState(() => readIds(storage));
