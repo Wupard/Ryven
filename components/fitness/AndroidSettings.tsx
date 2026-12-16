@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useState } from 'react';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { checkAndroidVersion, latestApkUrl } from '../../services/androidRelease';
+import { checkAndroidVersion } from '../../services/androidRelease';
+import { openUpdateCenter } from './AndroidUpdatePrompt';
 import { AnnouncementSettings } from './AnnouncementSettings';
 import { Icon, Title } from './ui';
 
@@ -114,11 +115,11 @@ export function AndroidSettings() {
     </article>
     <article className="card stack">
       <Title icon="info">Uygulama sürümü</Title>
-      <div><button type="button" className="secondary" disabled={checking} onClick={() => void checkVersion()}>
+      <div><button type="button" className="secondary" disabled={checking} onClick={openUpdateCenter}>
         {checking ? 'Kontrol ediliyor…' : 'Güncellemeleri kontrol et'}
       </button></div>
       {versionStatus && <p className="muted" role="status">{versionStatus}</p>}
-      {update && <a href={latestApkUrl}>Yeni APK’yı indir</a>}
+      {update && <button className="primary" onClick={openUpdateCenter}>Güncelleme merkezini aç</button>}
     </article>
   </>;
 }
