@@ -6,7 +6,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.net.Uri;
+
 import android.os.Build;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
@@ -116,21 +116,28 @@ public final class AnnouncementWorker extends Worker {
         String address = notice.getString("url");
         if (!NOTICE_URL.matcher(address).matches()) return false;
 
-        postNotification(context, notice.getString("id"), notice.getString("title"), notice.getString("body"),
-            new Intent(Intent.ACTION_VIEW, Uri.parse(address)));
+        postNotification(context, notice.getString("id"), notice.getString("title"), notice.getString("body"));
         return true;
     }
 
     static boolean postTestNotification(Context context) {
         if (!notificationsAllowed(context)) return false;
         postNotification(context, "ryven-local-test", "Ryven bildirim testi",
-            "Bu telefon Ryven’in Android bildirimlerini gösterebiliyor.",
-            new Intent(context, MainActivity.class));
+            "Bu telefon Ryven’in Android bildirimlerini gösterebiliyor.");
         return true;
     }
 
-    private static void postNotification(Context context, String id, String title, String body, Intent view) {
-        var action = PendingIntent.getActivity(context, 0, view, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    static PendingIntent inboxIntent(Context context, String id) {
+        Intent intent = new Intent(context, MainActivity.class)
+            .setAction("xyz.wupard.ryven.NOTICE." + id)
+            .putExtra("ryvenNotice", id)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(context, 0, intent,
+            PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    private static void postNotification(Context context, String id, String title, String body) {
+        var action = inboxIntent(context, id);
         var notification = new NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(title)

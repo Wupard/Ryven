@@ -11,3 +11,12 @@ export function androidRelease(data: any, build: number) {
   return { version, code, size: Number(apk.size), date: String(data.published_at),
     notes: String(data.body ?? ''), update: code > build ? version : null };
 }
+
+export function downloadMetrics({bytes, size, speed}: {bytes:number; size:number; speed:number}) {
+  const done = Math.max(0, Math.min(bytes, size));
+  return {
+    done,
+    percent: size > 0 ? Math.floor(done * 100 / size) : 0,
+    seconds: speed > 0 ? Math.ceil((size - done) / speed) : undefined,
+  };
+}

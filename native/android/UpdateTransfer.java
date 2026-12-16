@@ -5,6 +5,15 @@ import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
 
 final class UpdateTransfer {
+    static boolean active(String state) {
+        return "downloading".equals(state) || "downloaded".equals(state) || "verifying".equals(state);
+    }
+
+    static boolean completed(String state, int target, int installed, String expected, String actual) {
+        return ("installing".equals(state) || "pending".equals(state) || "completed".equals(state))
+            && target > 0 && installed == target && expected.equals(actual);
+    }
+
     static boolean canResume(String state, boolean allowed) {
         return "permission".equals(state) && allowed;
     }

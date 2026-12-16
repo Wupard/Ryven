@@ -11,7 +11,6 @@ import { LoadingSkeleton } from './components/fitness/LoadingSkeleton';
 import './components/fitness/expressiveFinal.css';
 import { RyvenMark } from './components/RyvenMark';
 import { FitnessWorkspace } from './components/fitness/FitnessWorkspace';
-import { AndroidUpdatePrompt } from './components/fitness/AndroidUpdatePrompt';
 import { AnnouncementNotifications, requestInitialAnnouncementPermission } from './services/announcements';
 import { User } from './types';
 
@@ -74,13 +73,12 @@ export const App = () => {
   }, () => setFailed(true)), [retry]);
 
   return <>
-    {android && <AndroidUpdatePrompt ready={!showIntro && permissionChecked} />}
     <div inert={showIntro || undefined}>
       {failed ? <main className="wfit-design eb-startup"><section className="card stack" role="alert">
         Oturum bilgileri alınamadı. Bağlantını kontrol et.
         <button className="primary" onClick={() => { setFailed(false); setLoading(true); setRetry(n => n + 1); }}>Tekrar dene</button>
       </section></main> : loading ? <main className="wfit-design eb-startup"><LoadingSkeleton screen="dashboard" /></main>
-        : user ? <WorkspaceBoundary key={user.id}><FitnessWorkspace user={user} /></WorkspaceBoundary> : <Login onLogin={profile => {
+        : user ? <WorkspaceBoundary key={user.id}><FitnessWorkspace initialized={!showIntro && (!android || permissionChecked)} user={user} /></WorkspaceBoundary> : <Login onLogin={profile => {
           const current = auth.currentUser;
           // A completed login callback can arrive after sign-out or an account switch.
           if (current?.uid === profile.id) {

@@ -1,3 +1,5 @@
+import { AndroidUpdatePrompt } from './AndroidUpdatePrompt';
+import { AnnouncementNotifications } from '../../services/announcements';
 import { postureAlarm } from './restNotification';
 import { usePostureSync } from './postureSync';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -64,7 +66,7 @@ const sidebarTools = [
 const adminSidebarTools = [...sidebarTools, announcementTool];
 
 type Props = {
-  user: User; view: ViewState; onNavigate: (view: ViewState) => void;
+  initialized?: boolean; user: User; view: ViewState; onNavigate: (view: ViewState) => void;
 };
 
 function NavItems({ items, view, onNavigate }: { items: readonly Destination[]; view: ViewState; onNavigate: Props['onNavigate'] }) {
@@ -78,7 +80,7 @@ function viewFromLocation(): ViewState {
   return adminDestinations.find(([destination]) => destination === slug)?.[0] ?? 'dashboard';
 }
 
-export function FitnessWorkspace({ user }: { user: User }) {
+export function FitnessWorkspace({ user, initialized }: { user: User; initialized: boolean }) {
   const store = useFitness(user.id);
   const [view, setView] = useState(viewFromLocation);
   useEffect(() => {
@@ -99,10 +101,10 @@ export function FitnessWorkspace({ user }: { user: User }) {
     setView(destination);
   }
 
-  return <FitnessShell key={workoutDraftScope(user.id, store.account.resetId)} user={user} view={view} onNavigate={onNavigate} store={store} />;
+  return <FitnessShell initialized={initialized} key={workoutDraftScope(user.id, store.account.resetId)} user={user} view={view} onNavigate={onNavigate} store={store} />;
 }
 
-export function FitnessShell({ user, view: requestedView, onNavigate, store }: Props & { store: FitnessStore }) {
+export function FitnessShell({ initialized, user, view: requestedView, onNavigate, store }: Props & { store: FitnessStore }) {
   const admin = isAnnouncementAdmin(user);
   const view = requestedView === 'duyuru' && !admin ? 'dashboard' : requestedView;
   const tools = admin ? adminSidebarTools : sidebarTools;
@@ -161,6 +163,25 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
   }
   const matches = [...navigation, ...tools].filter(([, , name]) => name.toLocaleLowerCase('tr').includes(query.toLocaleLowerCase('tr')));
   const ready = store.status === 'ready';
+  const [target, setTarget] = useState<{id:string}>();
+  const android = Capacitor.getPlatform() === 'android';
+  const route = useRef(navigate);
+  route.current = navigate;
+  useEffect(() => {
+    if (!android || !initialized || store.status === 'loading') return;
+    let active = true;
+    const consume = async () => {
+      if (!active) return;
+      const {id} = await AnnouncementNotifications.takeRoute();
+      if (!active || !id) return;
+      window.dispatchEvent(new Event('ryven-inbox'));
+      setTarget({id});
+      route.current('notifications');
+    };
+    const listener = AnnouncementNotifications.addListener('inbox', consume);
+    void listener.then(consume);
+    return () => { active = false; void listener.then(handle => handle.remove()); };
+  }, [android, initialized, store.status === 'loading']);
   const settings = { ...defaultSettings, ...store.account.settings };
   const appearance = useMaterialAppearance(settings);
   const workout = useActiveWorkoutSession(draftScope, store);
@@ -170,6 +191,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
     : view === 'calculator' ? getTranslation(settings.language, 'calculators')
     : mobileDestinations.find(([id]) => id === view)?.[2];
   return <div className="wfit-design" data-theme={appearance.theme} data-palette={appearance.palette} data-dynamic={appearance.colors ? true : undefined} style={appearance.colors} data-page={view === 'dashboard' ? 'home' : view}>
+    {android && <AndroidUpdatePrompt ready={!!initialized && store.status !== 'loading'} />}
     <aside className="sidebar">
       <div className="brand"><RyvenMark size={40} />Ryven</div><nav className="nav" aria-label="Ana navigasyon">
         <NavItems items={navigation} view={view} onNavigate={navigate} />
@@ -199,8 +221,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
           onNavigate={navigate} onMovement={key => { navigate('progress'); setMovementRequest({ key }); }}
           onStart={() => { navigate('workout'); setStartDay(planDayIndex(keyDate)); }} hasActiveSession={Boolean(activeSession)} />
         <NotificationBell store={store} key={user.id} accountId={user.id} open={notifications} onToggle={() => {
-          if (!notifications) changeSearch('');
-          setNotifications(!notifications);
+          navigate('notifications');
         }} />
         <button className="profile-button" aria-label="Profil" onClick={() => navigate('profile')}>
           <img className="avatar" src={profile.photoUrl || `${import.meta.env.BASE_URL}fitness/avatar.webp`} alt="" />
@@ -239,7 +260,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
       {view === 'notes' && store.status !== 'loading' && <Notes store={store} />}
       {view === 'about' && <About language={settings.language} />}
       {view === 'app' && <AndroidDownload />}
-      {view === 'notifications' && <NotificationBell store={store} accountId={user.id} open page />}
+      {view === 'notifications' && <NotificationBell store={store} accountId={user.id} open page target={target} />}
       {view === 'duyuru' && <AnnouncementComposer accountId={user.id} />}
       {view === 'calculator' && <Calculators key={store.account.resetId} language={settings.language}
         onSavePr={pr => {

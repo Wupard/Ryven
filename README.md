@@ -58,7 +58,9 @@ Düzenlemek veya silmek, daha önce cihazlara ulaşmış Android bildirimlerini 
 ### Android yayın standardı
 
 - Önceki kararlı sürümden büyük bir X.Y.Z seç. Her bileşen 0–999 aralığındadır. Sürüm kodu X × 1000000 + Y × 1000 + Z, etiket android-vX.Y.Z ve versionName X.Y.Z olmalıdır.
-- `releases/android-vX.Y.Z.md` dosyasına kısa Türkçe özet, özellik başlıkları ve maddeler ekle. Tarih ve dosya boyutu GitHub Releases üzerinden alınır.
+- Her yayın için önce son kararlı etiket ile hedef kayıt arasındaki Git farkını ve test sonuçlarını incele. `releases/android-vX.Y.Z.md` dosyasında kullanıcıya dönük Türkçe yaz. Her anlamlı değişikliği ayrı bir maddede açıkla. Düzeltmelerde önceki sorunu ve yeni davranışı belirt. Belirsiz genellemeler, doğrulanmamış sonuçlar ve ölçülmemiş hız iddiaları kullanma.
+- İlgili başlıkları kullan ve boş olanları at. **Yeni özellikler**, **Tasarım ve kullanıcı deneyimi**, **Hata düzeltmeleri**, **Performans ve kararlılık**, **Bildirimler**, **Güncelleme sistemi**.
+- GitHub sürüm açıklaması için aynı dosyayı kullan. Uygulama bu açıklamayı gösterir. Yayından önce taslak ile dosyayı karşılaştır. Tarih ve boyut GitHub Releases üzerinden alınır.
 - Uygulama kimliğini (xyz.wupard.ryven), mevcut ryven imza anahtarını, Firebase yapılandırmasını ve güncelleme protokolünü koru. Etiketi doğrulanmış main kaydına gönder.
 - İmzalı Ryven.apk ve sha256sum biçiminde Ryven.apk.sha256 zorunludur. İmzayı, sürümü, temiz kurulumu ve önceki APK üzerinden veri kaybetmeden yükseltmeyi doğrula. İzin reddi, onay, iptal ve ağ hatasını cihazda dene.
 - Taslağı ancak tüm kontroller geçtikten sonra kararlı son sürüm olarak yayımla. Her iki dosyayı tekrar indir, `sha256sum -c Ryven.apk.sha256` çalıştır ve releases/latest yanıtını kontrol et. İlk kurulumu mevcut uygulamayı kaldırmadan yap.
