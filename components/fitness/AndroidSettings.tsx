@@ -1,6 +1,5 @@
 import React, { useEffect, useId, useState } from 'react';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { checkAndroidVersion } from '../../services/androidRelease';
 import { openUpdateCenter } from './AndroidUpdatePrompt';
 import { AnnouncementSettings } from './AnnouncementSettings';
 import { Icon, Title } from './ui';
@@ -13,10 +12,7 @@ export function AndroidSettings() {
   const [loadingReminder, setLoadingReminder] = useState(true);
   const reminderTitle = useId();
   const [reminderStatus, setReminderStatus] = useState('');
-  const [versionStatus, setVersionStatus] = useState('');
-  const [update, setUpdate] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -68,25 +64,6 @@ export function AndroidSettings() {
     }
   }
 
-  async function checkVersion() {
-    setChecking(true);
-    setUpdate(false);
-    setVersionStatus('');
-    try {
-      const { available, installed, update: version } = await checkAndroidVersion();
-      if (!available) {
-        setVersionStatus('Henüz indirilebilir sürüm yok.');
-        return;
-      }
-      setUpdate(Boolean(version));
-      setVersionStatus(version ? `Ryven ${version} indirilebilir.` : `Ryven ${installed} güncel.`);
-    } catch {
-      setVersionStatus('Sürüm kontrolü yapılamadı. Tekrar dene.');
-    } finally {
-      setChecking(false);
-    }
-  }
-
   return <>
     <AnnouncementSettings />
     <article className="card daily-reminder" aria-labelledby={reminderTitle}>
@@ -115,11 +92,9 @@ export function AndroidSettings() {
     </article>
     <article className="card stack">
       <Title icon="info">Uygulama sürümü</Title>
-      <div><button type="button" className="secondary" disabled={checking} onClick={openUpdateCenter}>
-        {checking ? 'Kontrol ediliyor…' : 'Güncellemeleri kontrol et'}
+      <div><button type="button" className="secondary" onClick={openUpdateCenter}>
+        Güncelleme merkezini aç
       </button></div>
-      {versionStatus && <p className="muted" role="status">{versionStatus}</p>}
-      {update && <button className="primary" onClick={openUpdateCenter}>Güncelleme merkezini aç</button>}
     </article>
   </>;
 }
