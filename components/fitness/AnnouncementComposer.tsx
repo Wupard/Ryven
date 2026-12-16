@@ -4,7 +4,8 @@ import { isAnnouncementAdmin, loadAnnouncements, type Announcement } from '../..
 import {
   deleteAnnouncement, editAnnouncement, listAnnouncementIssues, publishAnnouncement, type AnnouncementIssue,
 } from '../../services/announcementAdmin';
-import { Feedback, FormDialog, Icon } from './ui';
+import { Feedback, FormDialog, Icon, Title } from './ui';
+import './expressiveFinal.css';
 
 const dateLabel = new Intl.DateTimeFormat('tr', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -133,13 +134,15 @@ export function AnnouncementComposer({ accountId }: { accountId: string }) {
     }
   }
 
-  return <section className="page stack">
+  return <section className="page stack ry-announcements">
+    <header className="ry-admin-hero"><Icon name="bell" size={30}/><div><small>RYVEN / YÖNETİM</small><h1>Duyuru merkezi</h1><p>Yeni duyurular oluştur ve yayımlanan mesajları yönet.</p></div></header>
     <Feedback message={error} />
     {message && <p className="muted" role="status">{message}</p>}
     <form className="card stack announcement-composer" key={editing?.number ?? 'new'} onSubmit={compose}>
-      <h2>{editing ? 'Duyuruyu düzenle' : 'Yeni duyuru'}</h2>
-      <label className="account-field">Başlık<input ref={titleField} name="title" defaultValue={editing?.title} maxLength={120} required /></label>
-      <label className="account-field">Mesaj<textarea name="body" defaultValue={editing?.body ?? ''} rows={5} maxLength={2000} required /></label>
+      <Title icon="bell">{editing ? 'Duyuruyu düzenle' : 'Yeni duyuru'}</Title>
+      <p className="muted">Ryven kullanıcılarına iletilecek mesajı hazırla.</p>
+      <label className="account-field">Başlık<input ref={titleField} name="title" defaultValue={editing?.title} maxLength={120} placeholder="Kısa ve açıklayıcı bir başlık" required /></label>
+      <label className="account-field">Mesaj<textarea name="body" defaultValue={editing?.body ?? ''} rows={5} maxLength={2000} placeholder="Duyurunun içeriğini yaz…" required /></label>
       <div className="tool-actions">
         <button className="primary" disabled={busy} type="submit"><Icon name="bell" size={19} />
           {editing ? 'Değişiklikleri kaydet' : token ? 'Duyuruyu yayımla' : 'GitHub’da yayımla'}
@@ -148,7 +151,7 @@ export function AnnouncementComposer({ accountId }: { accountId: string }) {
       </div>
     </form>
     <article className="card stack announcement-composer">
-      <div className="row between"><h2>Mevcut duyurular</h2>
+      <div className="row between"><Title icon="layers">Mevcut duyurular</Title>
         {token && <button type="button" className="secondary" disabled={busy} onClick={() => void refresh()}>Yenile</button>}
       </div>
       {token ? <>
@@ -156,10 +159,10 @@ export function AnnouncementComposer({ accountId }: { accountId: string }) {
         <ul className="notification-list">
           {issues.map(issue => <li key={issue.number} className="stack announcement-issue">
             <strong>{issue.title}</strong><p>{issue.body}</p>
-            <small>{dateLabel.format(new Date(issue.created_at))} · {issue.state === 'open' ? 'Yayında' : 'Kapalı'}</small>
+            <div className="ry-notice-meta"><small>{dateLabel.format(new Date(issue.created_at))}</small><span data-open={issue.state === 'open'}>{issue.state === 'open' ? 'Yayında' : 'Kapalı'}</span></div>
             <div className="tool-actions">
               <button type="button" className="secondary" disabled={busy} onClick={() => setEditing(issue)}>Düzenle</button>
-              <button type="button" className="secondary" disabled={busy} onClick={() => {
+              <button type="button" className="secondary danger-action" disabled={busy} onClick={() => {
                 setDeleteError('');
                 setDeleting(issue);
               }}>Sil</button>
@@ -176,7 +179,8 @@ export function AnnouncementComposer({ accountId }: { accountId: string }) {
           {publicNotices.map(notice => <li key={notice.id}><a href={notice.url}><strong>{notice.title}</strong><p>{notice.body}</p></a></li>)}
         </ul> : <p className="muted">{publicNotices === null ? 'Duyurular alınamadı.'
           : publicNotices ? 'Yayında duyuru yok.' : 'Duyurular yükleniyor…'}</p>}
-        <form className="stack" onSubmit={connect}>
+        <form className="stack ry-github-connect" onSubmit={connect}>
+          <Title icon="settings">GitHub bağlantısı</Title>
           <p className="muted">Düzenleme ve silme için GitHub erişim anahtarınla bağlan. Anahtar yalnızca bu ekran açıkken kullanılır.</p>
           <label className="account-field">GitHub erişim anahtarı<input name="token" type="password" autoComplete="off" required /></label>
           <div className="tool-actions">

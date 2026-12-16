@@ -135,7 +135,8 @@ export function AccountSettings({ user, settings, store }: { user: User; setting
   const [sending, setSending] = useState(false);
   const canWrite = store.status === 'ready' && !store.saving;
   const updateSettings = (patch: Partial<AppSettings>) => updateAccountSettings(store, patch);
-  return <section className="page account-settings">
+  return <section className="page account-settings ry-settings stack">
+    <header className="ry-admin-hero"><Icon name="settings" size={30}/><div><small>RYVEN / HESAP</small><h1>Hesap ayarları</h1><p>Tercihlerini, güvenliğini ve kayıtlarını yönet.</p></div></header>
     <div className="account-grid">
       <article className="card stack">
         <Title icon="settings">Uygulama tercihleri</Title>
@@ -147,7 +148,7 @@ export function AccountSettings({ user, settings, store }: { user: User; setting
         <AppearanceOptions settings={settings} disabled={!canWrite} updateSettings={updateSettings} />
       </article>
       <article className="card stack">
-        <Title icon="user">Hesap güvenliği</Title><p className="muted">{user.email}</p>
+        <Title icon="user">Hesap güvenliği</Title><div className="ry-account-identity"><img src={user.photoUrl || `${import.meta.env.BASE_URL}fitness/avatar.webp`} alt="" /><div><strong>{user.name}</strong><p className="muted">{user.email}</p></div></div>
         <div className="tool-actions">
           <button className="secondary" disabled={!user.email || sending} onClick={async () => {
             setSending(true);
@@ -159,8 +160,8 @@ export function AccountSettings({ user, settings, store }: { user: User; setting
             } finally {
               setSending(false);
             }
-          }}>Şifre sıfırlama bağlantısı gönder</button>
-          <button className="secondary" disabled={store.saving} onClick={async () => {
+          }}>{sending ? 'Gönderiliyor…' : 'Şifre sıfırlama bağlantısı gönder'}</button>
+          <button className="secondary ry-signout" disabled={store.saving} onClick={async () => {
             try { await logoutUser(); } catch { setStatus('Oturum kapatılamadı. Tekrar dene.'); }
           }}>Çıkış yap</button>
         </div>
