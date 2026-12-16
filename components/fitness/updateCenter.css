@@ -1,0 +1,14 @@
+dialog.ryven-update-center{position:fixed;inset:0;margin:0;box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;background:var(--surface,#111);color:var(--on-surface,#eee);padding:calc(20px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));overflow:auto;font:inherit}
+.ryven-update-center::backdrop{background:#111}
+.ru-header{display:flex;align-items:center;gap:18px;letter-spacing:.09em;font-size:11px;opacity:.85;margin-bottom:32px}
+.ru-header button{display:grid;place-items:center;background:none;border:0;color:inherit;width:44px;height:44px;flex:none}
+.ryven-update-center h1{font-size:clamp(28px,7vw,42px);line-height:1.12;letter-spacing:-.045em;margin:0 0 24px}
+.ru-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:28px}
+.ru-grid>div{background:color-mix(in srgb,currentColor 9%,transparent);border-radius:16px;padding:18px;display:grid;gap:5px;min-width:0}
+.ru-grid small{font-size:12px;opacity:.7}.ru-grid strong{font-size:22px;font-weight:600;overflow-wrap:anywhere}
+.ru-grid>div:nth-child(2){background:color-mix(in srgb,currentColor 16%,transparent)}
+.ru-notes{border-top:1px solid color-mix(in srgb,currentColor 16%,transparent);padding-top:18px;line-height:1.6;overflow-wrap:anywhere}
+.ru-notes h2{font-size:23px;letter-spacing:-.035em}.ru-notes h3{font-size:18px;margin-top:20px}.ru-notes ul{padding-left:22px}.ru-notes li{margin:7px 0}
+.ru-progress{margin:20px 0}.ru-progress progress{width:100%;height:12px;accent-color:currentColor}.ru-progress>div{display:flex;justify-content:space-between;font-size:13px;margin-top:8px}
+.ryven-update-center footer{display:grid;gap:12px;margin-top:28px}.ryven-update-center footer small,.ryven-update-center footer button{display:flex;justify-content:center;align-items:center;gap:8px}.ryven-update-center footer button{min-height:54px;border-radius:28px;font:inherit;font-weight:650}
+.ryven-update-center footer .primary{background:var(--on-surface,#eee);color:var(--surface,#111);border:0}.ryven-update-center footer .secondary{background:transparent;color:inherit;border:1px solid currentColor}
