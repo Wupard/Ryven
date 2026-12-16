@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { updateRestNotification } from './components/fitness/restNotification';
+import { postureAlarm, updateRestNotification } from './components/fitness/restNotification';
 import { cancelPostureReminders } from './components/fitness/postureReminders';
 import { observeStartup } from './components/fitness/lifecycle';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
@@ -62,7 +62,7 @@ export const App = () => {
 
   useEffect(() => observeStartup<FirebaseUser | null>((next, error) => onAuthStateChanged(auth, next, error), current => {
     setFailed(false);
-    if (!current) {cancelPostureReminders(); void updateRestNotification(undefined,true);}
+    if (!current) {cancelPostureReminders(); void postureAlarm.updateRestNotification(undefined,true); void updateRestNotification(undefined,true);}
     setUser(current ? {
       id: current.uid,
       name: current.displayName || 'Ryven',

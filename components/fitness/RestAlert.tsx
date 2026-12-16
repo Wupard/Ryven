@@ -3,9 +3,10 @@ import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { remainingSeconds } from './lifecycle';
 import { Toast } from '../ui/Toast';
-import { alertRestEnded, enableRestNotifications, restNotificationPermission, updateRestNotification } from './restNotification';
+import { workoutAlarm, enableRestNotifications, restNotificationPermission } from './restNotification';
 
-export function RestAlert({ deadline }: { deadline?: number }) {
+export function RestAlert({ deadline, alarm = workoutAlarm }: { deadline?: number; alarm?: typeof workoutAlarm }) {
+  const { updateRestNotification, alertRestEnded } = alarm;
   const [completed, setCompleted] = useState<number>();
   useEffect(() => {
     if (!deadline || !remainingSeconds(deadline)) {
@@ -41,7 +42,7 @@ export function RestAlert({ deadline }: { deadline?: number }) {
       window.removeEventListener('pageshow', resume);
       if (listener) void listener.then(handle => handle.remove()).catch(() => {});
     };
-  }, [deadline]);
+  }, [deadline, alarm]);
 
   return <Toast appearance="fitness" type="info" duration={4500}
     message="Ryven · Set arası dinlenme tamamlandı."

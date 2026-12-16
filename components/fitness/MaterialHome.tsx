@@ -47,8 +47,8 @@ function HomePosture({
     if (pending) next = (offset ? key : 'Bugün') + ' · ' + periods[pending.period];
   }
   const completedRoutines = routines.filter(({ done, total }) => total > 0 && done === total).length;
-  const done = routines.reduce((sum, routine) => sum + routine.done, 0);
-  const total = routines.reduce((sum, routine) => sum + routine.total, 0);
+  const done = routines.reduce((sum, routine) => sum + routine.sets, 0);
+  const total = routines.reduce((sum, routine) => sum + routine.target, 0);
   const percent = total ? Math.round((100 * done) / total) : 0;
   const partial = period && readWorkoutDraft(workoutDraftScope(store.userId, store.account.resetId) + ':posture:' + date + ':' + period);
   const selected = routines.find((routine) => routine.period === period);

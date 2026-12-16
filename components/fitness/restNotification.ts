@@ -1,11 +1,11 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 
-const restNotificationId = 42;
+
 const channelId = 'ryven-set-rest';
 const sound = 'ryven_rest.wav';
 const body = 'Set arası dinlenme tamamlandı.';
-let pending = Promise.resolve();
+
 let audio: AudioContext | undefined;
 let chime: Promise<AudioBuffer | undefined> | undefined;
 let permissionRequest: Promise<boolean> | undefined;
@@ -77,59 +77,73 @@ export function armRestSound() {
   }
 }
 
-let currentDeadline: number | undefined;
-let scheduled: { deadline: number; exact: boolean } | undefined;
+function notificationSlot(restNotificationId: number) {
+  let pending = Promise.resolve();
+  let lastAlert: number | undefined;
+  let currentDeadline: number | undefined;
+  let scheduled: { deadline: number; exact: boolean } | undefined;
 
-export function updateRestNotification(deadline?: number, retry = false) {
-  if (!retry && currentDeadline === deadline) return pending;
-  if (retry && scheduled && scheduled.deadline === deadline && scheduled.exact) return pending;
-  currentDeadline = deadline;
-  if (!nativeNotifications()) return;
-  pending = pending.then(async () => {
-    if (currentDeadline !== deadline) return;
-    // Cancel even when a replacement expired while waiting for the native bridge.
-    scheduled = undefined;
-    await LocalNotifications.cancel({ notifications: [{ id: restNotificationId }] });
-    if (!deadline || deadline <= Date.now()) return;
-    await permissionRequest;
-    if (currentDeadline !== deadline || deadline <= Date.now() || (await LocalNotifications.checkPermissions()).display !== 'granted') return;
-    const exact = await LocalNotifications.checkExactNotificationSetting().then(result => result.exact_alarm === 'granted').catch(() => false);
-    await LocalNotifications.createChannel({
-      id: channelId, name: 'Ryven · Set arası dinlenme', importance: 4, sound, vibration: true,
-    });
-    if (currentDeadline !== deadline || deadline <= Date.now()) return;
-    await LocalNotifications.schedule({ notifications: [{
-      id: restNotificationId,
-      title: 'Ryven',
-      body,
-      channelId,
-      sound,
-      isExactNotification: exact,
-      extra: { deadline },
-      schedule: { at: new Date(deadline), allowWhileIdle: true },
-    }] });
-    scheduled = { deadline, exact };
-  }).catch(() => {
-    // The foreground timer can still play the chime.
-  });
-  return pending;
-}
-
-export async function alertRestEnded(deadline: number) {
-  if (nativeNotifications()) {
-    await pending;
-    if (currentDeadline !== deadline) return;
-    if (scheduled?.deadline === deadline && (scheduled.exact || document.visibilityState !== 'visible')) return;
-    if (scheduled?.deadline === deadline) {
-      try {
-        const { notifications } = await LocalNotifications.getDeliveredNotifications();
-        if (notifications.some(item => item.id === restNotificationId && item.extra?.deadline === deadline)) return;
-      } catch {
-        // Use the foreground chime when notification state is unavailable.
-      }
+  function updateRestNotification(deadline?: number, retry = false) {
+    if (!retry && currentDeadline === deadline) return pending;
+    if (retry && scheduled && scheduled.deadline === deadline && scheduled.exact) return pending;
+    currentDeadline = deadline;
+    if (!nativeNotifications()) return;
+    pending = pending.then(async () => {
       if (currentDeadline !== deadline) return;
-      await LocalNotifications.cancel({ notifications: [{ id: restNotificationId }] }).catch(() => {});
+      // Cancel even when a replacement expired while waiting for the native bridge.
+      scheduled = undefined;
+      await LocalNotifications.cancel({ notifications: [{ id: restNotificationId }] });
+      if (!deadline || deadline <= Date.now()) return;
+      await permissionRequest;
+      if (currentDeadline !== deadline || deadline <= Date.now() || (await LocalNotifications.checkPermissions()).display !== 'granted') return;
+      const exact = await LocalNotifications.checkExactNotificationSetting().then(result => result.exact_alarm === 'granted').catch(() => false);
+      await LocalNotifications.createChannel({
+        id: channelId, name: 'Ryven · Set arası dinlenme', importance: 4, sound, vibration: true,
+      });
+      if (currentDeadline !== deadline || deadline <= Date.now()) return;
+      await LocalNotifications.schedule({ notifications: [{
+        id: restNotificationId,
+        title: 'Ryven',
+        body,
+        channelId,
+        sound,
+        isExactNotification: exact,
+        extra: { deadline },
+        schedule: { at: new Date(deadline), allowWhileIdle: true },
+      }] });
+      scheduled = { deadline, exact };
+    }).catch(() => {
+      // The foreground timer can still play the chime.
+    });
+    return pending;
+  }
+
+  async function alertRestEnded(deadline: number) {
+    if (lastAlert === deadline || currentDeadline !== deadline) return;
+    lastAlert = deadline;
+    if (nativeNotifications()) {
+      await pending;
+      if (currentDeadline !== deadline) return;
+      if (scheduled?.deadline === deadline && (scheduled.exact || document.visibilityState !== 'visible')) return;
+      if (scheduled?.deadline === deadline) {
+        try {
+          const { notifications } = await LocalNotifications.getDeliveredNotifications();
+          if (notifications.some(item => item.id === restNotificationId && item.extra?.deadline === deadline)) return;
+        } catch {
+          // Use the foreground chime when notification state is unavailable.
+        }
+        if (currentDeadline !== deadline) return;
+        await LocalNotifications.cancel({ notifications: [{ id: restNotificationId }] }).catch(() => {});
+      }
+    }
+    if (currentDeadline === deadline) {
+      globalThis.navigator?.vibrate?.(150);
+      await playRestSound();
     }
   }
-  if (currentDeadline === deadline) await playRestSound();
+  return { updateRestNotification, alertRestEnded };
 }
+
+export const workoutAlarm = notificationSlot(42);
+export const postureAlarm = notificationSlot(43);
+export const { updateRestNotification, alertRestEnded } = workoutAlarm;

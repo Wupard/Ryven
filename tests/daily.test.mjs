@@ -190,7 +190,7 @@ test('posture screens show rest days, saved progress and the correct exercise co
   const { renderToStaticMarkup } = await import('react-dom/server');
   const { Posture } = await vite.ssrLoadModule('/components/fitness/PostureRoutines.tsx');
   const render = (account, initial) => renderToStaticMarkup(createElement(Posture, {
-    store: { account, data: account.fitness ?? {}, status: 'ready' },
+    store: { account: model.migratePosture(account, tuesday), data: account.fitness ?? {}, status: 'ready' },
     date: monday, scope: 'test', reminderError: '', initial,
   }));
   const rest = render({ routines: { morning: [], evening: [] } });
@@ -207,4 +207,111 @@ test('posture screens show rest days, saved progress and the correct exercise co
   } }, 'morning');
   assert.match(reps, /12 tekrar/);
   assert.doesNotMatch(reps, /role="timer"/);
+});
+
+const { mergeSets, setRecord } = await load('postureSync');
+const { pauseTimer, extendRest } = await vite.ssrLoadModule('/components/fitness/GuidedPosture.tsx');
+const defaults = ids => ids.map(exercise => ({ exercise, seconds: 60 }));
+const classic = {
+  routines: { morning: defaults([0,1,2,3,4,5]), evening: defaults([2,3,4]) },
+  postureSince: monday,
+  postureReminders: { evening: '20:00' },
+  posturePhotoKey: 'before',
+  settings: { theme: 'dark' },
+  fitness: { days: { [monday]: { posture: [0,1,2,3,4,5], postureRoutines: { evening: [2,3,4] } } } },
+};
+test('version 2 preserves legacy days and settings, and migrates implicit or explicit defaults once', () => {
+  for (const account of [classic, {}]) {
+    const next = model.migratePosture(account, tuesday);
+    assert.equal(model.migratePosture(next, '2027-01-01'), next);
+    assert.deepEqual(next, { ...account, postureProgram: { version: 2, since: tuesday } });
+    assert.deepEqual(model.postureProgress(next, {}, monday).map(x => x.total), [6,3]);
+    const periods = model.postureProgress(next, {}, tuesday);
+    assert.deepEqual(periods.map(x => [x.total,x.target]), [[7,13],[8,16]]);
+    const steps = periods.flatMap(x => x.steps);
+    assert.equal(new Set(steps.map(s => s.exercise)).size, 15);
+    assert.deepEqual(steps.map(s => s.seconds || s.reps), [12,10,12,10,10,15,30,30,30,12,30,15,15,30,12]);
+    assert.deepEqual(steps.filter(s => s.sides).map(s => s.name),
+      ['Dead Bug','Single Leg Balance','Hip Flexor Stretch','Clamshell','Calf Stretch']);
+    assert.equal(steps.filter(s => s.seconds).length, 5);
+    assert.equal(steps.every(s => s.rest === 60), true);
+  }
+  assert.equal(model.postureStats(model.migratePosture(classic, tuesday), tuesday).streak, 1);
+});
+test('started periods, legacy edits and dated rest days win over recommended defaults', () => {
+  const edited = structuredClone(classic);
+  edited.routines.morning[1].seconds = 45;
+  edited.postureSchedule = { '1-evening': { [tuesday]: { steps: [] } } };
+  const next = model.migratePosture(edited, tuesday);
+  assert.equal(model.postureRoutine(next, 'morning', tuesday)[1].seconds, 45);
+  assert.deepEqual(model.postureRoutine(next, 'evening', tuesday), []);
+  assert.equal(model.postureRoutine(model.migratePosture(classic, monday), 'morning', monday).length, 6);
+});
+test('offline replay merges concurrent devices, retains unrelated records and ignores stale targets', () => {
+  const [first, other] = model.templates.morning;
+  const one = setRecord(tuesday, 'morning', first, 1);
+  const partial = mergeSets(classic, tuesday, [one, one]);
+  const day = partial.fitness.days[tuesday];
+  const [morning] = model.postureProgress(partial, day, tuesday);
+  assert.equal(morning.done, 0);
+  assert.equal(morning.sets, 1);
+  assert.equal(model.percentage(morning.sets, 29), 3);
+  const remote = mergeSets(partial, tuesday, [setRecord(tuesday,'morning',other,2)]);
+  const batch = JSON.parse(JSON.stringify([one,{ ...one, count: 2 }]));
+  const synced = mergeSets(remote, tuesday, batch);
+  assert.equal(mergeSets(synced, tuesday, batch), synced);
+  assert.deepEqual(synced.fitness.days[tuesday].postureRoutines.morning, [other.exercise, first.exercise]);
+  assert.equal(synced.fitness.days[monday], classic.fitness.days[monday]);
+  assert.equal(mergeSets(partial, tuesday, [{ ...one, count: 2, target: 'edited' }]), partial);
+  const full = mergeSets(synced, tuesday, model.slots.flatMap(p =>
+    model.templates[p].map(x => setRecord(tuesday,p,x,x.sets))));
+  assert.deepEqual(model.postureProgress(full, full.fitness.days[tuesday], tuesday).map(x => x.sets), [13,16]);
+  assert.equal(model.postureStats(full,tuesday).streak, 2);
+});
+test('side changes precede rest, skip advances once, and final sets never start rest', () => {
+  for (const x of [model.templates.morning[4], model.templates.evening[0]]) {
+    const right = advance(x, initial);
+    assert.deepEqual(right, { set: 1, side: 1, rep: 1 });
+    const rest = advance(x, right);
+    assert.equal(rest.rest, true);
+    const next = advance(x, rest);
+    assert.deepEqual(next, { ...initial, set: 2 });
+    assert.equal(advance(x, advance(x, next)), undefined);
+  }
+  assert.equal(model.estimate(model.templates.evening[0]), 180);
+  assert.equal(model.estimate(model.templates.morning[4]), 140);
+  assert.equal(advance(model.templates.morning[3], initial), undefined);
+});
+test('rest extension, pause, serialization, resume and background expiry use absolute time', () => {
+  const rest = { ...advance(model.templates.morning[0], initial), deadline: 61000 };
+  assert.equal(remainingSeconds(rest.deadline, 1000), 60);
+  const paused = pauseTimer(extendRest(rest,60), 11000);
+  assert.equal(paused.seconds, 65);
+  assert.equal(paused.deadline, undefined);
+  const saved = JSON.parse(JSON.stringify(extendRest(paused,60)));
+  assert.equal(saved.seconds, 80);
+  const resumed = 100000 + saved.seconds * 1000;
+  assert.equal(remainingSeconds(resumed, 130000), 50);
+  assert.equal(remainingSeconds(resumed, 300000), 0);
+});
+test('tutorial buttons expose localized instructions and exercise-specific optional searches', async () => {
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { TutorialButton, guides } = await vite.ssrLoadModule('/components/fitness/TutorialButton.tsx');
+  for (const step of Object.values(model.templates).flat()) {
+    assert.equal(guides.get(step.name).length, 5);
+    const html = renderToStaticMarkup(createElement(TutorialButton, {step}));
+    assert.match(html, /aria-haspopup="dialog"/);
+    assert.match(html, /Nasıl yapılır/);
+    assert.match(html, /<dialog/);
+    assert.match(html, /Nefes/);
+    assert.ok(html.includes(encodeURIComponent(step.name)));
+  }
+});
+test('a later migration on another device keeps earlier offline sets', () => {
+  const later = model.migratePosture({}, tuesday);
+  const record = setRecord(monday,'morning',model.templates.morning[0],1);
+  const result = mergeSets(later,tuesday,[record]);
+  assert.equal(result.postureProgram.since,monday);
+  assert.equal(model.postureProgress(result,result.fitness.days[monday],monday)[0].sets,1);
 });

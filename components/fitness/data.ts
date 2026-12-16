@@ -20,6 +20,7 @@ export type Day = {
   workouts?: WorkoutEntry[];
   workout?: { active: boolean; completed: boolean; exercises: number[] };
   posture?: number[];
+  postureSets?: Partial<Record<RoutinePeriod, Record<string, number>>>;
   postureRoutines?: Partial<Record<RoutinePeriod, number[]>>;
   water?: boolean;
   completedTasks?: string[];
@@ -36,6 +37,7 @@ type AccountData = {
   posturePhotoKey?: string;
   dashboard?: import('./dashboardModel').Layout;
   postureSchedule?: import('./postureModel').Schedule;
+  postureProgram?: { version: number; since: string };
   postureSince?: string;
   postureReminders?: import('./postureModel').Reminders;
   navigationPins?: unknown;
@@ -128,6 +130,24 @@ export function useFitness(userId: string) {
         list != null && (!Array.isArray(list) || list.some(item => item == null))))) {
       setStatus('error');
       return;
+    }
+    // Keep only posture data for cold offline starts. Never write this cache back as an account.
+    const cacheKey = 'ryven:posture-cache:' + userId;
+    if (snapshot.metadata.fromCache && !snapshot.exists()) {
+      try {
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) Object.assign(raw, JSON.parse(cached));
+      } catch { /* Storage may be disabled. */ }
+    } else if (!snapshot.metadata.fromCache) {
+      const { resetId, postureProgram, postureSince, postureSchedule, postureReminders, routines } = raw;
+      const records = Object.entries(days).flatMap(([key, value]) => {
+        const { posture, postureSets, postureRoutines } = value as Day;
+        return posture || postureSets || postureRoutines ? [[key, { posture, postureSets, postureRoutines }]] : [];
+      });
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify({ resetId, postureProgram, postureSince, postureSchedule,
+          postureReminders, routines, fitness: { days: Object.fromEntries(records) } }));
+      } catch { /* Storage may be disabled. */ }
     }
     setAccount(raw);
     setStatus(snapshot.metadata.fromCache ? 'offline' : 'ready');
