@@ -31,7 +31,7 @@ writeFileSync(buildPath, build
   .replace(/^    implementation "(?:androidx\.work:work-runtime|com\.google\.firebase:firebase-messaging):[^"]+"\n/gm, '')
   .replace(/^dependencies \{\n/m, `dependencies {\n${notificationDependencies}\n`));
 
-for (const source of ['MainActivity.java', 'DynamicColorPlugin.java', 'AnnouncementNotificationsPlugin.java', 'AnnouncementWorker.java', 'AnnouncementMessagingService.java']) {
+for (const source of ['MainActivity.java', 'DynamicColorPlugin.java', 'AnnouncementNotificationsPlugin.java', 'AnnouncementWorker.java', 'AnnouncementMessagingService.java', 'UpdatePlugin.java', 'UpdateFileProvider.java']) {
   copyFileSync(`native/android/${source}`, `android/app/src/main/java/xyz/wupard/ryven/${source}`);
 }
 
@@ -51,7 +51,21 @@ if (!manifest.includes('.AnnouncementMessagingService')) {
     </application>`));
 }
 
+manifest = readFileSync(manifestPath, 'utf8');
+if (!manifest.includes('android.permission.REQUEST_INSTALL_PACKAGES')) {
+  manifest = manifest.replace('    <application', '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application');
+}
+if (!manifest.includes('.UpdateFileProvider')) {
+  manifest = manifest.replace('    </application>', `
+        <provider android:name=".UpdateFileProvider" android:authorities="\${applicationId}.updates" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/ryven_update_paths" />
+        </provider>
+    </application>`);
+}
+writeFileSync(manifestPath, manifest);
 const resources = 'android/app/src/main/res';
+mkdirSync(`${resources}/xml`, { recursive: true });
+writeFileSync(`${resources}/xml/ryven_update_paths.xml`, '<paths><cache-path name="updates" path="ryven-updates/" /></paths>');
 mkdirSync(`${resources}/raw`, { recursive: true });
 copyFileSync('public/fitness/ryven-rest.wav', `${resources}/raw/ryven_rest.wav`);
 const launcherIcons = ['ic_launcher', 'ic_launcher_round'];
@@ -119,5 +133,6 @@ const availablePlugins = existsSync(firebaseConfigPath) ? plugins
 availablePlugins.push(
   { pkg: 'ryven', classpath: 'xyz.wupard.ryven.AnnouncementNotificationsPlugin' },
   { pkg: 'ryven', classpath: 'xyz.wupard.ryven.DynamicColorPlugin' },
+  { pkg: 'ryven', classpath: 'xyz.wupard.ryven.UpdatePlugin' },
 );
 writeFileSync(pluginPath, JSON.stringify(availablePlugins, null, 2));
