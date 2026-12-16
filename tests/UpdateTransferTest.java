@@ -9,6 +9,14 @@ public class UpdateTransferTest {
         assert UpdateTransfer.canResume("permission", true);
         assert !UpdateTransfer.canResume("installing", true);
         assert !UpdateTransfer.canResume("cancelled", true);
+        for (String state : new String[]{"downloading", "downloaded", "verifying"}) assert UpdateTransfer.active(state);
+        for (String state : new String[]{"ready","failed","cancelled","idle"}) {
+            assert !UpdateTransfer.active(state);
+            assert !UpdateTransfer.completed(state,7000,7000,"0.7.0","0.7.0");
+        }
+        assert UpdateTransfer.completed("pending",7000,7000,"0.7.0","0.7.0");
+        assert !UpdateTransfer.completed("pending",7000,6006,"0.7.0","0.6.6");
+        assert !UpdateTransfer.completed("installing",7000,7000,"0.7.0","0.6.6");
         byte[] file = new byte[100000];
         Arrays.fill(file, (byte) 42);
         for (int expected : new int[]{1, file.length+1}) {

@@ -12,6 +12,8 @@ export type Announcement = {
 };
 
 export const AnnouncementNotifications = registerPlugin<{
+  takeRoute(): Promise<{id?:string}>;
+  addListener(event: "inbox", listener: () => void): Promise<import("@capacitor/core").PluginListenerHandle>;
   getStatus(): Promise<{ enabled: boolean }>;
   setEnabled(options: { enabled: boolean }): Promise<{ enabled: boolean }>;
   refresh(): Promise<void>;

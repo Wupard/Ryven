@@ -1,4 +1,5 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import React, { useEffect, useState } from 'react';
 import { loadAnnouncements, subscribeAnnouncements, watchAnnouncementResume, type Announcement } from '../../services/announcements';
 import type {FitnessStore} from './data';
 import { Icon } from './ui';
@@ -14,15 +15,27 @@ function readIds(key: string): string[] {
   return [];
 }
 
-export function NotificationBell({ accountId, store, open, onToggle, page = false }: {
+export function NotificationBell({ accountId, store, open, onToggle, page = false, target, onApp }: {
   store: FitnessStore;
   accountId: string;
   open: boolean;
   onToggle?: () => void;
   page?: boolean;
+  target?: {id:string};
+  onApp?: () => void;
 }) {
-  const panel = useId();
-  const trigger = useRef<HTMLButtonElement>(null);
+  const [status,setStatus] = useState('');
+  useEffect(() => {
+    if (!page) return;
+    const update = (event:Event) => setStatus((event as CustomEvent<string>).detail);
+    window.addEventListener('ryven-job',update);
+    window.dispatchEvent(new Event('ryven-job-request'));
+    return () => window.removeEventListener('ryven-job',update);
+  }, [page]);
+  const showUpdate = () => {
+    if (Capacitor.getPlatform() === 'android') window.dispatchEvent(new Event('ryven-update'));
+    else onApp?.();
+  };
   const storage = 'ryven:announcements:read:' + accountId;
   const [local, setSeen] = useState(() => readIds(storage));
   useEffect(() => {
@@ -76,35 +89,43 @@ export function NotificationBell({ accountId, store, open, onToggle, page = fals
 
   const unread = notices?.filter(notice => !seen.includes(notice.id)) ?? [];
   const visible=(notices??[]).filter(notice=>filter==='all'||(filter==='unread'?!seen.includes(notice.id):filter==='update'?notice.versionCode!==undefined:notice.versionCode===undefined));
-  if(page)return <section className="page eb-screen ef-notifications"><section className="eb-hero"><div className="eb-row"><div><small>Gelen kutun</small><div className="eb-big">{notices?unread.length:'—'} yeni</div><small>{unread.length?'Okunmamış bildirimlerin var.':'Gelen bildirimlerini takip et.'}</small></div><span className="eb-symbol"><Icon name="bell" size={34}/></span></div></section><div className="ef-chips">{[['all','Tümü'],['unread','Okunmamış'],['announcement','Duyurular'],['update','Güncellemeler']].map(([id,label])=><button type="button" key={id} aria-pressed={filter===id} onClick={()=>setFilter(id)}>{label}</button>)}</div><div className="eb-section"><h2>Gelen bildirimler</h2><button type="button" className="ef-textbtn" disabled={!unread.length} onClick={()=>markRead(unread.map(notice=>notice.id))}>Tümünü okundu işaretle</button></div>{failed && notices && <p role="alert">Güncelleme başarısız. Son kayıtlar gösteriliyor.</p>}{visible.map(notice=><details key={notice.id} className="ef-notice" data-unread={!seen.includes(notice.id)} onToggle={event=>{if(event.currentTarget.open&&!seen.includes(notice.id))markRead([notice.id]);}}><summary><span className="eb-symbol"><Icon name="bell"/></span><div><small>{notice.versionCode!==undefined?'Güncelleme':'Duyuru'} · {dateLabel.format(notice.publishedAt)}</small><b>{notice.title}</b><p>{notice.body}</p></div></summary><div className="ef-notice-body"><p>{notice.body}</p><a href={notice.url}>Ayrıntıları aç ↗</a></div></details>)}{!visible.length&&<div className="eb-panel" role="status">{failed?'Bildirimler alınamadı.':notices?'Bildirim bulunamadı.':'Bildirimler yükleniyor…'}</div>}</section>;
-  return <>
-    {!page && <button ref={trigger} type="button" className="round notification-bell" aria-controls={panel} aria-expanded={open}
-      aria-label={unread.length ? `Bildirimler, ${unread.length} okunmamış` : 'Bildirimler'} onClick={onToggle}>
-      <Icon name="bell" />
-      {unread.length > 0 && <span aria-hidden="true" />}
-    </button>}
-    <section id={panel} className={page ? 'card notification-page' : 'card notifications'} aria-label="Bildirimler" hidden={!open} inert={!open}
-      onKeyDown={event => {
-        if (event.key === 'Escape' && onToggle) {
-          onToggle();
-          trigger.current?.focus();
-        }
-      }}>
-      <div className="row between notification-heading">
-        <h2>Bildirimler</h2>
-        {unread.length > 0 && <button type="button" className="secondary"
-          onClick={() => markRead(unread.map(notice => notice.id))}>Tümünü okundu işaretle</button>}
+  useEffect(() => {
+    if (target) setFilter('all');
+  },[target]);
+  const found = !!target && (target.id === 'update-session' ? !!status : visible.some(item => item.id === target.id));
+  useEffect(() => {
+    if (found) document.getElementById('ryven-notice-target')?.scrollIntoView({block:'center'});
+  },[target,found]);
+
+  if (!page) return <button type="button" className="round notification-bell"
+    aria-label={unread.length ? `Bildirimler, ${unread.length} okunmamış` : 'Bildirimler'} onClick={onToggle}>
+    <Icon name="bell" />
+    {unread.length > 0 && <span aria-hidden="true" />}
+  </button>;
+
+  return <section className="page eb-screen ef-notifications">
+    <section className="eb-hero"><div className="eb-row"><div><small>Gelen kutun</small>
+      <div className="eb-big">{notices?unread.length:'—'} yeni</div>
+      <small>{unread.length?'Okunmamış bildirimlerin var.':'Gelen bildirimlerini takip et.'}</small>
+    </div><span className="eb-symbol"><Icon name="bell" size={34}/></span></div></section>
+    {status && <button className="eb-panel" id={target?.id==='update-session'?'ryven-notice-target':undefined}
+      onClick={showUpdate}><Icon name="download"/> {status} · Güncellemeyi görüntüle</button>}
+    <div className="ef-chips">{[['all','Tümü'],['unread','Okunmamış'],['announcement','Duyurular'],['update','Güncellemeler']]
+      .map(([id,label])=><button type="button" key={id} aria-pressed={filter===id} onClick={()=>setFilter(id)}>{label}</button>)}</div>
+    <div className="eb-section"><h2>Gelen bildirimler</h2><button type="button" className="ef-textbtn" disabled={!unread.length}
+      onClick={()=>markRead(unread.map(notice=>notice.id))}>Tümünü okundu işaretle</button></div>
+    {failed && notices && <p role="alert">Güncelleme başarısız. Son kayıtlar gösteriliyor.</p>}
+    {visible.map(notice=><details key={notice.id} className="ef-notice" data-unread={!seen.includes(notice.id)}
+      id={target?.id===notice.id?'ryven-notice-target':undefined}
+      onToggle={event=>{if(event.currentTarget.open&&!seen.includes(notice.id))markRead([notice.id]);}}>
+      <summary><span className="eb-symbol"><Icon name="bell"/></span><div>
+        <small>{notice.versionCode!==undefined?'Güncelleme':'Duyuru'} · {dateLabel.format(notice.publishedAt)}</small>
+        <b>{notice.title}</b><p>{notice.body}</p></div></summary>
+      <div className="ef-notice-body"><p>{notice.body}</p>
+        {notice.versionCode!==undefined && <button className="ef-textbtn" onClick={showUpdate}>Güncellemeyi görüntüle</button>}
+        <a href={notice.url}>GitHub’da aç ↗</a>
       </div>
-      {!notices?.length && <p className="muted" role="status">{failed ? 'Bildirimler alınamadı.' : notices ? 'Yeni bildirimin yok.' : 'Bildirimler yükleniyor…'}</p>}
-      {!!notices?.length && <ul className="notification-list">
-        {notices.map(notice => <li key={notice.id}>
-          <a href={notice.url} data-unread={!seen.includes(notice.id)} onClick={() => markRead([notice.id])}>
-            <strong>{notice.title}</strong>
-            <time dateTime={new Date(notice.publishedAt).toISOString()}>{dateLabel.format(notice.publishedAt)}</time>
-            <p>{notice.body}</p>
-          </a>
-        </li>)}
-      </ul>}
-    </section>
-  </>;
+    </details>)}
+    {!visible.length&&<div className="eb-panel" role="status">{failed?'Bildirimler alınamadı.':notices?'Bildirim bulunamadı.':'Bildirimler yükleniyor…'}</div>}
+  </section>;
 }

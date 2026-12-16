@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 
-const version = process.env.RYVEN_ANDROID_VERSION ?? '0.6.6';
+const version = process.env.RYVEN_ANDROID_VERSION ?? '0.7.0';
 const match = /^(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})$/.exec(version);
 if (!match) throw new Error('RYVEN_ANDROID_VERSION must be major.minor.patch (each 0–999).');
 const [, major, minor, patch] = match.map(Number);
@@ -31,12 +31,27 @@ writeFileSync(buildPath, build
   .replace(/^    implementation "(?:androidx\.work:work-runtime|com\.google\.firebase:firebase-messaging):[^"]+"\n/gm, '')
   .replace(/^dependencies \{\n/m, `dependencies {\n${notificationDependencies}\n`));
 
-for (const source of ['UpdateTransfer.java', 'UpdatePlugin.java', 'MainActivity.java', 'DynamicColorPlugin.java', 'AnnouncementNotificationsPlugin.java', 'AnnouncementWorker.java', 'AnnouncementMessagingService.java']) {
+for (const source of ['UpdateWorker.java', 'UpdateTransfer.java', 'UpdatePlugin.java', 'MainActivity.java', 'DynamicColorPlugin.java', 'AnnouncementNotificationsPlugin.java', 'AnnouncementWorker.java', 'AnnouncementMessagingService.java']) {
   copyFileSync(`native/android/${source}`, `android/app/src/main/java/xyz/wupard/ryven/${source}`);
 }
 
 const manifestPath = 'android/app/src/main/AndroidManifest.xml';
 let manifest = readFileSync(manifestPath, 'utf8');
+if (!manifest.includes('android.permission.FOREGROUND_SERVICE_DATA_SYNC')) {
+  manifest = manifest.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ')
+    .replace('    <application', `    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <application`)
+    .replace('    </application>', `        <service android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync" tools:node="merge" />
+    </application>`);
+  writeFileSync(manifestPath, manifest);
+}
+const paths = 'android/app/src/main/res/xml/file_paths.xml';
+const provider = readFileSync(paths, 'utf8');
+if (!provider.includes('name="updates"')) {
+  writeFileSync(paths, provider.replace('</paths>', '    <files-path name="updates" path="updates/" />\n</paths>'));
+}
 if (!manifest.includes('android.permission.REQUEST_INSTALL_PACKAGES')) {
   manifest = manifest.replace('    <application', '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application');
   writeFileSync(manifestPath, manifest);

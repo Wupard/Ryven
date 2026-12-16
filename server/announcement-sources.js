@@ -13,7 +13,7 @@ export function updateNotice(release) {
   return [{
     id: release.tag_name,
     title: 'Ryven ' + version + ' yayında',
-    body: 'Yeni Android sürümünü ve sürüm notlarını GitHub’da görebilirsin.',
+    body: 'Sürüm notlarını incelemek için Ryven’de Güncelleme Merkezi’ni aç.',
     publishedAt,
     url: repositoryUrl + '/releases/tag/' + release.tag_name,
     versionCode: major * 1_000_000 + minor * 1_000 + patch,

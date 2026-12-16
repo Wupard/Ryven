@@ -1,3 +1,4 @@
+import packageReady from "@material-symbols/svg-400/rounded/package_2.svg?raw";
 import download from '@material-symbols/svg-400/rounded/download.svg?raw';
 import edit from '@material-symbols/svg-400/rounded/edit.svg?raw';
 import info from '@material-symbols/svg-400/rounded/info.svg?raw';
@@ -27,5 +28,5 @@ import scan from '@material-symbols/svg-400/rounded/document_scanner.svg?raw';
 import barcode from '@material-symbols/svg-400/rounded/barcode_scanner.svg?raw';
 
 export const symbols = {
-  download, edit, info, home, dumbbell, food, person, chart, user, settings, search, bell, calendar, clock, layers, weight, fat, muscle, flame, check, chevron, back, play, more, plus, scan, barcode,
+  packageReady, download, edit, info, home, dumbbell, food, person, chart, user, settings, search, bell, calendar, clock, layers, weight, fat, muscle, flame, check, chevron, back, play, more, plus, scan, barcode,
 };

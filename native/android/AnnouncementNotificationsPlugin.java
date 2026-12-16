@@ -18,6 +18,34 @@ import java.util.concurrent.TimeUnit;
 
 @CapacitorPlugin(name = "AnnouncementNotifications")
 public final class AnnouncementNotificationsPlugin extends Plugin {
+    // Keep the destination until an authenticated workspace is listening.
+    private final Object routeLock = new Object();
+
+    @Override protected void handleOnNewIntent(android.content.Intent intent) {
+        if (intent == null || intent.getBooleanExtra("ryvenRouted",false) || (intent.getFlags() & android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        String id = intent.getStringExtra("ryvenNotice");
+        // Capacitor Local Notifications 8 uses this spelling for reminder taps.
+        if (id == null && !intent.hasExtra("LocalNotficationObject") && !intent.hasExtra("google.message_id")) return;
+        synchronized (routeLock) {
+            getContext().getSharedPreferences("notificationRoute", 0).edit()
+                .putString("pending", id == null ? "local" : id).apply();
+            intent.putExtra("ryvenRouted",true);
+        }
+        notifyListeners("inbox", new JSObject());
+    }
+
+    @PluginMethod public void takeRoute(PluginCall call) {
+        synchronized (routeLock) {
+            var routes = getContext().getSharedPreferences("notificationRoute", 0);
+            var result = new JSObject();
+            if (routes.contains("pending")) {
+                result.put("id", routes.getString("pending", ""));
+                routes.edit().remove("pending").apply();
+            }
+            call.resolve(result);
+        }
+    }
+
     private static final String WORK = "ryven-announcements";
     private static final String REFRESH = "ryven-announcements-refresh";
 
