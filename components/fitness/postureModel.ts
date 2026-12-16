@@ -52,36 +52,43 @@ export function step(
     note: '',
   };
 }
+// Stable IDs outside the old 0–5 range and below the planner's generated IDs.
+function recommended(id: number, name: string, region: string, reps: number, cue: string, sides = false, sets = 2): Step {
+  return { ...step(name, region, sets, reps, cue, reps ? 0 : 30, 0, sides, id), rest: 60, template: true };
+}
 export const templates = {
   morning: [
-    step('Chin Tuck', 'Boyun', 2, 10, 'Çeneni eğmeden geriye çek.', 0, 5),
-    step('Wall Slide', 'Omuz', 2, 12, 'Kollarını duvar boyunca kaydır.'),
-    step('Cat Cow', 'Omurga', 1, 12, 'Dört ayakta sırtını sırayla yuvarla ve aç.'),
-    step('Dead Bug', 'Merkez', 2, 10, 'Sırtüstü yat, zıt kol ve bacağı uzat.', 0, 0, true),
-    step('Glute Bridge', 'Kalça', 2, 15, 'Ayaklarını yere basarak kalçanı kaldır.'),
-    step('Short Foot Exercise', 'Ayak kavsi', 2, 10, 'Parmaklarını kıvırmadan ayak kavisini kaldır.', 0, 5),
-    step('Single Leg Balance', 'Denge', 2, 0, 'Destek yanında tek ayakta dengede kal.', 30, 0, true),
+    recommended(20, 'Chin Tuck', 'Boyun', 12, 'Başını eğmeden çeneni geriye çek ve bırak.'),
+    recommended(21, 'Supine Chin Tuck', 'Boyun', 10, 'Sırtüstü yat, başını kaldırmadan çeneni hafifçe geri çek.'),
+    recommended(22, 'Wall Slide', 'Omuz', 12, 'Kollarını duvar boyunca yukarı kaydır ve indir.'),
+    recommended(23, 'Cat Cow', 'Omurga', 10, 'Dört ayakta sırtını sırayla yuvarla ve aç.', false, 1),
+    recommended(24, 'Dead Bug', 'Merkez', 10, 'Sırtüstü yat, bir bacağını ve karşı kolunu uzatıp geri getir.', true),
+    recommended(25, 'Glute Bridge', 'Kalça', 15, 'Ayaklarını yere basarak kalçanı kaldır ve yavaşça indir.'),
+    recommended(26, 'Short Foot', 'Ayak kavsi', 0, 'Parmaklarını kıvırmadan ayak kavisini hafifçe kaldır ve koru.'),
   ],
   evening: [
-    step('Doorway Chest Stretch', 'Göğüs', 2, 0, 'Ön kollarını kapı kenarına koy ve hafifçe öne eğil.', 30),
-    step('Thoracic Extension', 'Üst sırt', 2, 10, 'Sandalye arkalığında üst sırtını yavaşça aç.'),
-    step('Supine Chin Tuck', 'Boyun', 2, 10, 'Sırtüstü yatarken çeneni hafifçe geri çek.', 0, 5),
-    step(
-      'Half Kneeling Hip Flexor Stretch',
-      'Kalça',
-      2,
-      0,
-      'Bir dizin yerde, gövden dikken kalçanı öne taşı.',
-      30,
-      0,
-      true,
-    ),
-    step('Posterior Pelvic Tilt', 'Pelvis', 2, 15, 'Sırtüstü yatıp bel boşluğunu hafifçe azalt.'),
-    step('Clamshell', 'Kalça', 2, 15, 'Yan yat, ayaklar bitişikken üst dizini aç.', 0, 0, true),
-    step('Calf Stretch', 'Baldır', 2, 0, 'Duvara yaslanıp arkadaki topuğu yerde tut.', 30, 0, true),
-    step('Toe Yoga', 'Ayak', 2, 10, 'Başparmağı ve diğer parmakları sırayla kaldır.'),
+    recommended(27, 'Single Leg Balance', 'Denge', 0, 'Sağlam bir desteğin yanında tek ayakta dengede kal.', true),
+    recommended(28, 'Doorway Chest Stretch', 'Göğüs', 0, 'Ön kollarını kapı kenarlarına koy ve hafifçe öne ilerle.'),
+    recommended(29, 'Thoracic Extension', 'Üst sırt', 12, 'Sandalye arkalığında üst sırtını yavaşça aç ve geri dön.'),
+    recommended(30, 'Hip Flexor Stretch', 'Kalça', 0, 'Bir dizin yerde, gövden dikken kalçanı öne taşı.', true),
+    recommended(31, 'Posterior Pelvic Tilt', 'Pelvis', 15, 'Sırtüstü yatıp bel boşluğunu hafifçe azalt ve serbest bırak.'),
+    recommended(32, 'Clamshell', 'Kalça', 15, 'Yan yat, ayaklar bitişikken üst dizini açıp kapat.', true),
+    recommended(33, 'Calf Stretch', 'Baldır', 0, 'Duvara yaslanıp arkadaki topuğu yerde tut.', true),
+    recommended(34, 'Toe Yoga', 'Ayak', 12, 'Başparmağı ve diğer parmakları sırayla kaldırıp indir.'),
   ],
 };
+
+export function migratePosture(account: Account, date: string): Account {
+  if ((account.postureProgram?.version ?? 0) >= 2) return account;
+  return { ...account, postureProgram: { version: 2, since: date } };
+}
+
+function isDefault(items: RoutineStep[] | undefined, p: RoutinePeriod) {
+  const expected = defaultRoutines[p];
+  return items === undefined || (Array.isArray(items) && items.length === expected.length &&
+    items.every((item, i) => item?.exercise === expected[i].exercise && item.seconds === 60 &&
+      Object.keys(item).every(key => key === 'exercise' || key === 'seconds')));
+}
 export function copyStep(item: Step): Step {
   return { ...item, exercise: step('', '', 1, 1, '').exercise };
 }
@@ -111,6 +118,10 @@ export function postureRoutine(
       (s) => s && typeof s.name === 'string' && Number.isInteger(s.exercise) && s.sets > 0,
     );
   const legacy = account.routines?.[p];
+  // Dated plans always win. Keep a started legacy period on its original targets.
+  const since = account.postureProgram?.since ?? dayKey();
+  const started = completedPosture(account.fitness?.days?.[date] ?? {}, p).some(id => id >= 0 && id < 6);
+  if (date >= since && !started && isDefault(legacy, p)) return templates[p];
   const items = Array.isArray(legacy) ? legacy : defaultRoutines[p];
   return items.flatMap((item) => {
     const id = item?.exercise;
@@ -134,11 +145,19 @@ export function postureRoutine(
     ];
   });
 }
+export function completedSets(day: Day, period: RoutinePeriod, x: Step) {
+  if (completedPosture(day, period).includes(x.exercise)) return x.sets;
+  return Math.min(x.sets, Math.max(0, day.postureSets?.[period]?.[x.exercise] ?? 0));
+}
+
 export function postureProgress(account: Account, day: Day, date = dayKey()) {
   return slots.map((period) => {
     const steps = postureRoutine(account, period, date);
-    const done = steps.filter((s) => completedPosture(day, period).includes(s.exercise)).length;
-    return { period, steps, done, total: steps.length, complete: steps.length > 0 && done === steps.length };
+    const counts = steps.map(x => completedSets(day, period, x));
+    const done = steps.filter((x, i) => counts[i] === x.sets).length;
+    const sets = counts.reduce((n, count) => n + count, 0);
+    const target = steps.reduce((n, x) => n + x.sets, 0);
+    return { period, steps, done, sets, target, total: steps.length, complete: steps.length > 0 && done === steps.length };
   });
 }
 export function percentage(done: number, total: number) {
@@ -240,7 +259,8 @@ export function setExercise(
         ...fitness,
         days: {
           ...fitness.days,
-          [date]: { ...day, postureRoutines: { ...day.postureRoutines, [period]: list } },
+          [date]: { ...day, postureSets: { ...day.postureSets,
+            [period]: { ...day.postureSets?.[period], [exercise]: 0 } }, postureRoutines: { ...day.postureRoutines, [period]: list } },
         },
       },
     };

@@ -1,9 +1,10 @@
+import type { PostureStore } from './postureSync';
 import { Bell, CalendarDays, Check, ChevronDown, Clock3, Flame, History, Pencil, Play } from 'lucide-react';
 import { PeriodIcon, Ring, RoutineList } from './RoutineUI';
 import React, { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { dateLabel, type FitnessStore, type RoutinePeriod } from './data';
+import { dateLabel, type RoutinePeriod } from './data';
 import {
   periods,
   slots,
@@ -12,7 +13,7 @@ import {
   postureStats,
   postureProgress,
   postureRoutine,
-  completedPosture,
+  completedSets,
   estimate,
 } from './postureModel';
 import { Planner } from './PosturePlanner';
@@ -32,7 +33,7 @@ export function Posture({
   initial,
   reminderError,
 }: {
-  store: FitnessStore;
+  store: PostureStore;
   date: string;
   scope: string;
   initial?: RoutinePeriod;
@@ -46,6 +47,8 @@ export function Posture({
     stats = postureStats(store.account, date);
   const total = counts.reduce((n, x) => n + x.total, 0),
     done = counts.reduce((n, x) => n + x.done, 0);
+  const sets = counts.reduce((n, x) => n + x.sets, 0);
+  const target = counts.reduce((n, x) => n + x.target, 0);
   const current = counts.find((x) => x.period === session);
   const disabled = store.saving || store.status !== 'ready';
   const reminders = store.account.postureReminders;
@@ -70,14 +73,18 @@ export function Posture({
   const pending = counts.filter(routine => routine.total && !routine.complete);
   const next = pending.find(routine => routine.done || readWorkoutDraft(scope + ':posture:' + date + ':' + routine.period)) ?? pending[0];
   const remaining = counts.reduce((seconds, routine) => {
-    const checked = completedPosture(day, routine.period);
-    return seconds + routine.steps.reduce((n, step) => n + (checked.includes(step.exercise) ? 0 : estimate(step)), 0);
+    return seconds + routine.steps.reduce((n, step) => {
+      const left = step.sets - completedSets(day, routine.period, step);
+      const active = store.rest?.owner === [date, routine.period, step.exercise].join(':');
+      const rest = active ? Math.max(0, Math.ceil((store.rest!.deadline - Date.now()) / 1000)) : 0;
+      return n + (left ? estimate({ ...step, sets: left }) + rest : 0);
+    }, 0);
   }, 0);
   if (current?.total)
     return (
       <section className="page posture-hub">
         <GuidedPosture
-          key={current.period}
+          key={current.period + current.steps.map(x => x.exercise).join()}
           period={current.period}
           steps={current.steps}
           store={store}
@@ -90,19 +97,20 @@ export function Posture({
   return (
     <section className="page posture-hub">
       <section className="routine-overview">
-        <Ring fraction={total ? done / total : 0}>
-          {total ? <b>{percentLabel(percentage(done, total))}</b> : <Clock3/>}
+        <Ring fraction={target ? sets / target : 0}>
+          {total ? <b>{percentLabel(percentage(sets, target))}</b> : <Clock3/>}
         </Ring>
         <div>
           <small>{dateLabel(new Date(date + 'T12:00:00'))}</small>
-          <h2>{!total ? 'Dinlenme günü' : done === total ? 'Gün tamamlandı' : done + ' / ' + total + ' hareket'}</h2>
+          <h2>{!total ? 'Dinlenme günü' : done + ' / ' + total + ' hareket'}</h2>
           <div className="routine-facts">
+            {!!target && <span>{sets} / {target} set</span>}
             {!!remaining && <span><Clock3 size={15}/>≈ {Math.ceil(remaining / 60)} dk kaldı</span>}
             <span><Flame size={16}/>{stats.streak} günlük seri</span>
           </div>
         </div>
       </section>
-      {counts.map(({ period, steps, done, total, complete }) => {
+      {counts.map(({ period, steps, done, total, complete, sets, target }) => {
         const partial = readWorkoutDraft(scope + ':posture:' + date + ':' + period);
         const minutes = Math.ceil(steps.reduce((n, step) => n + estimate(step), 0) / 60);
         return (
@@ -111,14 +119,14 @@ export function Posture({
               <PeriodIcon period={period}/>
               <div>
                 <h2>{periods[period]} rutini</h2>
-                <small>{total ? minutes + ' dk · ' + done + '/' + total + ' hareket' : 'Dinlenme'}</small>
+                <small>{total ? minutes + ' dk · ' + done + '/' + total + ' hareket · ' + sets + '/' + target + ' set' : 'Dinlenme'}</small>
               </div>
-              <button className="routine-icon" aria-label={periods[period] + ' rutinini düzenle'}
+              <button className="routine-icon" disabled={disabled} aria-label={periods[period] + ' rutinini düzenle'}
                 onClick={() => edit({ period, index: planDayIndex(date) })}><Pencil size={18}/></button>
             </div>
             {!!total && <>
               {complete ? <div className="routine-complete"><Check size={18}/>Tamamlandı</div> :
-                <button className="primary" disabled={disabled} onClick={() => start(period)}>
+                <button className="primary" onClick={() => start(period)}>
                   <Play size={17} fill="currentColor"/>{done || partial ? 'Devam et' : 'Rutini başlat'}
                 </button>}
               <details className="routine-preview">
@@ -141,7 +149,7 @@ export function Posture({
                   {dayName} <small>{record ? record.done + '/' + record.total : key > date ? '' : '—'}</small>
                 </b>
                 {slots.map((period) => (
-                  <button key={period} aria-label={dayName + " " + periods[period] + " rutinini düzenle"} onClick={() => edit({ period, index })}>
+                  <button disabled={disabled} key={period} aria-label={dayName + " " + periods[period] + " rutinini düzenle"} onClick={() => edit({ period, index })}>
                     {periods[period]} ·{' '}
                     {postureRoutine(store.account, period, shiftDate(date, 7), index).length || 'Ara'}
                   </button>

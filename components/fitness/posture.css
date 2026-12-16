@@ -208,15 +208,54 @@
 .routine-history dd { margin: 0; font-size: 18px; font-weight: 650; }
 .routine-record { display: flex; justify-content: space-between; padding-block: 6px; font-variant-numeric: tabular-nums; }
 
-.posture-help {
+.wfit-design :is(.routine-list, .routine-focus, .posture-sheet) .posture-help {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
-  padding-inline: 12px;
-  border-radius: 24px;
-  background: color-mix(in srgb, currentColor 10%, transparent);
-  font-size: .85rem;
-  font-weight: 600;
-  white-space: nowrap;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 14px;
+  border-radius: 18px;
+  color: var(--text);
+  background: rgb(234 35 44 / 10%);
+  font-size: 14px;
+  font-weight: 620;
+  text-decoration: none;
 }
+.posture-help svg { color: #c51b24; flex: none; }
+[data-theme=dark] .posture-help svg { color: #ff8588; }
 .routine-list .posture-help { grid-column: 2; justify-self: start; }
+.wfit-design .dialog.posture-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  margin: 0 auto;
+  width: min(100%, 540px);
+  max-height: 88dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 28px 28px 0 0;
+  padding: 22px 22px calc(24px + env(safe-area-inset-bottom));
+  background: var(--card);
+  color: var(--text);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.posture-sheet dt { margin-top: 14px; font-weight: 670; color: var(--md-primary); }
+.posture-sheet dd { margin: 2px 0; }
+.wfit-design .posture-sheet p { margin: 16px 0; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .posture-help { transition: transform .16s ease-out, background-color .16s; }
+  .wfit-design .posture-help:active { transform: scale(.96); background-color: rgb(234 35 44 / 17%); }
+  .posture-sheet[open] { animation: sheet-in .22s ease-out; }
+  @keyframes sheet-in { from { transform: translateY(30px); opacity: .4; } }
+}
+.wfit-design .routine-focus > .routine-toggle { margin: 4px auto 8px; }
+.wfit-design .routine-focus .posture-sheet { text-align: start; }
+.wfit-design .posture-sheet h2 { margin: 0; font-size: 22px; }
+.wfit-design .routine-session .primary:disabled { opacity: .62; }
+@media (max-height: 700px) {
+  .wfit-design .routine-focus .routine-ring { width: 148px; }
+  .routine-focus { margin-top: 10px; }
+  .wfit-design .routine-focus h2 { margin-block: 4px; }
+}

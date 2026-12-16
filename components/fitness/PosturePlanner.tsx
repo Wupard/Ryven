@@ -36,7 +36,8 @@ export function Planner({
   const key = routineKey(index, period);
   const started =
     index === planDayIndex(date) &&
-    (!!completedPosture(store.data.days?.[date] ?? {}, period).length ||
+    (!!Object.values(store.data.days?.[date]?.postureSets?.[period] ?? {}).some(Boolean) ||
+      !!completedPosture(store.data.days?.[date] ?? {}, period).length ||
       !!readWorkoutDraft(scope + ':posture:' + date + ':' + period));
   const effective = started ? shiftDate(date, 1) : date;
   const [original] = useState(() => postureRoutine(store.account, period, effective, index));
@@ -82,7 +83,8 @@ export function Planner({
             JSON.stringify(postureRoutine(prev, period, effective, index)) !== JSON.stringify(original) ||
             (!started &&
               index === planDayIndex(date) &&
-              completedPosture(prev.fitness?.days?.[date] ?? {}, period).length)
+              (Object.values(prev.fitness?.days?.[date]?.postureSets?.[period] ?? {}).some(Boolean) ||
+                completedPosture(prev.fitness?.days?.[date] ?? {}, period).length))
           )
             throw Error('Plan changed');
           const current = prev.postureSchedule ?? {};

@@ -1,3 +1,5 @@
+import { postureAlarm } from './restNotification';
+import { usePostureSync } from './postureSync';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { User, ViewState } from '../../types';
@@ -138,7 +140,9 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
     document.addEventListener('visibilitychange', sync);
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', sync); };
   }, []);
-  const reminderError = usePostureReminders(store,keyDate);
+  const draftScope = workoutDraftScope(user.id, store.account.resetId);
+  const posture = usePostureSync(store, draftScope, keyDate);
+  const reminderError = usePostureReminders(posture,keyDate);
   const [routine,setRoutine] = useState<'morning'|'evening'>();
   useEffect(() => {
     if (view === 'posture' && store.status === 'ready') setRoutine(undefined);
@@ -159,7 +163,6 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
   const ready = store.status === 'ready';
   const settings = { ...defaultSettings, ...store.account.settings };
   const appearance = useMaterialAppearance(settings);
-  const draftScope = workoutDraftScope(user.id, store.account.resetId);
   const workout = useActiveWorkoutSession(draftScope, store);
   const activeSession = workout.session;
   const profile = { ...user, photoUrl: store.account.photoUrl ?? user.photoUrl };
@@ -203,7 +206,7 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
           <img className="avatar" src={profile.photoUrl || `${import.meta.env.BASE_URL}fitness/avatar.webp`} alt="" />
         </button>
       </header>
-      {view === 'dashboard' && store.status !== 'loading' && <Home onRoutine={period=>{ navigate('posture');setRoutine(period); }} store={store} date={keyDate} name={profile.name} hasActiveSession={Boolean(activeSession)} onNavigate={navigate} onHistory={() => {
+      {view === 'dashboard' && store.status !== 'loading' && <Home onRoutine={period=>{ navigate('posture');setRoutine(period); }} store={posture} date={keyDate} name={profile.name} hasActiveSession={Boolean(activeSession)} onNavigate={navigate} onHistory={() => {
         navigate('progress');
         setOpenHistory(true);
       }} onStart={() => {
@@ -219,16 +222,17 @@ export function FitnessShell({ user, view: requestedView, onNavigate, store }: P
         <button type="button" className="primary" onClick={() => profileAppearance.current?.close()}>Tamam</button>
       </DismissibleDialog>}
       {store.status === 'loading' && ['dashboard','workout','progress','nutrition','posture','notes'].includes(view) && <LoadingSkeleton screen={view} />}
-      {!ready && store.status !== 'loading' && view !== 'workout' && view !== 'app' && view !== 'notifications' && <p className="fitness-status" role="status">{store.status === 'offline' ? 'Çevrimdışısın. Kayıt eklemek için bağlantını kontrol et.' : 'Kayıtlar alınamadı.'}</p>}
+      {!ready && store.status !== 'loading' && view !== 'workout' && view !== 'app' && view !== 'notifications' && <p className="fitness-status" role="status">{store.status === 'offline' ? view === 'posture' ? 'Çevrimdışısın. Setler bağlantı gelince eşitlenecek.' : 'Çevrimdışısın. Kayıt eklemek için bağlantını kontrol et.' : 'Kayıtlar alınamadı.'}</p>}
       {store.status === 'error' && <button className="secondary" onClick={store.reloadAccount}>Kayıtları yeniden yükle</button>}
       <Feedback className="fitness-status" message={store.error} />
       <RestAlert deadline={activeSession?.restUntil} />
+      {store.status !== 'loading' && <RestAlert deadline={posture.rest?.deadline} alarm={postureAlarm} />}
       {workout.failed && view !== 'workout' && ready && <button type="button" className="secondary" disabled={store.saving}
         onClick={workout.retrySave}>Setleri eşitlemeyi yeniden dene</button>}
       {ready && view === 'nutrition' && <Nutrition store={store} />}
       {view === 'workout' && store.status !== 'loading' && <Workout key={JSON.stringify([profile.id, store.account.resetId, keyDate])}
         accountId={profile.id} store={store} workout={workout} date={keyDate} startDay={startDay} onStarted={consumeStart} />}
-      {ready && view === 'posture' && <Posture key={keyDate} scope={draftScope} reminderError={reminderError} initial={routine} store={store} date={keyDate} />}
+      {(ready || store.status === 'offline') && view === 'posture' && <Posture key={keyDate} scope={draftScope} reminderError={reminderError} initial={routine} store={posture} date={keyDate} />}
       {view === 'progress' && (ready || (store.status !== 'loading' && Boolean(activeSession || store.data.days))) && <Progress store={store} session={activeSession} date={keyDate} showHistory={openHistory} movementRequest={movementRequest} />}
       {view === 'profile' && <AccountProfile user={profile} store={store} onAppearance={()=>profileAppearance.current?.showModal()} onSettings={()=>navigate('settings')} onAbout={()=>navigate('about')} />}
       {view === 'settings' && <AccountSettings user={profile} settings={settings} store={store} />}

@@ -1,8 +1,8 @@
-import { tutorial } from './postureHelp';
+import { TutorialButton } from './TutorialButton';
 import React from 'react';
 import { ChevronDown, Circle, CircleCheck, Moon, Sun } from 'lucide-react';
 import { type FitnessStore, type RoutinePeriod } from './data';
-import { completedPosture, setExercise, type Step } from './postureModel';
+import { completedSets, completedPosture, setExercise, type Step } from './postureModel';
 import { description } from './PosturePlanner';
 import './posture.css';
 
@@ -29,11 +29,15 @@ export function RoutineList({store, date, period, steps}: {
   return <ul className="routine-list">{steps.map(x => {
     const done = checked.includes(x.exercise);
     const Mark = done ? CircleCheck : Circle;
-    const content = <span><b>{x.name}</b><small>{description(x)}</small></span>;
+    const count = completedSets(store.data.days?.[date] ?? {}, period, x);
+    const content = <span><b>{x.name}</b><small>{description(x)}{count > 0 && ' · ' + count + '/' + x.sets + ' set tamamlandı'}</small></span>;
     return <li key={x.exercise}>
       <button type="button" aria-label={x.name + ' tamamlandı'} aria-pressed={done}
-        disabled={store.saving || store.status !== 'ready'}
-        onClick={() => void setExercise(store, date, period, x.exercise, !done)}>
+        disabled={(!done && !!x.seconds && x.sides) || store.saving || store.status !== 'ready'}
+        onClick={() => {
+          if (done || x.sets === 1 || confirm(x.name + ' · Tüm setleri tamamladın mı?'))
+            void setExercise(store, date, period, x.exercise, !done);
+        }}>
         <Mark size={23} aria-hidden/>
       </button>
       {x.instructions || x.note ? <details>
@@ -41,7 +45,7 @@ export function RoutineList({store, date, period, steps}: {
         {x.instructions && <p>{x.instructions}</p>}
         {x.note && <p>Notum · {x.note}</p>}
       </details> : content}
-      <a className="posture-help" target="_blank" rel="noopener noreferrer" href={tutorial(x.name)}>Nasıl yapılır?</a>
+      <TutorialButton step={x}/>
     </li>;
   })}</ul>;
 }

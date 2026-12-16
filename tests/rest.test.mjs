@@ -77,3 +77,14 @@ test('superseded, expired and permission-denied alarms never schedule', async ()
     ['cancel', 42],
   ]);
 });
+test('posture alarms deduplicate independently and cancel on pause or skip', async () => {
+  permission = 'granted';
+  events.length = 0;
+  const { postureAlarm } = await vite.ssrLoadModule('/components/fitness/restNotification.ts');
+  const end = Date.now() + 60000;
+  await postureAlarm.updateRestNotification(end);
+  await postureAlarm.updateRestNotification(end);
+  await postureAlarm.updateRestNotification(end, true);
+  await postureAlarm.updateRestNotification();
+  assert.deepEqual(events, [['cancel',43], ['schedule',43,end,true], ['cancel',43]]);
+});
