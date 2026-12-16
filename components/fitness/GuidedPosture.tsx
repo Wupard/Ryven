@@ -1,3 +1,4 @@
+import { tutorial, timerCue, unlockCue, playCue } from './postureHelp';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { useCountdown, clock } from './SessionTimer';
 import { type FitnessStore, type RoutinePeriod } from './data';
@@ -70,6 +71,8 @@ export function GuidedPosture({
     c = positions[x.exercise] ?? initial;
   const time = c.rest ? x.rest : x.seconds || x.hold;
   const left = useCountdown(c.deadline) ?? c.seconds ?? time;
+  const cue = useRef(timerCue(playCue));
+  useLayoutEffect(() => { cue.current(summary ? undefined : c.deadline, left); }, [summary, c.deadline, left]);
   const locked = useRef(0);
   const update = (cursor: Cursor, target = index) =>
     save(() => ({ elapsedMs: elapsed(), index: target, ids, positions: { ...positions, [x.exercise]: cursor } }));
@@ -80,6 +83,7 @@ export function GuidedPosture({
     update(pause(), i);
   }
   async function progress(action: 'hold' | 'set' | 'exercise' | 'skip') {
+    unlockCue();
     if (Date.now() < locked.current || store.saving) return;
     locked.current = Date.now() + 500;
     if (action === 'skip') {
@@ -161,12 +165,13 @@ export function GuidedPosture({
       <div className="routine-focus" key={x.exercise + '-' + !!c.rest}>
         <small>{c.rest ? 'Sıradaki · ' + x.name : [x.region, description(x)].filter(Boolean).join(' · ')}</small>
         <h2>{c.rest ? 'Dinlenme' : x.name}</h2>
+        <a className="posture-help" target="_blank" rel="noopener noreferrer" href={tutorial(x.name)}>Nasıl yapılır?</a>
         {!c.rest && x.instructions && <p>{x.instructions}</p>}
         {!c.rest && x.note && <p>Notum · {x.note}</p>}
         <Ring fraction={time ? left / time : c.set / x.sets}>
           {time > 0 ? <>
             <strong role="timer">{clock(left)}</strong>
-            <button className="routine-toggle" onClick={() => update(running ? pause() :
+            <button className="routine-toggle" onClickCapture={unlockCue} onClick={() => update(running ? pause() :
                 { ...c, deadline: Date.now() + (left || time) * 1000 })}>
               <TimerIcon size={16}/>{!left ? 'Yeniden başlat' : running ? 'Duraklat' : c.seconds ? 'Sürdür' : 'Başlat'}
             </button>
