@@ -96,3 +96,17 @@
 .wfit-design .nutrition-log-date { margin: 0; }
 .wfit-design .eb-diet .eb-panel { border: 1px solid var(--border); background: var(--card); color: var(--text); }
 .wfit-design .eb-diet .eb-meal button { color: var(--md-error); }
+
+.wfit-design .eb-diet .nutrition-meal-actions {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+.wfit-design .eb-diet .nutrition-meal-actions button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.wfit-design .eb-diet .nutrition-meal-actions .nutrition-meal-edit { color: var(--nav-ink); }
+.wfit-design .eb-diet .eb-meal > :first-child { min-width: 0; overflow-wrap: anywhere; }

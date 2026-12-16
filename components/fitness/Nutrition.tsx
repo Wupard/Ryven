@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FitnessStore, Goals, dateLabel, dayKey, offsetDate, totals } from './data';
+import { FitnessStore, Goals, Meal, dateLabel, dayKey, offsetDate, totals } from './data';
 import { foods, searchFoods, portion, type Food } from './foodCatalog';
 import './intelligence.css';
 import { MotionList } from './MotionList';
@@ -14,6 +14,14 @@ const targets = [
 ] as const;
 const mealGroups = ['Kahvaltı', 'Öğle', 'Akşam', 'Ara öğün', 'Diğer'];
 const standardMeals = mealGroups.slice(0, 4);
+const mealSeparator = ' · ';
+
+function mealCategory(name: string) {
+  if (name.startsWith('Diğer' + mealSeparator)) return 'Diğer';
+  const normalized = name.toLocaleLowerCase('tr');
+  return standardMeals.find(group => normalized.startsWith(group.toLocaleLowerCase('tr'))) ?? 'Diğer';
+}
+
 
 function readGoals(form: FormData): Goals {
   return { kcal: Number(form.get('kcal')), protein: Number(form.get('protein')), carbs: Number(form.get('carbs')), fat: Number(form.get('fat')) };
@@ -57,9 +65,43 @@ export function MealEntryDialog({ store, date, quick, onClose }: {
   </FormDialog>;
 }
 
+function EditMealDialog({ store, date, meal, onClose }: {
+  store: FitnessStore; date: string; meal: Meal; onClose: () => void;
+}) {
+  const category = mealCategory(meal.name);
+  const prefix = category + mealSeparator;
+  const food = meal.name.toLocaleLowerCase('tr').startsWith(prefix.toLocaleLowerCase('tr'))
+    ? meal.name.slice(prefix.length) : meal.name;
+  const [error, setError] = useState('');
+  return <FormDialog open title="Besin kaydını düzenle" onClose={onClose} saving={store.saving}
+    submitDisabled={store.status !== 'ready'} onChange={() => setError('')} onSave={form => {
+      const name = String(form.get('name') ?? '').trim();
+      const group = String(form.get('category'));
+      const macros = readGoals(form);
+      if (!name || !mealGroups.includes(group) || Object.values(macros).some(value => !Number.isFinite(value) || value < 0)) {
+        setError('Besin adını ve değerlerini kontrol et.');
+        return Promise.resolve(false);
+      }
+      const updatedName = group === category && name === food ? meal.name : group + mealSeparator + name;
+      return store.updateDay(date, previous => ({
+        ...previous,
+        meals: previous.meals?.map(entry => entry.id === meal.id ? { ...entry, ...macros, name: updatedName } : entry) ?? [],
+      }));
+    }}>
+    <p className="muted nutrition-log-date">{dateLabel(new Date(date + 'T12:00:00'))}</p>
+    <label>Öğün<select name="category" defaultValue={category}>
+      {mealGroups.map(group => <option key={group}>{group}</option>)}
+    </select></label>
+    <label>Besin adı<input name="name" defaultValue={food} required /></label>
+    <GoalFields values={meal} />
+    <Feedback message={error || store.error} />
+  </FormDialog>;
+}
+
 export function Nutrition({ store }: { store: FitnessStore }) {
   const [offset, setOffset] = useState(0);
   const [dialog, setDialog] = useState<'meal' | 'quick' | 'goals' | 'date'>();
+  const [editing, setEditing] = useState<{ date: string; meal: Meal }>();
   const [removing, setRemoving] = useState<string>();
   const selected = offsetDate(offset);
   const key = dayKey(selected);
@@ -68,8 +110,6 @@ export function Nutrition({ store }: { store: FitnessStore }) {
   const goals = store.data.goals;
   const percent = goals?.kcal ? Math.round(intake.kcal / goals.kcal * 100) : undefined;
   const remaining = goals?.kcal ? goals.kcal - intake.kcal : undefined;
-  const classify = (name: string) => standardMeals.find(group =>
-    name.toLocaleLowerCase('tr').startsWith(group.toLocaleLowerCase('tr'))) ?? 'Diğer';
   return <section className="page eb-screen eb-diet" aria-label="Beslenme">
     <section className="nutrition-overview" aria-labelledby="nutrition-overview-title">
       <div className="nutrition-date">
@@ -111,16 +151,21 @@ export function Nutrition({ store }: { store: FitnessStore }) {
     </section>
     <div className="eb-section"><h2>Öğünler</h2><button type="button" className="eb-primary" onClick={() => setDialog('meal')}>＋ Besin ekle</button></div>
     {mealGroups.map(group => {
-      const entries = meals.filter(meal => classify(meal.name) === group);
+      const entries = meals.filter(meal => mealCategory(meal.name) === group);
       if (group === 'Diğer' && !entries.length) return null;
       return <section className="eb-panel" key={group}>
         <div className="eb-row"><h3>{group}</h3><small>{format.format(totals(entries).kcal)} kcal</small></div>
         <MotionList rows={entries.map(meal => <div key={meal.id} className="eb-meal">
           <div><b>{meal.name}</b><small>{meal.kcal} kcal · P {meal.protein} g · K {meal.carbs} g · Y {meal.fat} g</small></div>
-          <button type="button" aria-label={meal.name + ' sil'} onClick={() => setRemoving(meal.id)}>×</button>
+          <div className="nutrition-meal-actions">
+            <button type="button" className="nutrition-meal-edit" aria-label={meal.name + ' düzenle'} aria-haspopup="dialog"
+              disabled={store.status !== 'ready' || store.saving} onClick={() => setEditing({ date: key, meal })}><Icon name="edit" size={18} /></button>
+            <button type="button" aria-label={meal.name + ' sil'} onClick={() => setRemoving(meal.id)}>×</button>
+          </div>
         </div>)} empty={<p className="muted">Henüz besin eklenmedi.</p>} />
       </section>;
     })}
+    {editing && <EditMealDialog store={store} {...editing} onClose={() => setEditing(undefined)} />}
     {(dialog === 'meal' || dialog === 'quick') && <MealEntryDialog store={store} date={key}
       quick={dialog === 'quick'} onClose={() => setDialog(undefined)} />}
     {dialog === 'goals' && <FormDialog open title="Günlük hedefler" onClose={() => setDialog(undefined)}
