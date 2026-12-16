@@ -6,7 +6,7 @@ previous_apk=$2
 package=xyz.wupard.ryven
 activity="$package/.MainActivity"
 fixture="files/ryven-upgrade-fixture"
-marker="ryven-0.4.5-upgrade-$(date +%s)"
+marker="ryven-upgrade-$(date +%s)"
 
 verify_launch() {
   adb logcat -c
@@ -28,14 +28,30 @@ verify_version() {
   grep -Fq "versionName=$2" <<< "$metadata"
 }
 
+metadata() {
+  "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$1" | sed -n "s/^package: name='xyz.wupard.ryven' versionCode='\([0-9]*\)' versionName='\([^']*\)'.*/\1 \2/p"
+}
+read -r current_code current_name <<< "$(metadata "$apk")"
+read -r previous_code previous_name <<< "$(metadata "$previous_apk")"
+test "$current_code" -gt "$previous_code"
 test "$(adb shell getprop ro.build.version.sdk)" = 35
 adb install "$apk"
-verify_version 4006 0.4.6
+verify_version "$current_code" "$current_name"
 verify_launch
+# Confirm the target declares the install permission and Android can revoke/grant it.
+adb shell dumpsys package "$package" > /tmp/ryven-package.txt
+grep -Fq android.permission.REQUEST_INSTALL_PACKAGES /tmp/ryven-package.txt
+for mode in deny allow default; do
+  adb shell cmd appops set "$package" REQUEST_INSTALL_PACKAGES "$mode"
+  if [[ "$mode" != default ]]; then
+    ops="$(adb shell cmd appops get "$package" REQUEST_INSTALL_PACKAGES)"
+    grep -Fq "REQUEST_INSTALL_PACKAGES: $mode" <<< "$ops"
+  fi
+done
 adb uninstall "$package"
 
 adb install "$previous_apk"
-verify_version 4005 0.4.5
+verify_version "$previous_code" "$previous_name"
 verify_launch
 adb shell am force-stop "$package"
 adb root
@@ -46,7 +62,7 @@ app_uid="$(adb shell stat -c %u "$app_dir")"
 adb shell "mkdir -p '$app_dir/files' && printf '%s' '$marker' > '$app_dir/$fixture' && chown '$app_uid' '$app_dir/$fixture'"
 adb shell "test -d '$app_dir/app_webview'"
 adb install -r "$apk"
-verify_version 4006 0.4.6
+verify_version "$current_code" "$current_name"
 test "$(adb shell stat -c %u "$app_dir")" = "$app_uid"
 test "$(adb shell cat "$app_dir/$fixture")" = "$marker"
 adb shell "test -d '$app_dir/app_webview'"

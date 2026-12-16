@@ -1,3 +1,4 @@
+import { tutorial } from './postureHelp';
 import React from 'react';
 import { ChevronDown, Circle, CircleCheck, Moon, Sun } from 'lucide-react';
 import { type FitnessStore, type RoutinePeriod } from './data';
@@ -40,6 +41,7 @@ export function RoutineList({store, date, period, steps}: {
         {x.instructions && <p>{x.instructions}</p>}
         {x.note && <p>Notum · {x.note}</p>}
       </details> : content}
+      <a className="posture-help" target="_blank" rel="noopener noreferrer" href={tutorial(x.name)}>Nasıl yapılır?</a>
     </li>;
   })}</ul>;
 }

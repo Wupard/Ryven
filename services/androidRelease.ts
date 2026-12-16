@@ -5,7 +5,7 @@ export const latestAndroidReleaseUrl = 'https://github.com/Wupard/Ryven/releases
 export const latestApkUrl = `${latestAndroidReleaseUrl}/download/Ryven.apk`;
 
 const releaseApi = 'https://api.github.com/repos/Wupard/Ryven/releases/latest';
-const androidTag = /^android-v(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})$/;
+import { androidRelease } from "./updatePolicy";
 
 async function fetchAndroidVersion() {
   const [installed, latest] = await Promise.all([
@@ -17,21 +17,8 @@ async function fetchAndroidVersion() {
       connectTimeout: 8000,
     }),
   ]);
-  if (latest.status === 404) return { installed: installed.version, update: null, available: false };
-  const match = typeof latest.data?.tag_name === 'string' && androidTag.exec(latest.data.tag_name);
-  const assets: unknown = latest.data?.assets;
-  if (latest.status !== 200 || !match || latest.data?.draft || latest.data?.prerelease) {
-    throw new Error('Invalid Android release');
-  }
-  if (!Array.isArray(assets) || !assets.some(asset => asset?.name === 'Ryven.apk')) {
-    return { installed: installed.version, update: null, available: false };
-  }
-  const [, major, minor, patch] = match.map(Number);
-  const installedBuild = Number(installed.build);
-  if (!Number.isSafeInteger(installedBuild) || installedBuild <= 0) throw new Error('Invalid installed build');
-  const releaseBuild = major * 1_000_000 + minor * 1_000 + patch;
-  const update = releaseBuild > installedBuild ? `${major}.${minor}.${patch}` : null;
-  return { installed: installed.version, update, available: true };
+  if (latest.status !== 200) throw Error("Release unavailable");
+  return { installed: installed.version, ...androidRelease(latest.data, Number(installed.build)) };
 }
 
 let pendingCheck: ReturnType<typeof fetchAndroidVersion> | undefined;

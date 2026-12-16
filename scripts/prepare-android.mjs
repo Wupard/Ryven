@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 
-const version = process.env.RYVEN_ANDROID_VERSION ?? '0.1.0';
+const version = process.env.RYVEN_ANDROID_VERSION ?? '0.6.5';
 const match = /^(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})$/.exec(version);
 if (!match) throw new Error('RYVEN_ANDROID_VERSION must be major.minor.patch (each 0–999).');
 const [, major, minor, patch] = match.map(Number);
@@ -31,12 +31,16 @@ writeFileSync(buildPath, build
   .replace(/^    implementation "(?:androidx\.work:work-runtime|com\.google\.firebase:firebase-messaging):[^"]+"\n/gm, '')
   .replace(/^dependencies \{\n/m, `dependencies {\n${notificationDependencies}\n`));
 
-for (const source of ['MainActivity.java', 'DynamicColorPlugin.java', 'AnnouncementNotificationsPlugin.java', 'AnnouncementWorker.java', 'AnnouncementMessagingService.java']) {
+for (const source of ['UpdateTransfer.java', 'UpdatePlugin.java', 'MainActivity.java', 'DynamicColorPlugin.java', 'AnnouncementNotificationsPlugin.java', 'AnnouncementWorker.java', 'AnnouncementMessagingService.java']) {
   copyFileSync(`native/android/${source}`, `android/app/src/main/java/xyz/wupard/ryven/${source}`);
 }
 
 const manifestPath = 'android/app/src/main/AndroidManifest.xml';
 let manifest = readFileSync(manifestPath, 'utf8');
+if (!manifest.includes('android.permission.REQUEST_INSTALL_PACKAGES')) {
+  manifest = manifest.replace('    <application', '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application');
+  writeFileSync(manifestPath, manifest);
+}
 if (!manifest.includes('android.permission.SCHEDULE_EXACT_ALARM')) {
   manifest = manifest.replace('    <application', '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <application');
   writeFileSync(manifestPath, manifest);
@@ -117,6 +121,7 @@ const plugins = JSON.parse(readFileSync(pluginPath, 'utf8'));
 const availablePlugins = existsSync(firebaseConfigPath) ? plugins
   : plugins.filter(plugin => plugin.pkg !== '@capacitor-firebase/authentication');
 availablePlugins.push(
+  { pkg: 'ryven', classpath: 'xyz.wupard.ryven.UpdatePlugin' },
   { pkg: 'ryven', classpath: 'xyz.wupard.ryven.AnnouncementNotificationsPlugin' },
   { pkg: 'ryven', classpath: 'xyz.wupard.ryven.DynamicColorPlugin' },
 );

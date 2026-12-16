@@ -54,3 +54,11 @@ Kurulabilir sürümler [GitHub Releases](https://github.com/Wupard/Ryven/release
 3. `Wupard/Ryven` deposunda **Settings → Webhooks** altında `https://www.wupard.xyz/Ryven/api/announcement-events` adresine `application/json` tipinde, aynı sırrı kullanan bir webhook ekle. **Issues** ve **Releases** olaylarını seç. İzin veren Android cihazlar, yeni `duyuru` etiketli yönetici mesajlarını ve yayımlanan APK sürümlerini alır.
 
 Düzenlemek veya silmek, daha önce cihazlara ulaşmış Android bildirimlerini geri çekmez. Duyuru listesi önbellek yenilendiğinde güncellenir.
+
+### Android yayın standardı
+
+- Önceki kararlı sürümden büyük bir X.Y.Z seç. Her bileşen 0–999 aralığındadır. Sürüm kodu X × 1000000 + Y × 1000 + Z, etiket android-vX.Y.Z ve versionName X.Y.Z olmalıdır.
+- `releases/android-vX.Y.Z.md` dosyasına kısa Türkçe özet, özellik başlıkları ve maddeler ekle. Tarih ve dosya boyutu GitHub Releases üzerinden alınır.
+- Uygulama kimliğini (xyz.wupard.ryven), mevcut ryven imza anahtarını, Firebase yapılandırmasını ve güncelleme protokolünü koru. Etiketi doğrulanmış main kaydına gönder.
+- İmzalı Ryven.apk ve sha256sum biçiminde Ryven.apk.sha256 zorunludur. İmzayı, sürümü, temiz kurulumu ve önceki APK üzerinden veri kaybetmeden yükseltmeyi doğrula. İzin reddi, onay, iptal ve ağ hatasını cihazda dene.
+- Taslağı ancak tüm kontroller geçtikten sonra kararlı son sürüm olarak yayımla. Her iki dosyayı tekrar indir, `sha256sum -c Ryven.apk.sha256` çalıştır ve releases/latest yanıtını kontrol et. İlk kurulumu mevcut uygulamayı kaldırmadan yap.
