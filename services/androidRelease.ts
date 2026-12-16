@@ -31,7 +31,12 @@ async function fetchAndroidVersion() {
   if (!Number.isSafeInteger(installedBuild) || installedBuild <= 0) throw new Error('Invalid installed build');
   const releaseBuild = major * 1_000_000 + minor * 1_000 + patch;
   const update = releaseBuild > installedBuild ? `${major}.${minor}.${patch}` : null;
-  return { installed: installed.version, update, available: true };
+  const asset = assets.find(asset => asset?.name === 'Ryven.apk');
+  if (!Number.isSafeInteger(asset.size) || asset.size <= 0) throw new Error('Invalid APK size');
+  const release = { version: `${major}.${minor}.${patch}`, size: Number(asset.size),
+    date: String(latest.data.published_at ?? ''), notes: String(latest.data.body ?? ''),
+    sha256: typeof asset.digest === 'string' && /^sha256:[a-f0-9]{64}$/.test(asset.digest) ? asset.digest.slice(7) : '' };
+  return { installed: installed.version, update, available: true, release };
 }
 
 let pendingCheck: ReturnType<typeof fetchAndroidVersion> | undefined;
