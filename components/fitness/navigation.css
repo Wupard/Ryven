@@ -375,3 +375,13 @@ html:has(.expressive-sheet[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .wfit-design .expressive-navigation .expressive-dock { transition: none; }
 }
+@media (min-width:761px) {
+  .wfit-design .workspace-header button.round.section-menu { display:none; }
+}
+@media (max-width:390px) {
+  .wfit-design[data-page] > .main > .workspace-header { gap:4px; }
+}
+.wfit-design .expressive-navigation .dock-label {
+  white-space: normal; overflow-wrap:anywhere; line-height:1.08; text-align:center;
+}
+.wfit-design .expressive-navigation .dockrow button:only-child { flex-basis:128px; width:128px; }

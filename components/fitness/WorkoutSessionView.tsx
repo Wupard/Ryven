@@ -1,3 +1,5 @@
+import {sessionOrder, completeExercise, selectExercise} from './activeWorkout';
+import { RearGuide } from './rearDelts';
 import { ArrowLeft, ArrowRight, History, NotebookPen, Pencil, Plus, TriangleAlert } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { type ActiveSession, emptySet, readActiveSet, setActiveWeight } from './activeWorkout';
@@ -79,10 +81,10 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
   defaultRest?: number;
 }) {
   const [error, setError] = useState('');
-  const [removing, setRemoving] = useState<number>();
+  const [removing, setRemoving] = useState<string>();
   const [discarding, setDiscarding] = useState(false);
   const exerciseHeading = useRef<HTMLHeadingElement>(null);
-  const exercise = session.exercises[session.index];
+  const exercise = session.exercises.find(e=>e.id === session.activeId) ?? session.exercises[session.index];
   const timed = exercise.name === exercise.timedOption;
   const rows = session.exercises.flatMap(item => item.rows);
   const done = rows.filter(row => row.done).length;
@@ -118,7 +120,7 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
 
   function select(offset: number) {
     setError('');
-    update(previous => ({ ...previous, index: Math.min(previous.exercises.length - 1, Math.max(0, previous.index + offset)) }));
+    update(previous => selectExercise(previous, previous.exercises[previous.index+offset]?.id));
   }
 
   function selectFromFooter(offset: number) {
@@ -131,11 +133,16 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
 
   function editExercise(change: (previous: typeof exercise) => typeof exercise, rest?: Pick<ActiveSession, 'restUntil' | 'restSetId' | 'restStartedAt'>) {
     if (locked) return;
-    update(previous => ({
-      ...previous,
-      ...rest,
-      exercises: previous.exercises.map((item, index) => index === session.index ? change(item) : item),
-    }));
+    update(previous => {
+      if (previous.activeId !== exercise.id || previous.finish) return previous;
+      const exercises = previous.exercises.map(item => item.id === exercise.id ? change(item) : item);
+      const next = {...previous, ...rest, exercises};
+      if (!completeExercise(exercise) && completeExercise(exercises[previous.index])) {
+        const pending = exercises.find(e=>!completeExercise(e));
+        if (pending) return selectExercise(next, pending.id);
+      }
+      return next;
+    });
   }
 
   return <div className="expressive-workout active-workout-screen">
@@ -144,7 +151,7 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
       <div className="workout-session-label"><span><Icon name="dumbbell" size={17} /> Aktif oturum</span><small>{session.index + 1} / {session.exercises.length} hareket</small></div>
       <h2 ref={exerciseHeading} tabIndex={-1}>{exercise.name}</h2>
       <p className="workout-exercise-target">{exercise.sets} set
-        {timed ? ' · Süreli' : ` · Hedef ${weightTargetReps} tekrar`}
+        {timed ? ' · Süreli' : ` · Hedef ${exercise.target ?? weightTargetReps} tekrar`}
       </p>
       <div className="workout-session-progress">
         <div><small>{done} / {rows.length} set tamamlandı</small>
@@ -158,12 +165,13 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
       </div>
     </section>
 
+    <RearGuide name={exercise.name}/>
     <ExerciseNote key={JSON.stringify([exercise.group, exercise.name])} store={store} name={exercise.name} group={exercise.group} />
     <RestPermissionNotice />
-    {!timed && <WeightSuggestion key={JSON.stringify([exercise.name, session.index, previousSet, advice?.kg])}
+    {!timed && exercise.group !== 'Arka omuz' && <WeightSuggestion key={JSON.stringify([exercise.name, exercise.id, previousSet, advice?.kg])}
       advice={advice} remaining={Boolean(completedSet)} onApply={applySuggestedWeight}
       disabled={locked || busy || exercise.rows.every(row => row.done)} />}
-    {!timed && <WarmupPanel key={exercise.name+session.index} weight={warmWeight} step={exercise.weightStepKg || 2.5}/>}
+    {!timed && <WarmupPanel key={exercise.name+exercise.id} weight={warmWeight} step={exercise.weightStepKg || 2.5}/>}
     <RestCountdown startedAt={session.restStartedAt} deadline={session.restUntil}
       onExtend={() => update(previous => previous.restUntil && previous.restUntil > Date.now()
         ? { ...previous, restUntil: previous.restUntil + 15000 } : previous)}
@@ -189,7 +197,7 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
         }
         return <div className="workout-set-row" key={row.id} data-state={row.done ? 'complete' : index === current ? 'current' : undefined}>
           <button className="workout-set-index" type="button" disabled={locked || exercise.rows.length <= 1} aria-label={`${index + 1}. seti kaldır`}
-            title="Seti kaldır" aria-haspopup="dialog" onClick={() => setRemoving(index)}>{number}</button>
+            title="Seti kaldır" aria-haspopup="dialog" onClick={() => setRemoving(row.id)}>{number}</button>
           <label className="workout-set-field">
             <input aria-label={`Set ${index + 1} kilogram`} type="number" inputMode="decimal" min={0} step="any"
               value={row.kg} readOnly={locked} placeholder="—" onChange={event => {
@@ -225,7 +233,12 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
         </div>;
       })}
     </div>
-    <PreviousSetButton key={JSON.stringify([session.index, exercise.name])}
+    <SessionQueue session={session} choose={id=>{
+      setError('');
+      update(previous=>selectExercise(previous,id));
+      exerciseHeading.current?.scrollIntoView({block:'start'});
+    }}/>
+    <PreviousSetButton key={JSON.stringify([exercise.id, exercise.name])}
       disabled={locked || busy} onLoad={loadPreviousSet} />
     <div className="workout-set-footer">
       <nav className="workout-stepper" aria-label="Hareketler arasında gezin">
@@ -253,12 +266,33 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
     </div>
     <FormDialog saving={false} open={removing !== undefined} title="Set kaldırılsın mı?" submitLabel="Kaldır" onClose={() => setRemoving(undefined)}
       onSave={async () => {
-        const rest = removing !== undefined && session.restSetId === exercise.rows[removing]?.id
+        const rest = removing !== undefined && session.restSetId === removing
           ? { restUntil: undefined, restSetId: undefined } : undefined;
-        editExercise(previous => ({ ...previous, rows: previous.rows.filter((_, index) => index !== removing) }), rest);
+        editExercise(previous => ({ ...previous, rows: previous.rows.filter(row => row.id !== removing) }), rest);
         return true;
       }}><p>Bu set oturumdan kaldırılacak.</p></FormDialog>
     <FormDialog saving={false} open={discarding} title="Oturum iptal edilsin mi?" submitLabel="Oturumu iptal et" onClose={() => setDiscarding(false)}
       onSave={async () => { onDiscard(); return true; }}><p>Tamamlanan setler geçmişte kalır. Açık setler kaldırılır.</p></FormDialog>
+  </div>;
+}
+
+function SessionQueue({session,choose}: {session: ActiveSession; choose: (id:string)=>void}) {
+  const list = useRef<HTMLDivElement>(null);
+  const offsets = useRef(new Map<string,number>());
+  const ordered = sessionOrder(session.exercises);
+  const order = ordered.map(e=>e.id).join(',');
+  React.useLayoutEffect(()=>{
+    if (!list.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const positions = Array.from(list.current.querySelectorAll('button'), button=>({button,top:button.offsetTop}));
+    for (const {button,top} of positions) {
+      const delta = (offsets.current.get(button.value) ?? top) - top;
+      offsets.current.set(button.value,top);
+      if (delta) button.animate([{translate:'0 '+delta+'px'},{translate:'none'}],
+        {duration:270,easing:'cubic-bezier(.2,0,0,1)'});
+    }
+  },[order]);
+  return <div ref={list} className="session-queue" aria-label="Oturum sırası">
+    {ordered.map(e=><button key={e.id} type="button" value={e.id} aria-current={e.id===session.activeId}
+      onClick={()=>choose(e.id!)}>{e.name}<span>{completeExercise(e)?'✓ ':''}{e.rows.filter(r=>r.done).length}/{e.rows.length}</span></button>)}
   </div>;
 }

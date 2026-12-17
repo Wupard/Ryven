@@ -538,7 +538,7 @@
   rotate: 90deg;
 }
 
-.wfit-design .workout-exercise > .program-set-panel {
+.wfit-design .workout-exercise .program-set-panel {
   grid-column: 1 / -1;
   min-width: 0;
   padding: 12px 0 2px;
@@ -857,6 +857,7 @@
 
 
 .workout-rest-countdown {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -943,3 +944,34 @@
 }
 
 .workout-note > small { display: block; padding: 0 14px 12px; }
+
+.wfit-design .program-screen .workout-exercise { row-gap: 0; }
+.wfit-design .program-screen .workout-exercise > .workout-exercise-open {
+  grid-area: 1 / 1 / 2 / -1;
+  width: calc(100% + 24px);
+  margin: -10px -12px;
+  padding: 10px 12px;
+  min-height: 74px;
+  border-radius: inherit;
+}
+.wfit-design .program-screen .workout-exercise:has(> .workout-exercise-edit) > .workout-exercise-open { padding-inline-end: 64px; }
+.wfit-design .program-screen .workout-exercise-edit { grid-area: 1 / 2; position: relative; }
+.wfit-design .page .program-screen .workout-exercise > .workout-exercise-open[aria-expanded=true] {
+  background-image: linear-gradient(var(--state-layer), var(--state-layer));
+}
+.set-reveal { grid-column: 1/-1; display: grid; grid-template-rows: 0fr; opacity: 0; min-width: 0; }
+.set-reveal > div { overflow: hidden; min-height: 0; }
+.set-reveal[data-open=true] { grid-template-rows: 1fr; opacity: 1; }
+.wfit-design .set-reveal .program-set-panel { margin-top: 10px; transition: none; }
+@media (prefers-reduced-motion:no-preference) {
+  .set-reveal { transition: grid-template-rows 260ms cubic-bezier(.2,0,0,1), opacity 220ms ease; }
+  .workout-exercise-open > svg:last-child { transition: rotate 260ms cubic-bezier(.2,0,0,1); }
+}
+.session-queue { display:grid; position:relative; gap:5px; }
+.wfit-design .session-queue button,.rear-guide {
+  background:var(--nav-high); color:var(--nav-ink); border-radius:16px; padding:12px; text-align:left;
+}
+.wfit-design .session-queue button { display:flex; justify-content:space-between; gap:8px; min-height:44px; }
+.session-queue span { white-space:nowrap; }
+.wfit-design .session-queue [aria-current=true] { background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
+.rear-guide summary { cursor:pointer; }

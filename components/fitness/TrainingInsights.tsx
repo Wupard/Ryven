@@ -35,7 +35,7 @@ export function MovementStats({ store, date }: { store: FitnessStore; date: stri
   const points = movementSessions.slice(-8).map(({ date, lift, workout }, index) => {
     const sets = recordedSets(lift);
     const weighted = sets.flatMap(set => recordedNumber(set.kg) ?? []);
-    const estimates = sets.flatMap(set => estimatedMax(set) ?? []);
+    const estimates = sets.flatMap(set => estimatedMax(set,lift.name) ?? []);
     return {
       id: index, date, workout: workout.name, best: bestSet(sets), sets,
       weight: weighted.length ? Math.max(...weighted) : undefined,
@@ -107,7 +107,7 @@ export function WeeklySummary({ store, date }: { store: FitnessStore; date: stri
   const prior = new Map<string, number>();
   const current = new Map<string, { name: string; max: number }>();
   for (const session of liftSessions(days, date, priorMonday)) {
-    const estimates = recordedSets(session.lift).flatMap(set => estimatedMax(set) ?? []);
+    const estimates = recordedSets(session.lift).flatMap(set => estimatedMax(set,session.lift.name) ?? []);
     if (!estimates.length) continue;
     const key = movementKey(session.lift);
     const max = Math.max(...estimates);

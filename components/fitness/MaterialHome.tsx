@@ -1,3 +1,5 @@
+import {performanceHistory} from './performance';
+import {WeeklyCard} from './PerformanceChart';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import type { ViewState } from '../../types';
 import { dateLabel, totals, type FitnessStore, type RoutinePeriod } from './data';
@@ -9,7 +11,6 @@ import {
   strengthChange,
   strengthDirection,
   strengthLabel,
-  weeklyTraining,
 } from './trainingMetrics';
 import { accountPlan, planDayIndex } from './workoutPlan';
 import { DismissibleDialog, DialogClose, Feedback, Icon } from './ui';
@@ -132,7 +133,6 @@ export function Home({
   hasActiveSession,
   onNavigate,
   onStart,
-  onHistory,
   onRoutine,
 }: {
   onRoutine: (period?: RoutinePeriod) => void;
@@ -142,7 +142,6 @@ export function Home({
   hasActiveSession: boolean;
   onNavigate: (view: ViewState) => void;
   onStart: () => void;
-  onHistory: () => void;
 }) {
   const days = store.data.days ?? {};
   const today = days[date];
@@ -151,7 +150,7 @@ export function Home({
   const program = plan[weekday];
   const hasProgram = program.exercises.length > 0;
   const setCount = program.exercises.reduce((sum, exercise) => sum + exercise.sets, 0);
-  const { record } = weeklyTraining(days, date);
+  const history = React.useMemo(()=>performanceHistory(store.data.days,date),[store.data.days,date]);
   const strength = strengthChange(days, date);
   const strengthEnd = 16 - Math.max(-13, Math.min(13, (strength.change ?? 0) / 2));
   const { kcal, protein, carbs, fat } = totals(today?.meals);
@@ -165,7 +164,7 @@ export function Home({
   const config = layout(store.account.dashboard);
   const hour = new Date().getHours();
   const cards: Record<CardId, React.ReactElement> = {
-    progress: <PeriodSummary store={store} date={date} onOpen={() => onNavigate('progress')} />,
+    progress: <PeriodSummary history={history} store={store} date={date} onOpen={() => onNavigate('progress')} />,
     workout: (
       <article className="card hero workout-home">
         <div className="row between">
@@ -210,26 +209,7 @@ export function Home({
       </article>
     ),
 
-    record: (
-      <button type="button" className="card home-record" onClick={onHistory}>
-        <Icon name="dumbbell" size={24} />
-        <span className="home-record-info">
-          <small>Haftanın rekoru</small>
-          <strong className="home-reading">
-            {record ? (
-              <>
-                {metric(record.kg)} <small>kg</small>
-              </>
-            ) : (
-              '—'
-            )}
-          </strong>
-          {record && <small>{record.name}</small>}
-        </span>
-        <Icon name="chevron" size={18} />
-      </button>
-    ),
-
+    record: <WeeklyCard history={history} store={store} date={date}/>,
     strength: (
       <article
         className="card home-strength"

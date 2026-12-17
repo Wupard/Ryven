@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { auth, db } from '../../services/firebase';
 import type { ViewState } from '../../types';
 
-export const maxPinned = 3;
+export const maxPinned = 5;
 export const defaultPins = ['workout', 'progress', 'nutrition'] as const;
 
 export function normalizePins(value: unknown, allowed: readonly ViewState[]) {
@@ -77,4 +77,8 @@ export function useNavigationPreferences(
     update(next: ViewState[]) { setCache(previous => ({ ...previous, pending: next, migrating: false })); },
     retry() { setRetry(value => value + 1); },
   };
+}
+
+export function visiblePins(pins: readonly ViewState[], view: ViewState) {
+  return pins.includes(view) ? pins : [...pins.slice(0,maxPinned-1),view];
 }

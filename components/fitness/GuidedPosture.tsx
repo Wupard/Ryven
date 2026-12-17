@@ -1,10 +1,10 @@
-import { setRecord, type PostureStore } from './postureSync';
+import { validDate, setRecord, type PostureStore } from './postureSync';
 import { armRestSound, playWorkoutChime, prepareRestSound, postureAlarm } from './restNotification';
 import { TutorialButton } from './TutorialButton';
 import { timerCue } from './postureHelp';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { useCountdown, clock } from './SessionTimer';
-import { type RoutinePeriod } from './data';
+import { dayKey, type RoutinePeriod } from './data';
 import { completedPosture, periods, completedSets, postureProgress, type Step } from './postureModel';
 import { description } from './PosturePlanner';
 import { useWorkoutDraft } from './workoutDraft';
@@ -24,7 +24,7 @@ export type Cursor = {
   seconds?: number;
   deadline?: number;
 };
-type Draft = { elapsedMs?: number; ids: number[]; index: number; positions: Record<string, Cursor> };
+type Draft = { baseline?: Record<number,number>; elapsedMs?: number; ids: number[]; index: number; positions: Record<string, Cursor> };
 export const initial: Cursor = { set: 1, side: 0, rep: 1 };
 export function advance(x: Step, c: Cursor, hold = false): Cursor | undefined {
   if (c.rest) return c.resume ?? { ...initial, set: c.set };
@@ -66,7 +66,8 @@ export function GuidedPosture({
   const valid = draft && JSON.stringify(draft.ids) === JSON.stringify(ids) && steps[draft.index];
   const menu = useRef<HTMLDialogElement>(null);
   const [started] = useState(() => Date.now() - (valid ? draft.elapsedMs ?? 0 : 0));
-  const [summary, finish] = useState<{completed: number; seconds: number}>();
+  const [summary, finish] = useWorkoutDraft<{completed: number; seconds: number; completedAt: number; baseline: Record<number,number>}>(scope + ':summary:' + date + ':' + period);
+  const [effective, selectDate] = useState('');
   const elapsed = () => Math.max(0, Date.now() - started);
   const index = valid
     ? draft.index
@@ -82,6 +83,7 @@ export function GuidedPosture({
   const positions = valid ? (draft.positions ?? {}) : {};
   const x = steps[index];
   const day = store.data.days?.[date] ?? {};
+  const [baseline] = useState(() => draft?.baseline ?? Object.fromEntries(steps.map(s=>[s.exercise,completedSets(day,period,s)])));
   const progress = postureProgress(store.account, day, date).find(r => r.period === period)!;
   const sets = completedSets(day, period, x);
   const owner = [date, period, x.exercise].join(':');
@@ -108,7 +110,7 @@ export function GuidedPosture({
       void postureAlarm.updateRestNotification();
       store.setRest(() => undefined);
     }
-    save(previous => ({ elapsedMs: elapsed(), index: target, ids, positions: {
+    save(previous => ({ baseline, elapsedMs: elapsed(), index: target, ids, positions: {
       ...(valid ? previous?.positions : positions), [steps[position].exercise]: next,
     } }));
   }
@@ -147,7 +149,8 @@ export function GuidedPosture({
     const next = advance(x, c, action === 'hold');
     if (next && next.set === c.set) return update(next);
     if (sets < x.sets) {
-      store.recordSet(setRecord(date, period, x, c.set));
+      if (next || steps.some((s,i) => i !== index && completedSets(day, period, s) < s.sets))
+        store.recordSet(setRecord(date, period, x, c.set));
       if (!c.cued) void playWorkoutChime();
     }
     if (next) return update(next);
@@ -168,15 +171,34 @@ export function GuidedPosture({
   const count = steps.filter((item) => done.includes(item.exercise)).length;
   function showSummary(completed: number) {
     if (store.rest?.owner === owner) store.setRest(() => undefined);
-    finish({completed, seconds: Math.floor(elapsed() / 1000)});
+    finish(() => ({completed, completedAt: Date.now(), baseline, seconds: Math.floor(elapsed() / 1000)}));
     save(() => undefined);
   }
+  const today = dayKey();
+  const selected = effective || today;
+  const duplicate = selected !== date && postureProgress(store.account, store.data.days?.[selected] ?? {}, selected)
+    .some(r => r.period === period && r.complete);
   if (summary) return (
     <article ref={panel} className="routine-card routine-result" role="status">
       <Ring fraction={summary.completed / steps.length}><CircleCheck size={44}/></Ring>
       <h2>{periods[period]} rutini {summary.completed === steps.length ? 'tamamlandı' : 'sona erdi'}</h2>
       <p>{summary.completed} / {steps.length} hareket · Oturum süresi {clock(summary.seconds)}</p>
-      <button className="primary" onClick={exit}>Postüre dön</button>
+      {summary.completed === steps.length ? <>
+        <h3>Postür Tamamlandı</h3>
+        <label>Tarihi Değiştir · {selected === today ? 'Bugün' : selected}
+          <input type="date" min="2000-01-01" max={today} value={selected} onInput={e=>selectDate(e.currentTarget.value)}/>
+        </label>
+        {duplicate && <p>Bu tarihte bu rutin zaten tamamlanmış.</p>}
+        <button className="primary" disabled={duplicate || !validDate(selected,today)} onClick={()=>{
+          const target = effective || dayKey();
+          if (!validDate(target,dayKey())) return;
+          store.recordSet({...setRecord(target, period, x, x.sets), session: {
+            source: date, steps, completedAt: summary.completedAt, createdAt: Date.now(), baseline: summary.baseline,
+          }});
+          finish(()=>undefined);
+          exit();
+        }}>Kaydet</button>
+      </> : <button className="primary" onClick={()=>{finish(()=>undefined);exit();}}>Postüre dön</button>}
     </article>
   );
   const running = !!c.deadline && left > 0;

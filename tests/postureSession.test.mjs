@@ -36,7 +36,7 @@ const container = document.querySelector('main');
 const primary = () => container.querySelector('.primary');
 const text = () => container.textContent;
 const renderSession = async (t, steps) => {
-  t.mock.timers.enable({ apis: ['Date'], now: 100000 });
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 6, 1, 3).getTime() });
   localStorage.clear();
   plays = 0;
   let account = { postureProgram: { version: 2, since: date } };
@@ -63,6 +63,7 @@ const renderSession = async (t, steps) => {
     render,
     remount() { key++; return render(); },
     sync() { account = remote; return render(); },
+    account: () => store.account,
     rest: () => store.rest,
     records: () => JSON.parse(localStorage.getItem(scope + ':posture-queue') || '[]'),
   };
@@ -165,3 +166,30 @@ test('complete the unmodified morning program including both sides and timed set
   assert.match(text(), /7 \/ 7 hareket/);
   assert.equal(plays, 13);
 });
+
+for (const target of [date, '2026-06-30']) {
+  test('save guided routine, sync and restore under ' + target, async t=>{
+    const s = await renderSession(t, templates.morning.slice(0,1));
+    await s.press();
+    await s.sync();
+    await s.press();
+    await s.press();
+    assert.match(text(), /Postür Tamamlandı/);
+    const input = container.querySelector('input[type=date]');
+    assert.equal(input.max,date);
+    assert.equal(input.value,date);
+    if (target !== date) await act(async()=>{
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,target);
+      input.dispatchEvent(new window.Event('input',{bubbles:true}));
+    });
+    assert.equal(input.value,target);
+    if (target !== date) assert.match(text(), /2026-06-30/);
+    await s.press();
+    await s.sync();
+    await s.remount();
+    const days=s.account().fitness.days;
+    assert.ok(days[target].postureSessions.morning.completedAt < days[target].postureSessions.morning.createdAt);
+    if (target!==date) assert.deepEqual(days[date].postureRoutines.morning,[]);
+    assert.deepEqual(days[target].postureRoutines.morning,[20]);
+  });
+}

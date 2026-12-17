@@ -1,3 +1,4 @@
+import {selectExercise} from './activeWorkout';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { clearedWorkoutHistory, FitnessStore, WorkoutEntry } from './data';
@@ -166,8 +167,8 @@ export function Workout({ accountId, store, workout, date, startDay, onStarted }
       {tab === 0 && <WorkoutProgram selected={planDay} onSelect={day => updateSelectedDay(() => day)}
         date={date} store={store} draftScope={draftScope}
         plan={plan} restSeconds={configuredRest} canStart={canStart} session={session}
-        onStart={index => {
-          if (index !== undefined) updateSession(previous => previous ? { ...previous, index } : previous);
+        onStart={id => {
+          if (id) updateSession(previous => previous && selectExercise(previous,id));
           startWorkout(planDay);
         }}
         tools={<div className="workout-tool-grid">

@@ -5,7 +5,7 @@ import { type ActiveSession, saveWorkoutEntry, workoutEntry } from './activeWork
 import { matchesMuscleGroup } from './intelligence';
 import { planDayIndex } from './workoutPlan';
 import { compareStrength, liftSessions, metric, movementKey, recordedLifts, recordedNumber, recordedSets,
-  recordedWorkouts, sessionMax, setLabel, setHistoryPoints, signedPercent, strengthDirection, strengthLabel } from './trainingMetrics';
+  recordedWorkouts, supportsMax, sessionMax, setLabel, setHistoryPoints, signedPercent, strengthDirection, strengthLabel } from './trainingMetrics';
 import './expressiveProgress.css';
 import MovementTrendChart, { type ChartSeries } from './MovementTrendChart';
 import { DialogClose, DismissibleDialog, Icon } from './ui';
@@ -20,7 +20,7 @@ export function Progress({ store, date, session, showHistory = false, movementRe
     setGroup('');
     strengthRef.current?.scrollIntoView({ block: 'start' });
   }, [movementRequest]);
-  const [chartSeries, setChartSeries] = useState<'weight' | 'max'>('max');
+  const [preferredSeries, setChartSeries] = useState<'weight' | 'max'>('max');
   const [pickerGroup, setPickerGroup] = useState('');
   const pickerTitle = useId();
   const picker = useRef<HTMLDialogElement>(null);
@@ -45,7 +45,7 @@ export function Progress({ store, date, session, showHistory = false, movementRe
     const sets = recordedSets(session.lift);
     if (!sets.length) continue;
     const weighted = sets.flatMap(set => recordedNumber(set.kg) ?? []);
-    const max = sessionMax(sets);
+    const max = supportsMax(session.lift.name) ? sessionMax(sets) : undefined;
     mostRecentKey = key;
     const movement = movements.get(key) ?? { name: session.lift.name, group: session.lift.group || 'Diğer', sessions: [] };
     movement.sessions.push({ date: session.date, workout: session.workout.name, weight: weighted.length ? Math.max(...weighted) : undefined, max, sets });
@@ -53,10 +53,15 @@ export function Progress({ store, date, session, showHistory = false, movementRe
   }
   const weekDays = planDayIndex(date) + 1;
   const filtered = [...movements].filter(([, movement]) => !group || matchesMuscleGroup(movement.group, group));
-  const entries = filtered.map(([key, movement]) => ({ key, ...movement, ...compareStrength(movement.sessions) }));
+  const entries = filtered.map(([key, movement]) => {
+    const estimated = supportsMax(movement.name);
+    const measurements = estimated ? movement.sessions : movement.sessions.map(s=>({...s,max:s.weight || undefined}));
+    return {key,...movement,estimated,...compareStrength(measurements)};
+  });
   const categories = [...new Set(entries.map(entry => entry.group))].sort((a, b) => a.localeCompare(b, 'tr'));
   const selected = entries.find(entry => entry.key === (selectedMovement ?? mostRecentKey))
     ?? entries.find(entry => entry.key === mostRecentKey) ?? entries[0];
+  const chartSeries = selected?.estimated ? preferredSeries : 'weight';
   const kg = (value?: number) => value === undefined ? '—' : `${metric(value)} kg`;
   const history = Object.entries(savedDays ?? {}).filter(([key]) => key <= date).sort(([a], [b]) => b.localeCompare(a))
     .flatMap(([key, day]) => recordedWorkouts(day).filter(workout => !workout.inProgress).map((workout, index) => ({ key, workout, index })));
@@ -76,23 +81,23 @@ export function Progress({ store, date, session, showHistory = false, movementRe
       </div>
       <div className="progress-strength-readings" aria-live="polite">
         <div>
-          <small>Tahmini 1RM</small><strong>{kg(selected?.latest?.max)}</strong>
+          <small>{selected?.estimated ? 'Tahmini 1RM' : 'En ağır çalışma seti'}</small><strong>{kg(selected?.latest?.max)}</strong>
           {selected?.latest && <time dateTime={selected.latest.date}>{shortDate(selected.latest.date)}</time>}
         </div>
         <div data-direction={selected?.change === undefined ? undefined : strengthDirection(selected.change)}>
-          <small>{selected?.change === undefined ? 'Güç değişimi' : strengthLabel(selected.change)}</small>
+          <small>{!selected?.estimated ? 'Ağırlık değişimi' : selected?.change === undefined ? 'Güç değişimi' : strengthLabel(selected.change)}</small>
           <strong>{selected?.change === undefined ? '—' : signedPercent(selected.change)}</strong>
           {selected?.first && selected.latest && <span>{shortDate(selected.first.date)} → {shortDate(selected.latest.date)}</span>}
         </div>
       </div>
-      {selected?.first && selected.latest && <p>{kg(selected.first.max)} → {kg(selected.latest.max)} tahmini 1RM</p>}
-      {!selected?.latest && <p>1RM için ağırlık ve 1–10 tekrar içeren bir set kaydet.</p>}
+      {selected?.first && selected.latest && <p>{kg(selected.first.max)} → {kg(selected.latest.max)} {selected.estimated ? 'tahmini 1RM' : 'çalışma ağırlığı'}</p>}
+      {selected?.estimated && !selected.latest && <p>1RM için ağırlık ve 1–10 tekrar içeren bir set kaydet.</p>}
       {selected && <div className="ryven-chart-panel">
-        <div className="ryven-chart-options" role="group" aria-label="Grafik ölçümü">
+        {selected.estimated && <div className="ryven-chart-options" role="group" aria-label="Grafik ölçümü">
           <button type="button" aria-pressed={chartSeries === 'max'} onClick={() => setChartSeries('max')}>Tahmini 1RM</button>
           <button type="button" aria-pressed={chartSeries === 'weight'} onClick={() => setChartSeries('weight')}>Ağırlık</button>
-        </div>
-        <MovementTrendChart key={`${selected.key}:${chartSeries}`} points={selected.sessions} series={chartSeries} label={chartSeries === 'max' ? 'Tahmini 1RM' : 'Ağırlık'} through={date} showSinglePoint={false} />
+        </div>}
+        <MovementTrendChart key={`${selected.key}:${chartSeries}`} points={selected.sessions} series={chartSeries} label={chartSeries === 'max' ? 'Tahmini 1RM' : 'Ağırlık'} through={date} showSinglePoint={!selected.estimated} />
       </div>}
       {selected && <SetHistory key={selected.key} sessions={selected.sessions} through={date} />}
     </section>

@@ -1,10 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { type ActiveSession, activeSessionKey, saveWorkoutEntry, workoutEntry } from './activeWorkout';
 import type { FitnessStore, WorkoutEntry } from './data';
 import { useWorkoutDraft } from './workoutDraft';
 
 export function useActiveWorkoutSession(scope: string, store: FitnessStore) {
-  const [session, updateSession] = useWorkoutDraft<ActiveSession>(activeSessionKey(scope));
+  const [stored, writeSession] = useWorkoutDraft<ActiveSession>(activeSessionKey(scope));
+  function restore(value?: ActiveSession) {
+    if (!value || (value.activeId && value.exercises.every(e => e.id))) return value;
+    const exercises = value.exercises.map(e => ({...e, id: e.id ?? e.rows[0].id}));
+    return {...value, exercises, activeId: exercises[value.index].id};
+  }
+  const session = restore(stored);
+  const updateSession = useCallback((change: Parameters<typeof writeSession>[0]) =>
+    writeSession(previous => change(restore(previous))), [writeSession]);
   const [receipt, setReceipt] = useState<{ entry: WorkoutEntry; date: string }>();
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);

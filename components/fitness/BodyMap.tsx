@@ -1,4 +1,10 @@
-import type { CSSProperties } from "react";
+export const heat = [
+  ['Çalıştırılmadı','var(--idle-muscle)'], ['Düşük','#F3C4B5'], ['Hafif','#ECA98B'],
+  ['Orta','#E8956D'], ['Yüksek','#DA7169'], ['Çok Yüksek','#BF505A'],
+];
+export function loadLevel(sets:number) {
+  return Math.min(5, Math.ceil(Math.max(0,sets)/3));
+}
 
 // SVG geometry from MuscleMap (MIT), revision d53ddf4d480b65979f1008b203e6b6eda0e67e54.
 // Sources/MuscleMap/Data/Male{Front,Back}Paths.swift and BodyPathData.swift.
@@ -115,8 +121,8 @@ export function BodyMap({ side, onSideChange, rows, selected, onSelect }: BodyMa
         const primaryGroup = mapGroups.find(group => groupMuscles[group].includes(muscle));
         const matches = rows.filter(row => groupMuscles[row.group]?.includes(muscle));
         const done = matches.reduce((sum, row) => sum + row.done, 0);
-        const planned = matches.reduce((sum, row) => sum + row.planned, 0);
-        const completion = planned > 0 ? Math.min(1, Math.max(0, done / planned)) : 0;
+
+
         const highlighted = groupMuscles[selected]?.includes(muscle) ?? false;
         const group = highlighted ? selected : matches.find(row => row.group !== combinedGroup)?.group ?? primaryGroup;
 
@@ -125,7 +131,7 @@ export function BodyMap({ side, onSideChange, rows, selected, onSelect }: BodyMa
           d={d}
           data-muscle={muscle}
           data-selected={highlighted || undefined}
-          style={{ '--muscle-completion': `${completion * 100}%` } as CSSProperties}
+          style={{fill:heat[loadLevel(done)][1]}}
           {...(group ? {
             role: 'button',
             tabIndex: 0,

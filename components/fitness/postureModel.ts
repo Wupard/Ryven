@@ -108,6 +108,9 @@ export function postureRoutine(
   date = dayKey(),
   index = planDayIndex(date),
 ): Step[] {
+  const session = account.fitness?.days?.[date]?.postureSessions?.[p];
+  const snapshot = session?.templateVersion === 2 ? templates[p] : session?.steps;
+  if (snapshot?.length && index === planDayIndex(date)) return snapshot;
   const versions = account.postureSchedule?.[routineKey(index, p)] ?? {};
   const effective = Object.keys(versions)
     .filter((key) => key <= date)

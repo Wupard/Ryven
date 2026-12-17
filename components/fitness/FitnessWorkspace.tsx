@@ -1,3 +1,4 @@
+import { Menu } from 'lucide-react';
 import { AndroidUpdatePrompt } from './AndroidUpdatePrompt';
 import { AnnouncementNotifications } from '../../services/announcements';
 import { postureAlarm } from './restNotification';
@@ -112,13 +113,13 @@ export function FitnessShell({ initialized, user, view: requestedView, onNavigat
   const preferences = useNavigationPreferences(user.id, store.account.navigationPins, store.status,
     admin ? adminDestinationIds : destinationIds);
   const profileAppearance = useRef<HTMLDialogElement>(null);
-  const [openHistory, setOpenHistory] = useState(false);
   const [movementRequest, setMovementRequest] = useState<{ key: string }>();
   const [startDay, setStartDay] = useState<number>();
   const consumeStart = useCallback(() => setStartDay(undefined), []);
   const [expanded, setExpanded] = useState(false);
   const [{ value: search, query }, setSearch] = useState({ value: '', query: '' });
   const [dismissedSave, setDismissedSave] = useState(0);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [mobileTools, setMobileTools] = useState(false);
   const closeMobileTools = useCallback(() => setMobileTools(false), []);
 
@@ -150,7 +151,6 @@ export function FitnessShell({ initialized, user, view: requestedView, onNavigat
   function navigate(destination: ViewState) {
     setRoutine(undefined);
     setStartDay(undefined);
-    setOpenHistory(false);
     setMovementRequest(undefined);
     onNavigate(destination);
     changeSearch('');
@@ -202,7 +202,10 @@ export function FitnessShell({ initialized, user, view: requestedView, onNavigat
         const results = await Promise.allSettled([store.refreshAccount(), refreshAnnouncements()]);
         if (results.some(result => result.status === 'rejected')) throw new Error('Yenileme başarısız');
       }} />
-      <header className="top workspace-header">{view === 'dashboard'
+      <header className="top workspace-header">
+        <button ref={menuButton} className="round section-menu" type="button" aria-label="Diğer bölümler"
+          aria-haspopup="dialog" aria-expanded={mobileTools} onClick={e=>openMobileTools(e.currentTarget)}><Menu size={22}/></button>
+        {view === 'dashboard'
         ? <h1 className="workspace-title">Ryven<span>.</span></h1>
         : <h1 className="workspace-title" id={view === 'about' ? 'about-heading' : undefined}>{pageTitle}</h1>}
         <div className="search-wrap"><label className="search"><Icon name="search" size={20} /><input value={search}
@@ -225,10 +228,7 @@ export function FitnessShell({ initialized, user, view: requestedView, onNavigat
           <img className="avatar" src={profile.photoUrl || `${import.meta.env.BASE_URL}fitness/avatar.webp`} alt="" />
         </button>
       </header>
-      {view === 'dashboard' && store.status !== 'loading' && <Home onRoutine={period=>{ navigate('posture');setRoutine(period); }} store={posture} date={keyDate} name={profile.name} hasActiveSession={Boolean(activeSession)} onNavigate={navigate} onHistory={() => {
-        navigate('progress');
-        setOpenHistory(true);
-      }} onStart={() => {
+      {view === 'dashboard' && store.status !== 'loading' && <Home onRoutine={period=>{ navigate('posture');setRoutine(period); }} store={posture} date={keyDate} name={profile.name} hasActiveSession={Boolean(activeSession)} onNavigate={navigate} onStart={() => {
         navigate('workout');
         setStartDay(planDayIndex(keyDate));
       }} />}
@@ -252,7 +252,7 @@ export function FitnessShell({ initialized, user, view: requestedView, onNavigat
       {view === 'workout' && store.status !== 'loading' && <Workout key={JSON.stringify([profile.id, store.account.resetId, keyDate])}
         accountId={profile.id} store={store} workout={workout} date={keyDate} startDay={startDay} onStarted={consumeStart} />}
       {(ready || store.status === 'offline') && view === 'posture' && <Posture key={keyDate} scope={draftScope} reminderError={reminderError} initial={routine} store={posture} date={keyDate} />}
-      {view === 'progress' && (ready || (store.status !== 'loading' && Boolean(activeSession || store.data.days))) && <Progress store={store} session={activeSession} date={keyDate} showHistory={openHistory} movementRequest={movementRequest} />}
+      {view === 'progress' && (ready || (store.status !== 'loading' && Boolean(activeSession || store.data.days))) && <Progress store={store} session={activeSession} date={keyDate} movementRequest={movementRequest} />}
       {view === 'profile' && <AccountProfile user={profile} store={store} onAppearance={()=>profileAppearance.current?.showModal()} onSettings={()=>navigate('settings')} onAbout={()=>navigate('about')} />}
       {view === 'settings' && <AccountSettings user={profile} settings={settings} store={store} />}
       {view === 'notes' && store.status !== 'loading' && <Notes store={store} />}
@@ -268,7 +268,7 @@ export function FitnessShell({ initialized, user, view: requestedView, onNavigat
     </main>
     <Toast appearance="fitness" message="Değişiklikler kaydedildi." revision={store.saveRevision}
       isVisible={store.saveRevision > dismissedSave} onClose={() => setDismissedSave(store.saveRevision)} />
-    <MobileNavigation autoHide={settings.autoHideNavigation !== false && !activeSession} key={user.id} pins={preferences.pins} onPinsChange={preferences.update}
+    <MobileNavigation menuButton={menuButton} autoHide={settings.autoHideNavigation !== false && !activeSession} key={user.id} pins={preferences.pins} onPinsChange={preferences.update}
       syncError={preferences.error} onRetry={() => {
         if (store.status === 'error') store.reloadAccount();
         else preferences.retry();

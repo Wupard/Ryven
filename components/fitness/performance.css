@@ -1,0 +1,81 @@
+.wfit-design .performance,
+.performance-inspector,
+.plot-tip,
+.performance-sets {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  font-size: 0.9rem;
+}
+.wfit-design .performance {
+  margin-block: 10px;
+}
+.wfit-design .performance label {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+.wfit-design .performance select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.wfit-design .performance .period-options button {
+  padding: 3px;
+  min-width: 0;
+  font-size: 0.81rem;
+}
+.performance-inspector > svg {
+  width: 100%;
+  color: var(--md-primary);
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.plot-dates {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+}
+.plot-dates span:nth-child(2):not(:last-child) {
+  color: var(--md-tertiary);
+}
+.plot-tip {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+  padding: 14px;
+  border-radius: 18px;
+}
+.wfit-design .plot-tip small {
+  color: inherit;
+}
+.performance-sets table {
+  text-align: center;
+  border-collapse: collapse;
+}
+.performance-sets td,
+.performance-sets th {
+  padding: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.wfit-design .record-detail {
+  width: min(94vw, 520px);
+  max-height: 88dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.wfit-design .record-detail h2 {
+  min-width: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .performance-inspector {
+    animation: plot-enter 230ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+@keyframes plot-enter {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}

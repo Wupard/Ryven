@@ -1,3 +1,5 @@
+import {Analytics} from './PerformanceChart';
+import type {History} from './performance';
 import React, { useState } from 'react';
 import { labels, layout, periodReport, type CardId } from './dashboardModel';
 import type { FitnessStore } from './data';
@@ -71,7 +73,7 @@ export function Personalize({ store, close }: { store: FitnessStore; close: () =
 
 const shortDate = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' });
 
-export function PeriodSummary({ store, date, onOpen }: { store: FitnessStore; date: string; onOpen: () => void }) {
+export function PeriodSummary({ history, store, date, onOpen }: { history:History; store: FitnessStore; date: string; onOpen: () => void }) {
   const [range, select] = useState(30);
   const report = periodReport(store.data.days ?? {}, date, range, accountPlan(store.account.workoutPlan));
   return (
@@ -81,13 +83,7 @@ export function PeriodSummary({ store, date, onOpen }: { store: FitnessStore; da
           Gelişim <Icon name="chevron" size={22} />
         </button>
       </h2>
-      <div className="period-options" role="group" aria-label="Gelişim dönemi">
-        {[7, 30, 90].map((n) => (
-          <button type="button" key={n} aria-pressed={range === n} onClick={() => select(n)}>
-            {n} gün
-          </button>
-        ))}
-      </div>
+      <Analytics history={history} date={date} store={store} range={range} setRange={select}/>
       <div className="stack" aria-live="polite" aria-atomic="true">
         <small>{shortDate.formatRange(new Date(report.from + 'T12:00:00'), new Date(date + 'T12:00:00'))}</small>
         <div className="period-stats">

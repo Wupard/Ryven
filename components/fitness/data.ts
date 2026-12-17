@@ -20,6 +20,7 @@ export type Day = {
   workouts?: WorkoutEntry[];
   workout?: { active: boolean; completed: boolean; exercises: number[] };
   posture?: number[];
+  postureSessions?: Partial<Record<RoutinePeriod, { completedAt: number; createdAt: number; templateVersion?: number; steps?: import("./postureModel").Step[] }>>;
   postureSets?: Partial<Record<RoutinePeriod, Record<string, number>>>;
   postureRoutines?: Partial<Record<RoutinePeriod, number[]>>;
   water?: boolean;
@@ -141,8 +142,8 @@ export function useFitness(userId: string) {
     } else if (!snapshot.metadata.fromCache) {
       const { resetId, postureProgram, postureSince, postureSchedule, postureReminders, routines } = raw;
       const records = Object.entries(days).flatMap(([key, value]) => {
-        const { posture, postureSets, postureRoutines } = value as Day;
-        return posture || postureSets || postureRoutines ? [[key, { posture, postureSets, postureRoutines }]] : [];
+        const { posture, postureSets, postureRoutines, postureSessions } = value as Day;
+        return posture || postureSets || postureRoutines ? [[key, { posture, postureSets, postureRoutines, postureSessions }]] : [];
       });
       try {
         localStorage.setItem(cacheKey, JSON.stringify({ resetId, postureProgram, postureSince, postureSchedule,

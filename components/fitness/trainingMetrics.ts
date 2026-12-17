@@ -116,7 +116,12 @@ export function weightIncrease(sets: LiftSet[], plannedSets: number, target: str
   if (Number.isFinite(kg) && kg > firstWeight) return { kg, upper, step };
 }
 
-export function estimatedMax(set: LiftSet) {
+export function supportsMax(name: string) {
+  return /^(Row|Press|Bench|Bench Press|Barbell Bench Press|Squat|Hack Squat|Deadlift|Romanian Deadlift \(RDL\)|Leg Press|Chest Press Machine|Incline Chest Press Machine|Machine Shoulder Press|Low Row Machine|Lat Pulldown|Hip Thrust)$/i.test(name);
+}
+
+export function estimatedMax(set: LiftSet, name?: string) {
+  if (name && !supportsMax(name)) return undefined;
   const reps = 'reps' in set && !('seconds' in set) ? recordedNumber(set.reps) : undefined;
   const kg = recordedNumber(set.kg);
   if (reps === undefined || !Number.isInteger(reps) || reps < 1 || reps > 10 || kg === undefined || kg <= 0) return undefined;
@@ -192,7 +197,7 @@ export const signedPercent = (change: number) => `${change > 0 ? '+' : ''}${metr
 export function strengthChange(days: Record<string, Day>, through: string) {
   const sessions = new Map<string, { date: string; max: number }[]>();
   for (const { date, lift } of liftSessions(days, through, shiftDate(through, -13))) {
-    const max = sessionMax(recordedSets(lift));
+    const max = supportsMax(lift.name) ? sessionMax(recordedSets(lift)) : undefined;
     if (max === undefined) continue;
     const key = movementKey(lift);
     const history = sessions.get(key) ?? [];

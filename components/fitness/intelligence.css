@@ -154,7 +154,6 @@
 .intel-body-segments button[aria-pressed='false'] span { visibility: hidden; }
 .intel-body-map svg { display: block; width: min(100%, 196px); height: auto; }
 .intel-body-map path {
-  fill: color-mix(in srgb, var(--md-primary) var(--muscle-completion), var(--muscle-track));
   stroke: var(--muscle-inset);
   stroke-width: .5px;
   vector-effect: non-scaling-stroke;
@@ -336,3 +335,9 @@
 }
 
 .weight-suggestion-actions [role='status'] { display: inline-flex; gap: 5px; align-items: center; color: var(--md-primary); }
+.wfit-design { --idle-muscle:#34363B; }
+.wfit-design[data-theme=light] { --idle-muscle:#dadce0; }
+.load-key { display:grid; gap:10px; font-size:.82rem; }
+.load-key div { display:flex; flex-wrap:wrap; gap:8px 14px; }
+.load-key span { display:flex; align-items:center; gap:6px; }
+.load-key i { width:14px; height:14px; border-radius:5px; border:1px solid var(--border); }

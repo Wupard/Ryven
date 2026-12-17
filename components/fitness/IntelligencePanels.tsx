@@ -3,7 +3,7 @@ import React, { useEffect, useId, useState } from 'react';
 import type { FitnessStore, WorkoutEntry } from './data';
 import { matchesMuscleGroup, muscleVolume, warmupSets, weightTargetReps, workoutReport, type WeightAdvice } from './intelligence';
 import { metric } from './trainingMetrics';
-import { BodyMap, sideForMuscleGroup, type BodySide } from './BodyMap';
+import { heat, BodyMap, sideForMuscleGroup, type BodySide } from './BodyMap';
 import { Icon } from './ui';
 import './intelligence.css';
 
@@ -91,6 +91,11 @@ export function MusclePanel({ store, date, period = 7, selection }: {
       </div>
     </div>
     <BodyMap side={side} onSideChange={setSide} rows={rows} selected={selected} onSelect={selectGroup} />
+    <div className="load-key">
+      <strong>{selection ? 'Bu hafta' : 'Son '+period+' gün'} · Tahmini kas yükü</strong>
+      <div>{heat.map(([name,color],i)=><span key={name}><i style={{background:color}}/>{name} ({['0','1–3','4–6','7–9','10–12','13+'][i]} set)</span>)}</div>
+      <small>Kas çalışma yoğunluğu, kaydedilen antrenman setleri ve hareketlerin hedeflediği kas gruplarına göre tahmini olarak hesaplanır.</small>
+    </div>
     <div className="intel-chips" role="group" aria-label="Kas grubuna göre filtrele">
       <button type="button" aria-pressed={!selected} onClick={() => setSelected('')}>Tümü</button>
       {muscleGroups.map(group => {

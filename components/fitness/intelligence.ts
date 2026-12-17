@@ -33,7 +33,7 @@ export function warmupSets(working: number, step: number) {
   });
 }
 export function validWorkingSets(lift: Lift) {
-  return recordedSets(lift).filter(s => positive(recordedNumber('reps' in s ? s.reps : s.seconds)));
+  return recordedSets(lift).filter(s => !('warmup' in s && s.warmup) && positive(recordedNumber('reps' in s ? s.reps : s.seconds)));
 }
 export function matchesMuscleGroup(group: string, selected: string) {
   return group === selected || group.split(' / ').includes(selected);
@@ -51,8 +51,8 @@ export function workoutReport(workout: WorkoutEntry, days: Record<string, Day> |
   const index = dayWorkouts.findIndex(w=>w.id===workout.id);
   const previous = liftSessions(days,date).filter(s=>s.workout.id!==workout.id && s.workout.completed!==false && (s.date<date || (index<0 || dayWorkouts.findIndex(w=>w.id===s.workout.id)<index)));
   const records = lifts.flatMap(lift=>{
-    const prior=previous.filter(s=>movementKey(s.lift)===movementKey(lift)).flatMap(s=>validWorkingSets(s.lift)).flatMap(s=>estimatedMax(s)??[]);
-    const current=validWorkingSets(lift).flatMap(s=>estimatedMax(s)??[]);
+    const prior=previous.filter(s=>movementKey(s.lift)===movementKey(lift)).flatMap(s=>validWorkingSets(s.lift)).flatMap(s=>estimatedMax(s,lift.name)??[]);
+    const current=validWorkingSets(lift).flatMap(s=>estimatedMax(s,lift.name)??[]);
     return prior.length && current.length && Math.max(...current)>Math.max(...prior)+.01 ? [lift.name] : [];
   });
   return { exercises:lifts.length,sets:sets.length,reps:sets.reduce((n,s)=>n+('reps'in s?s.reps:0),0),volume:round(sets.reduce((n,s)=>n+('reps'in s?(recordedNumber(s.kg)??0)*s.reps:0),0)),minutes:workout.durationSeconds!==undefined?Math.round(workout.durationSeconds/60):workout.minutes,records };

@@ -1,3 +1,5 @@
+import {sessionOrder} from './activeWorkout';
+import { RearGuide } from './rearDelts';
 import { Activity, ArrowDownToLine, ArrowLeftRight, ArrowUpToLine, BicepsFlexed, Footprints, Hand, MoveUp, MoveVertical, Pencil, Plus, Zap } from 'lucide-react';
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { dateLabel, Day, FitnessStore, Lift, LiftSet, WorkoutEntry } from './data';
@@ -49,6 +51,7 @@ function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly
   const panelId = useId();
   const [draft, updateDraft] = useWorkoutDraft<ExerciseDraft>(draftKey);
   const [open, setOpen] = useState(() => Boolean(Object.keys(draft?.sets ?? {}).length));
+  const [visited, markVisited] = useState(open || !!alwaysOpen);
   const expanded = alwaysOpen || open;
   const name = draft && exercise.options.includes(draft.name) ? draft.name
     : lifts.find(lift => exercise.options.includes(lift.name))?.name ?? exercise.options[0];
@@ -62,7 +65,7 @@ function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly
   const current = savedRows.findIndex(set => !set);
   const completedSet = lastMatchingSet(savedSets, timed);
   const previousSet = completedSet ?? previousExerciseSet(days, date, { name, group: exercise.group }, timed, workout?.id);
-  const suggestion = timed ? undefined : weightAdvice(previousSet, exercise.weightStepKg ?? 2.5);
+  const suggestion = timed || exercise.group === 'Arka omuz' ? undefined : weightAdvice(previousSet, exercise.weightStepKg ?? 2.5);
   const draftRows = draft?.sets[name];
   const rows = savedRows.map((set, index) => {
     const saved = setDraft(set);
@@ -163,7 +166,7 @@ function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly
   const GroupIcon = exerciseGroupIcons.get(exercise.group.trim().toLocaleLowerCase('tr'));
   return <li className="workout-exercise" data-complete={completed}>
     {!alwaysOpen && <button className="workout-exercise-open" type="button" aria-expanded={expanded} aria-controls={panelId}
-      aria-label={`${name} set kaydı${completed ? ' · Tamamlandı' : ''}`} onClick={() => setOpen(value => !value)}>
+      aria-label={`${name} set kaydı${completed ? ' · Tamamlandı' : ''}`} onClick={() => {markVisited(true); setOpen(value => !value);}}>
       <span className="workout-exercise-symbol">{GroupIcon
         ? <GroupIcon size={23} aria-hidden="true" /> : <Icon name="dumbbell" size={23} />}</span>
       <span className="workout-exercise-description">
@@ -177,7 +180,8 @@ function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly
     </button>}
     {onEdit && <button className="workout-exercise-edit" type="button" aria-label={`${name} hareketini düzenle`}
       aria-haspopup="dialog" onClick={onEdit}><Pencil size={17} aria-hidden="true" /></button>}
-    <div id={panelId} hidden={!expanded} inert={!expanded} className="program-set-panel">{expanded && <>
+    <div id={panelId} inert={!expanded} className="set-reveal" data-open={!!expanded}><div>{visited && <div className="program-set-panel">
+      <RearGuide name={name}/>
       {exercise.options.length > 1 && <label className="program-option">Hareket
         <select value={name} onChange={event => {
           const name = event.target.value;
@@ -187,7 +191,7 @@ function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly
           {exercise.options.map(option => <option key={option}>{option}</option>)}
         </select>
       </label>}
-      {!timed && <WeightSuggestion key={JSON.stringify([name, previousSet, suggestion?.kg])}
+      {!timed && exercise.group !== 'Arka omuz' && <WeightSuggestion key={JSON.stringify([name, previousSet, suggestion?.kg])}
         advice={suggestion} remaining={Boolean(completedSet)} onApply={applySuggestedWeight}
         disabled={readOnly || savingSet !== undefined || savedRows.every(Boolean)} />}
       {rows.map((row, index) => {
@@ -223,7 +227,7 @@ function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly
       })}
       <PreviousSetButton key={name} onLoad={loadPreviousSet} disabled={readOnly || savingSet !== undefined} />
       <Feedback className="program-set-error" message={error} />
-    </>}</div>
+    </div>}</div></div>
   </li>;
 }
 
@@ -348,7 +352,7 @@ const weekdayNames = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 export function WorkoutProgram({ selected, onSelect, date, store, draftScope, onStart,
   session, tools, plan, restSeconds, canStart }: {
   selected: number; onSelect: (index: number) => void; date: string; store: FitnessStore;
-  draftScope: string; onStart: (index?: number) => void; session?: ActiveSession; tools: React.ReactNode;
+  draftScope: string; onStart: (id?: string) => void; session?: ActiveSession; tools: React.ReactNode;
   plan: readonly PlanDay[]; restSeconds?: number; canStart: boolean;
 }) {
   const [editing, setEditing] = useState<number | 'new' | 'all'>();
@@ -379,12 +383,13 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
         aria-haspopup="dialog" onClick={() => setEditing('new')}><Plus size={21} aria-hidden="true" /></button>
     </div>
     {activeProgram ? <ul className="workout-exercises" key={activeProgram.id}>
-      {activeProgram.exercises.map((exercise, index) => {
+      {sessionOrder(activeProgram.exercises).map(exercise => {
+        const index = activeProgram.exercises.indexOf(exercise);
         const planned = program.exercises[index];
         const canEditExercise = canEdit && planned?.group === exercise.group && planned.options.includes(exercise.name);
-        return <ActiveProgramExercise key={index} exercise={exercise}
+        return <ActiveProgramExercise key={exercise.id} exercise={exercise}
           restSeconds={restSeconds ?? (activeProgram.restDisabled ? undefined : restSecondsSetting(activeProgram.restSeconds ?? exercise.restSeconds))}
-          onOpen={() => onStart(index)} onEdit={canEditExercise ? () => setEditing(index) : undefined} />;
+          onOpen={() => onStart(exercise.id)} onEdit={canEditExercise ? () => setEditing(index) : undefined} />;
       })}
     </ul> : program.exercises.length ? <ul className="workout-exercises" key={selected}>
       {program.exercises.map((exercise, index) => <ProgramExercise

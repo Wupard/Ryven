@@ -1,3 +1,7 @@
+import {dayKey} from './data';
+import {FormDialog} from './ui';
+import {postureProgress,periods} from './postureModel';
+import {validDate,setRecord,type PostureStore} from './postureSync';
 import { TutorialButton } from './TutorialButton';
 import React from 'react';
 import { ChevronDown, Circle, CircleCheck, Moon, Sun } from 'lucide-react';
@@ -25,8 +29,28 @@ export function Ring({fraction, children}: {fraction: number; children: React.Re
 export function RoutineList({store, date, period, steps}: {
   store: FitnessStore; date: string; period: RoutinePeriod; steps: Step[];
 }) {
+  const [completedAt,finish] = React.useState<number>();
+  const [effective,select] = React.useState('');
+  const selected = effective || dayKey();
+  const duplicate = !!completedAt && selected !== date && postureProgress(store.account,store.data.days?.[selected] ?? {},selected)
+    .some(r=>r.period===period && r.complete);
   const checked = completedPosture(store.data.days?.[date] ?? {}, period);
-  return <ul className="routine-list">{steps.map(x => {
+  return <>
+    {completedAt && <FormDialog open title="Postür Tamamlandı" saving={store.saving}
+      onClose={()=>finish(undefined)} submitDisabled={duplicate || !validDate(selected,dayKey())}
+      onSave={async ()=>{
+        if (!validDate(selected,dayKey()) || duplicate) return false;
+        (store as PostureStore).recordSet({...setRecord(selected,period,steps[0],steps[0].sets),
+          session:{steps,source:date,baseline:{},completedAt,createdAt:Date.now()}});
+        return true;
+      }}>
+      <p>{periods[period]} · {steps.length} hareket</p>
+      <label>Tarihi Değiştir · {selected===dayKey()?'Bugün':selected}
+        <input type="date" min="2000-01-01" max={dayKey()} value={selected} onChange={e=>select(e.target.value)}/>
+      </label>
+      {duplicate && <p>Bu tarihte bu rutin zaten tamamlanmış.</p>}
+    </FormDialog>}
+    <ul className="routine-list">{steps.map(x => {
     const done = checked.includes(x.exercise);
     const Mark = done ? CircleCheck : Circle;
     const count = completedSets(store.data.days?.[date] ?? {}, period, x);
@@ -35,6 +59,11 @@ export function RoutineList({store, date, period, steps}: {
       <button type="button" aria-label={x.name + ' tamamlandı'} aria-pressed={done}
         disabled={(!done && !!x.seconds && x.sides) || store.saving || store.status !== 'ready'}
         onClick={() => {
+          if (!done && 'recordSet' in store && steps.every(s=>s===x || checked.includes(s.exercise))) {
+            select('');
+            finish(Date.now());
+            return;
+          }
           if (done || x.sets === 1 || confirm(x.name + ' · Tüm setleri tamamladın mı?'))
             void setExercise(store, date, period, x.exercise, !done);
         }}>
@@ -47,5 +76,5 @@ export function RoutineList({store, date, period, steps}: {
       </details> : content}
       <TutorialButton step={x}/>
     </li>;
-  })}</ul>;
+  })}</ul></>;
 }

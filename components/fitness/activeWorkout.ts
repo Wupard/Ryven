@@ -6,7 +6,7 @@ export function activeSessionKey(scope: string) {
 }
 
 export type ActiveSet = { id: string; kg: string; count: string; done: boolean; kgOverride?: boolean; rir?: number };
-export type ActiveExercise = PlannedExercise & { name: string; rows: ActiveSet[] };
+export type ActiveExercise = PlannedExercise & { id?: string; name: string; rows: ActiveSet[] };
 
 export type ActiveSession = {
   id: string;
@@ -19,6 +19,7 @@ export type ActiveSession = {
   restUntil?: number;
   restStartedAt?: number;
   restSetId?: string;
+  activeId?: string;
   index: number;
   planIndex: number;
   program: { day: string; id: string; name: string };
@@ -45,14 +46,15 @@ export function setActiveWeight(rows: ActiveSet[], index: number, kg: string, ti
 export type WorkoutTimerPreferences = { elapsedEnabled?: boolean; restEnabled?: boolean; restSeconds?: number };
 
 export function startSession(program: PlanDay, date: string, planIndex: number, timers?: WorkoutTimerPreferences): ActiveSession {
+  const activeId = crypto.randomUUID();
   return {
-    id: crypto.randomUUID(), date, start: Date.now(), index: 0, planIndex,
+    activeId, id: crypto.randomUUID(), date, start: Date.now(), index: 0, planIndex,
     ...(timers?.elapsedEnabled === false ? { elapsed: { milliseconds: 0 } } : {}),
     ...(timers?.restEnabled === false ? { restDisabled: true } : {}),
     ...(timers?.restSeconds !== undefined ? { restSeconds: timers.restSeconds } : {}),
     program: { day: program.day, id: program.id ?? program.day, name: program.name },
-    exercises: program.exercises.map(exercise => ({
-      ...exercise, name: exercise.options[0], rows: Array.from({ length: exercise.sets }, emptySet),
+    exercises: program.exercises.map((exercise,i) => ({
+      ...exercise, id: i ? crypto.randomUUID() : activeId, name: exercise.options[0], rows: Array.from({ length: exercise.sets }, emptySet),
     })),
   };
 }
@@ -114,4 +116,20 @@ export function saveWorkoutEntry(day: Day, entry: WorkoutEntry): Day {
     return index < 0 ? day : { ...day, workouts: workouts.filter((_, i) => i !== index) };
   }
   return { ...day, workouts: index < 0 ? [...workouts, entry] : workouts.map((workout, i) => i === index ? entry : workout) };
+}
+
+export function completeExercise(exercise: ActiveExercise) {
+  return exercise.rows.length > 0 && exercise.rows.every((r,i) =>
+    r.done && readActiveSet(r,i+1,exercise.name === exercise.timedOption));
+}
+
+export function sessionOrder(exercises: ActiveExercise[]) {
+  const pending: ActiveExercise[] = [], finished: ActiveExercise[] = [];
+  for (const e of exercises) (completeExercise(e) ? finished : pending).push(e);
+  return [...pending,...finished];
+}
+
+export function selectExercise(session: ActiveSession, id?: string) {
+  const index = session.exercises.findIndex(e => e.id === id);
+  return index < 0 ? session : {...session, index, activeId: id};
 }

@@ -48,7 +48,7 @@ export function daily(account: FitnessStore['account'], date: string) {
   };
 }
 export function periodReport(days: Record<string, Day>, date: string, range: number, plan = accountPlan()) {
-  const from = shiftDate(date, 1 - range);
+  const from = range ? shiftDate(date, 1 - range) : Object.keys(days).filter(d=>d<=date).sort()[0] ?? date;
   const keys = Object.keys(days)
     .filter((d) => d >= from && d <= date)
     .sort();
