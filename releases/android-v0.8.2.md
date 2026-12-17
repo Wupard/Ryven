@@ -1,4 +1,4 @@
-# Ryven Android 0.8.1
+# Ryven Android 0.8.2
 
 ## Hata düzeltmeleri
 

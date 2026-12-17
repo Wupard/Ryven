@@ -73,17 +73,23 @@ export function MobileNavigation({
     const dialog = sheet.current;
     if (!dialog || !open) return;
     let origin: {x:number; y:number; start:number} | undefined;
+    let tap: { button: HTMLButtonElement; x: number; y: number } | undefined;
     let distance = 0;
     let motion: Animation | undefined;
     function begin(e: TouchEvent | PointerEvent) {
       if ('pointerType' in e && e.pointerType !== 'mouse') return;
       const point = 'touches' in e ? e.touches[0] : e;
+      const button = e.target instanceof Element ? e.target.closest<HTMLButtonElement>('button') : null;
+      tap = 'touches' in e && e.touches.length === 1 && button
+        ? { button, x: point.clientX, y: point.clientY } : undefined;
       origin = dialog!.scrollTop <= 0 ? {x:point.clientX,y:point.clientY,start:e.timeStamp} : undefined;
       distance = 0;
       suppressSheetClick.current = false;
     }
     function move(e: TouchEvent | PointerEvent) {
       if ('pointerType' in e && e.pointerType !== 'mouse') return;
+      if (tap && 'touches' in e && (e.touches.length !== 1 ||
+        Math.hypot(e.touches[0].clientX - tap.x, e.touches[0].clientY - tap.y) >= 8)) tap = undefined;
       if (press.current?.dragging) {
         if (e.cancelable) e.preventDefault();
         origin = undefined;
@@ -106,6 +112,19 @@ export function MobileNavigation({
     }
     function end(e: TouchEvent | PointerEvent) {
       if ('pointerType' in e && e.pointerType !== 'mouse') return;
+      // After a swipe, WebView can deliver touchend without a compatibility click.
+      // Consume only a completed tap and activate the button exactly once.
+      const candidate = tap;
+      tap = undefined;
+      if (candidate && 'changedTouches' in e && e.type === 'touchend' && e.cancelable &&
+          !held.current && !suppressSheetClick.current && e.changedTouches.length === 1) {
+        const { clientX, clientY } = e.changedTouches[0];
+        if (Math.hypot(clientX - candidate.x, clientY - candidate.y) < 8 &&
+            candidate.button.contains(document.elementFromPoint(clientX, clientY))) {
+          e.preventDefault();
+          candidate.button.click();
+        }
+      }
       if (!origin) return;
       const speed = distance/Math.max(1,e.timeStamp-origin.start);
       origin = undefined;
