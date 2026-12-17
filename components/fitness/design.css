@@ -1539,7 +1539,6 @@
 .wfit-design .plot-area i { position: absolute; width: 5px; height: 5px; border-radius: 50%; transform: translate(-50%, -50%); }
 .wfit-design .plot-area .last-point { width: 9px; height: 9px; }
 .wfit-design .plot-scale, .wfit-design .plot-dates { color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
-.wfit-design .plot-dates { grid-column: 2; display: flex; justify-content: space-between; }
 .wfit-design .plot-dates.single { justify-content: flex-end; }
 
 /* Profil ve araçlar */

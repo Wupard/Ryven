@@ -39,7 +39,8 @@ export function MobileNavigation({
 
   const editButton = useRef<HTMLButtonElement>(null);
   const swipe = useRef<{ id: number; x: number; y: number }>(undefined);
-  const suppressClick = useRef(false);
+  const suppressDockClick = useRef(false);
+  const suppressSheetClick = useRef(false);
   const held = useRef(false);
   const [dragging, setDragging] = useState<Destination>();
   const [dragTarget, setDragTarget] = useState<string>();
@@ -79,7 +80,7 @@ export function MobileNavigation({
       const point = 'touches' in e ? e.touches[0] : e;
       origin = dialog!.scrollTop <= 0 ? {x:point.clientX,y:point.clientY,start:e.timeStamp} : undefined;
       distance = 0;
-      suppressClick.current = false;
+      suppressSheetClick.current = false;
     }
     function move(e: TouchEvent | PointerEvent) {
       if ('pointerType' in e && e.pointerType !== 'mouse') return;
@@ -95,11 +96,12 @@ export function MobileNavigation({
         origin = undefined;
         return;
       }
+      // Keep native taps intact until the gesture becomes a downward swipe.
+      if (!suppressSheetClick.current && dy < 8) return;
       if (e.cancelable) e.preventDefault();
-      if (!distance && dy<8) return;
       clearPress();
       distance = Math.max(0,dy);
-      suppressClick.current = true;
+      suppressSheetClick.current = true;
       dialog!.style.setProperty('--navigation-drag',distance+'px');
     }
     function end(e: TouchEvent | PointerEvent) {
@@ -238,7 +240,7 @@ export function MobileNavigation({
     return {
       onPointerDown(event: React.PointerEvent) {
         if (!event.isPrimary || event.button !== 0) return;
-        suppressClick.current = false;
+        suppressDockClick.current = false;
         held.current = false;
         swipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
         // Preserve the original button as the click target during pointer capture.
@@ -246,7 +248,7 @@ export function MobileNavigation({
       },
       onPointerUp(event: React.PointerEvent) {
         const dy = verticalDistance(event);
-        suppressClick.current = Math.abs(dy) > 8;
+        suppressDockClick.current = Math.abs(dy) > 8;
         resetSwipe();
         if (dy < -20 && !held.current && menuButton.current) onOpen(menuButton.current);
 
@@ -254,8 +256,8 @@ export function MobileNavigation({
       onPointerCancel: resetSwipe,
       onLostPointerCapture: resetSwipe,
       onClickCapture(event: React.MouseEvent) {
-        if (suppressClick.current && event.detail > 0) event.stopPropagation();
-        suppressClick.current = false;
+        if (suppressDockClick.current && event.detail > 0) event.stopPropagation();
+        suppressDockClick.current = false;
       },
     };
   }
@@ -277,7 +279,7 @@ export function MobileNavigation({
     </nav>
 
     <DismissibleDialog ref={sheet} id={sheetId} className="expressive-sheet" aria-labelledby={titleId}
-      onClickCapture={e=>{if(suppressClick.current && e.detail) e.stopPropagation();}}
+      onClickCapture={e=>{if(suppressSheetClick.current && e.detail) e.stopPropagation();}}
       onDismiss={onClose} onCancel={event => { event.preventDefault(); onClose(); }}>
       <div className="sheethead">
         <span className="sheetgrip" />
