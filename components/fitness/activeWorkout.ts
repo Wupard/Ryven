@@ -17,6 +17,7 @@ export type ActiveSession = {
   restDisabled?: boolean;
   restSeconds?: number;
   restUntil?: number;
+  restStartedAt?: number;
   restSetId?: string;
   index: number;
   planIndex: number;

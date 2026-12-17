@@ -32,8 +32,8 @@ const vite = await createServer({
         if (!id.endsWith('/restNotification.ts')) return;
         return code
           .replace(
-            "import { Capacitor } from '@capacitor/core';",
-            "const Capacitor={getPlatform:()=> 'android',isPluginAvailable:()=>true};",
+            "import { Capacitor, registerPlugin } from '@capacitor/core';",
+            "const Capacitor={getPlatform:()=> 'android',isPluginAvailable:name=>name==='LocalNotifications'||!!globalThis.nativeAlarm}; const registerPlugin=()=>({update:options=>globalThis.nativeAlarm.update(options),finish:options=>globalThis.nativeAlarm.finish(options)});",
           )
           .replace(
             "import { LocalNotifications } from '@capacitor/local-notifications';",
@@ -87,4 +87,40 @@ test('posture alarms deduplicate independently and cancel on pause or skip', asy
   await postureAlarm.updateRestNotification(end, true);
   await postureAlarm.updateRestNotification();
   assert.deepEqual(events, [['cancel',43], ['schedule',43,end,true], ['cancel',43]]);
+});
+
+test('Android receives the deadline immediately and owns delivery, replacement and skip', async t => {
+  const calls = [];
+  globalThis.nativeAlarm = {
+    async update({ deadline }) { calls.push(deadline); return { exact: true }; },
+    async finish({ deadline }) { calls.push(['finish', deadline]); return { handled: true }; },
+  };
+  t.after(() => { delete globalThis.nativeAlarm; });
+  const { alertRestEnded } = await vite.ssrLoadModule('/components/fitness/restNotification.ts');
+  const end = Date.now() + 120000;
+  const first = update(end);
+  assert.deepEqual(calls, [end]);
+  await first;
+  await update(end, true);
+  await update(end + 15000);
+  await alertRestEnded(end);
+  await alertRestEnded(end + 15000);
+  await alertRestEnded(end + 15000);
+  await update();
+  assert.deepEqual(calls, [end, end + 15000, ['finish', end + 15000], 0]);
+});
+
+test('countdown shows progress, final cue and hides at expiry', async t => {
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { RestCountdown } = await vite.ssrLoadModule('/components/fitness/RestAlert.tsx');
+  const now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const render = seconds => renderToStaticMarkup(createElement(RestCountdown, {
+    startedAt: now - 60000, deadline: now + seconds * 1000,
+  }));
+  assert.match(render(60), /stroke-dashoffset="50"/);
+  assert.match(render(60), /1:00/);
+  assert.match(render(10), /Hazırlan/);
+  assert.equal(render(0), '');
 });

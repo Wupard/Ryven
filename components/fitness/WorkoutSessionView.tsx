@@ -129,7 +129,7 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
     });
   }
 
-  function editExercise(change: (previous: typeof exercise) => typeof exercise, rest?: Pick<ActiveSession, 'restUntil' | 'restSetId'>) {
+  function editExercise(change: (previous: typeof exercise) => typeof exercise, rest?: Pick<ActiveSession, 'restUntil' | 'restSetId' | 'restStartedAt'>) {
     if (locked) return;
     update(previous => ({
       ...previous,
@@ -164,7 +164,7 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
       advice={advice} remaining={Boolean(completedSet)} onApply={applySuggestedWeight}
       disabled={locked || busy || exercise.rows.every(row => row.done)} />}
     {!timed && <WarmupPanel key={exercise.name+session.index} weight={warmWeight} step={exercise.weightStepKg || 2.5}/>}
-    <RestCountdown deadline={session.restUntil}
+    <RestCountdown startedAt={session.restStartedAt} deadline={session.restUntil}
       onExtend={() => update(previous => previous.restUntil && previous.restUntil > Date.now()
         ? { ...previous, restUntil: previous.restUntil + 15000 } : previous)}
       onSkip={() => update(previous => ({ ...previous, restUntil: undefined, restSetId: undefined }))} />
@@ -183,7 +183,7 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
     <div className="workout-set-list">
       {exercise.rows.map((row, index) => {
         const number = String(index + 1).padStart(2, '0');
-        function change(patch: Partial<typeof row>, rest?: Pick<ActiveSession, 'restUntil' | 'restSetId'>) {
+        function change(patch: Partial<typeof row>, rest?: Pick<ActiveSession, 'restUntil' | 'restSetId' | 'restStartedAt'>) {
           setError('');
           editExercise(previous => ({ ...previous, rows: previous.rows.map(item => item.id === row.id ? { ...item, ...patch } : item) }), rest);
         }
@@ -214,9 +214,9 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
                   return;
                 }
                 const deadline = checked && (defaultRest !== undefined || !session.restDisabled) && restSeconds > 0 ? Date.now() + restSeconds * 1000 : undefined;
-                if (deadline) { armRestSound(); void updateRestNotification(deadline); }
+                if (deadline) { void updateRestNotification(deadline); armRestSound(); }
                 const rest = deadline || session.restSetId === row.id
-                  ? { restUntil: deadline, restSetId: deadline ? row.id : undefined } : undefined;
+                  ? { restUntil: deadline, restStartedAt: deadline ? deadline - restSeconds * 1000 : undefined, restSetId: deadline ? row.id : undefined } : undefined;
                 change({ done: checked }, rest);
               }} />
             <span className="workout-set-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"

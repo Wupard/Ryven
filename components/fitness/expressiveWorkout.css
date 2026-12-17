@@ -862,14 +862,36 @@
   justify-content: space-between;
   gap: 12px;
   margin-block-start: var(--workout-section-gap);
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--nav-surface);
+  padding: 14px;
+  border-radius: 24px;
+  background: linear-gradient(110deg, var(--nav-container), var(--nav-surface));
+  color: var(--nav-oncontainer);
+  border: 1px solid var(--nav-outline);
 }
-
-.workout-rest-countdown b { margin-inline-start: 8px; font-variant-numeric: tabular-nums; }
-.wfit-design .workout-rest-countdown button { min-height: 40px; }
+.rest-clock, .rest-actions { display: flex; align-items: center; gap: 10px; }
+.rest-clock svg {
+  width: 46px;
+  fill: none;
+  stroke: var(--nav-primary);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.rest-clock small { color: inherit; font-size: 13px; font-weight: 600; }
+.rest-clock b {
+  display: block;
+  font-size: 2rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.rest-actions { gap: 6px; margin-inline-start: auto; }
+.wfit-design .rest-actions button { min-height: 44px; padding-inline: 14px; border-radius: 24px; }
+@media (prefers-reduced-motion: no-preference) {
+  .rest-clock circle { transition: stroke-dashoffset .25s linear; }
+}
+@media (max-width: 380px) {
+  .rest-actions { flex: 1 0 100%; }
+  .rest-actions button { flex: 1; }
+}
 
 .active-workout-screen .workout-note {
   margin-top: 12px;
