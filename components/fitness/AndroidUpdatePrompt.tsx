@@ -1,8 +1,9 @@
-import bundledNotes from '../../releases/android-v0.8.2.md?raw';
+import bundledNotes from '../../releases/android-v0.9.0.md?raw';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { App } from '@capacitor/app';
 import { registerPlugin } from '@capacitor/core';
-import Markdown from 'react-markdown';
+import { ChevronDown, Download, Sparkles } from 'lucide-react';
+import { ReleaseNotes } from './ReleaseNotes';
 import { checkAndroidVersion } from '../../services/androidRelease';
 import { downloadMetrics } from '../../services/updatePolicy';
 import { DismissibleDialog, Icon } from './ui';
@@ -113,7 +114,7 @@ export function AndroidUpdatePrompt({ ready }: { ready: boolean }) {
   if (!open || !ready) return null;
   const success = state === 'completed';
   const info = active || readyState(state) || success ? job : release;
-  const notes = info?.notes || (success && job?.version === '0.8.2' ? bundledNotes : '');
+  const notes = info?.notes || (success && job?.version === '0.9.0' ? bundledNotes : '');
   const dismiss = () => {
     if (readyState(state)) void native.acknowledge();
     if (release) deferred.current = release.version;
@@ -148,15 +149,15 @@ export function AndroidUpdatePrompt({ ready }: { ready: boolean }) {
     {state === 'downloading' && job && <Transfer job={job}/>}
     {(problem || job?.error) && <p role="alert">{problem || job?.error}</p>}
     {notes && <details key={state} open={state === 'available'}>
-      <summary>Yenilikler</summary>
-      <Markdown allowedElements={['p','h1','h2','h3','h4','ul','ol','li','strong','em','br','code']} unwrapDisallowed>
-        {notes}
-      </Markdown>
+      <summary><Sparkles size={19} aria-hidden/>Yenilikler<ChevronDown size={20} aria-hidden/></summary>
+      <ReleaseNotes notes={notes}/>
     </details>}
     <footer>
       {problem && <button onClick={() => void check(true)}>Tekrar dene</button>}
       {!problem && release?.update && ['available','failed','cancelled'].includes(state) &&
-        <button onClick={() => void run(() => native.download(release))}>{state === 'available' ? 'İndir' : 'Tekrar dene'}</button>}
+        <button className="update-download" onClick={() => void run(() => native.download(release))}>
+          <Download size={22} aria-hidden/>{state === 'available' ? 'Güncellemeyi indir' : 'Tekrar dene'}
+        </button>}
       {readyState(state) && <button onClick={() => void run(() => native.install())}>
         {state === 'permission' ? 'İzin ver' : 'Şimdi güncelle'}</button>}
       {['downloading','downloaded','verifying'].includes(state) &&

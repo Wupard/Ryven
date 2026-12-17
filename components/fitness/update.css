@@ -40,10 +40,24 @@
   max-height: 36dvh;
   overflow: auto;
 }
-.ryven-update summary { cursor: pointer; padding-block: 15px; font-weight: 600; }
-.ryven-update details :is(h1,h2,h3,h4) { font-size: 1rem; color: var(--mint); }
-.ryven-update ul { list-style: disc; padding-inline-start: 20px; margin: 8px 0 16px; }
-.ryven-update li + li { margin-top: 6px; }
+.wfit-design .ryven-update summary {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  list-style: none;
+  cursor: pointer;
+  padding-block: 15px;
+  font-size: 1.05rem;
+  font-weight: 680;
+  color: var(--text);
+  background: var(--bg);
+}
+.ryven-update summary::-webkit-details-marker { display: none; }
+.ryven-update summary svg:first-child { color: var(--mint); }
+.ryven-update summary svg:last-child { margin-left: auto; }
+.ryven-update details[open] summary svg:last-child { transform: rotate(180deg); }
 .ryven-update footer { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px; }
 .wfit-design .ryven-update footer button {
   flex: 1 1 auto;
@@ -55,6 +69,28 @@
   font-weight: 600;
 }
 .wfit-design .ryven-update footer button:first-child { background: var(--mint); color: var(--md-on-primary); }
+.wfit-design .ryven-update footer button.update-download {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 60px;
+  font-size: 1.07rem;
+  font-weight: 700;
+}
+.wfit-design .ryven-update footer .update-download + button {
+  background: transparent;
+  color: var(--muted);
+  min-height: 44px;
+}
+@media (max-height: 680px) {
+  .wfit-design dialog.ryven-update { padding: 14px; max-height: calc(100dvh - 16px); }
+  .ryven-update header > span { width: 50px; height: 50px; border-radius: 17px; }
+  .ryven-update header img { width: 44px; height: 44px; border-radius: 14px; }
+  .ryven-update details { max-height: 32dvh; margin-top: 12px; }
+  .ryven-update footer { margin-top: 12px; gap: 2px; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .ryven-update header { animation: update-enter .25s ease-out; }
   .ryven-update [data-state=completed] span { animation: update-enter .48s cubic-bezier(.2,.85,.3,1.3); }

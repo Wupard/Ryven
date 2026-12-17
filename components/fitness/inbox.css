@@ -1,0 +1,73 @@
+.ef-notifications .eb-section { flex-wrap: wrap; gap: 4px; }
+.ef-notifications .eb-section .ef-textbtn { max-width: none; min-height: 44px; }
+.notice-card { position: relative; }
+.wfit-design .notice-card .ef-notice { border-radius: 22px; margin-bottom: 9px; padding: 0; }
+.notice-card .ef-notice summary {
+  padding: 16px 48px 16px 14px;
+  -webkit-touch-callout: none;
+  user-select: none;
+  min-height: 88px;
+  overflow-wrap: anywhere;
+}
+.notice-card .ef-notice summary small { color: inherit; opacity: .8; font-size: .78rem; }
+.notice-card .ef-notice summary .eb-symbol { width: 42px; height: 42px; border-radius: 16px; }
+.notice-card .ef-notice[data-pinned=true] { box-shadow: inset 0 0 0 1px var(--nav-primary); }
+.notice-card .ef-notice-body { margin: 0; padding: 0 16px 16px; }
+.notice-card .ef-notice-body p { line-height: 1.55; color: inherit; }
+.wfit-design .notice-more {
+  position: absolute;
+  top: 12px;
+  right: 4px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--nav-ink);
+  background: transparent;
+  border: none;
+  padding: 0;
+  border-radius: 50%;
+}
+.ef-notice[data-unread=true] + .notice-more { color: var(--nav-oncontainer); }
+.wfit-design .notice-more:hover { background: color-mix(in srgb,currentColor 10%,transparent); }
+.notice-actions { display: grid; gap: 9px; margin-top: 16px; }
+.wfit-design .notice-actions :is(button,a) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid var(--nav-outline);
+  border-radius: 24px;
+  background: var(--nav-surface);
+  color: var(--nav-ink);
+  padding: 11px 16px;
+  text-decoration: none;
+  font-size: .94rem;
+  font-weight: 620;
+  line-height: 1.3;
+  min-height: 48px;
+}
+.wfit-design .notice-actions .notice-primary {
+  background: var(--nav-primary);
+  color: var(--nav-on);
+  border: none;
+  min-height: 56px;
+  border-radius: 28px;
+  font-size: 1rem;
+}
+.wfit-design .notice-actions :is(button,a):active { opacity: .78; }
+.wfit-design dialog.notice-menu {
+  width: min(360px, calc(100vw - 32px));
+  max-height: 90dvh;
+  margin: auto;
+  padding: 24px;
+  border-radius: 28px;
+  border: 0;
+  background: var(--nav-high);
+  color: var(--nav-ink);
+  overflow-wrap: anywhere;
+}
+.notice-menu::backdrop { background: #0008; }
+.wfit-design .notice-menu h3 { font-size: 1.15rem; line-height: 1.4; letter-spacing: normal; }
+.wfit-design .notice-menu p { margin-top: 10px; }
+.wfit-design .notice-actions .notice-delete { color: light-dark(#aa2332,#ffb3b8); background: light-dark(#ffe6e7,#512329); border: none; }

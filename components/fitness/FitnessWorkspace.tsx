@@ -258,7 +258,7 @@ export function FitnessShell({ initialized, user, view: requestedView, onNavigat
       {view === 'notes' && store.status !== 'loading' && <Notes store={store} />}
       {view === 'about' && <About language={settings.language} />}
       {view === 'app' && <AndroidDownload />}
-      {view === 'notifications' && <NotificationBell store={store} accountId={user.id} open page target={target} onApp={() => navigate('app')} />}
+      {view === 'notifications' && <NotificationBell store={store} accountId={user.id} open page target={target} />}
       {view === 'duyuru' && <AnnouncementComposer accountId={user.id} />}
       {view === 'calculator' && <Calculators key={store.account.resetId} language={settings.language}
         onSavePr={pr => {

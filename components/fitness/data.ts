@@ -1,3 +1,4 @@
+import type { InboxPreferences } from './inbox';
 import type { TargetSettings } from './intelligence';
 import type { PlanDay } from './workoutPlan';
 import { useEffect, useRef, useState } from 'react';
@@ -33,7 +34,7 @@ export type RoutinePeriod = 'morning' | 'evening';
 export type RoutineStep = { exercise: number; seconds: number };
 
 export type SavedMessage = { id: string; role: 'user' | 'model'; text: string };
-type AccountData = {
+type AccountData = InboxPreferences & {
   announcementReads?: string[];
   posturePhotoKey?: string;
   dashboard?: import('./dashboardModel').Layout;
