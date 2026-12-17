@@ -268,7 +268,7 @@ test('offline replay merges concurrent devices, retains unrelated records and ig
   assert.deepEqual(model.postureProgress(full, full.fitness.days[tuesday], tuesday).map(x => x.sets), [13,16]);
   assert.equal(model.postureStats(full,tuesday).streak, 2);
 });
-test('side changes precede rest, skip advances once, and final sets never start rest', () => {
+test('side changes precede rest, skip advances once, and the last set ends the exercise', () => {
   for (const x of [model.templates.morning[4], model.templates.evening[0]]) {
     const right = advance(x, initial);
     assert.deepEqual(right, { set: 1, side: 1, rep: 1 });

@@ -1,7 +1,7 @@
 import { setRecord, type PostureStore } from './postureSync';
-import { armRestSound } from './restNotification';
+import { armRestSound, playWorkoutChime, prepareRestSound, postureAlarm } from './restNotification';
 import { TutorialButton } from './TutorialButton';
-import { timerCue, unlockCue, playCue } from './postureHelp';
+import { timerCue } from './postureHelp';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { useCountdown, clock } from './SessionTimer';
 import { type RoutinePeriod } from './data';
@@ -18,6 +18,8 @@ export type Cursor = {
   side: number;
   rep: number;
   rest?: boolean;
+  cued?: boolean;
+  resume?: Cursor;
   duration?: number;
   seconds?: number;
   deadline?: number;
@@ -25,7 +27,7 @@ export type Cursor = {
 type Draft = { elapsedMs?: number; ids: number[]; index: number; positions: Record<string, Cursor> };
 export const initial: Cursor = { set: 1, side: 0, rep: 1 };
 export function advance(x: Step, c: Cursor, hold = false): Cursor | undefined {
-  if (c.rest) return { ...initial, set: c.set };
+  if (c.rest) return c.resume ?? { ...initial, set: c.set };
   if (hold && c.rep < x.reps) return { ...c, rep: c.rep + 1, deadline: undefined, seconds: undefined };
   if (x.sides && !c.side) return { set: c.set, side: 1, rep: 1 };
   if (c.set < x.sets)
@@ -84,33 +86,56 @@ export function GuidedPosture({
   const sets = completedSets(day, period, x);
   const owner = [date, period, x.exercise].join(':');
   const saved = positions[x.exercise];
-  const cursor = saved && saved.set === sets + 1 ? saved : { ...initial, set: Math.min(sets + 1, x.sets) };
-  const leftNow = useCountdown(cursor.deadline);
-  const expired = cursor.rest && cursor.deadline && (!leftNow || store.rest?.owner !== owner);
-  const c = expired ? { ...initial, set: cursor.set } : cursor;
+  const c = saved && saved.set === sets + 1 ? saved : { ...initial, set: Math.min(sets + 1, x.sets) };
+  const leftNow = useCountdown(c.deadline);
   const time = c.rest ? c.duration ?? x.rest : x.seconds || x.hold;
-  const left = expired ? time : leftNow ?? c.seconds ?? time;
-  const cue = useRef(timerCue(playCue));
-  useLayoutEffect(() => {
-    cue.current(summary || c.rest ? undefined : c.deadline, left);
-  }, [summary, c.deadline, c.rest, left]);
+  const left = leftNow ?? c.seconds ?? time;
   const locked = useRef(0);
-  function update(next: Cursor, target = index) {
+  // Invalidate handlers from an earlier render, including a timer racing a tap.
+  const token = Symbol();
+  const current = useRef<symbol | undefined>(undefined);
+  useLayoutEffect(() => {
+    current.current = token;
+    return () => { current.current = undefined; };
+  });
+  function update(next: Cursor, { target = index, position = target, expired = false } = {}) {
+    const destination = steps[target];
     if (next.rest && next.deadline) {
       const deadline = next.deadline;
       armRestSound();
-      store.setRest(() => ({ owner, deadline }));
-    } else if (store.rest?.owner === owner && store.rest.deadline > Date.now()) {
+      store.setRest(() => ({ owner: [date, period, destination.exercise].join(':'), deadline }));
+    } else if (store.rest?.owner === owner && !expired) {
+      void postureAlarm.updateRestNotification();
       store.setRest(() => undefined);
     }
-    save(() => ({ elapsedMs: elapsed(), index: target, ids, positions: { ...positions, [x.exercise]: next } }));
+    save(previous => ({ elapsedMs: elapsed(), index: target, ids, positions: {
+      ...(valid ? previous?.positions : positions), [steps[position].exercise]: next,
+    } }));
   }
   function go(i: number) {
-    update(pauseTimer(c), i);
+    update(pauseTimer(c), { target: i, position: index });
   }
+  function finishRest(skipped: boolean) {
+    if (!c.rest || current.current !== token) return;
+    current.current = undefined;
+    locked.current = Date.now() + 400;
+    // Leave an elapsed alarm to RestAlert for delivery. Skips cancel it immediately.
+    update(advance(x, c)!, { expired: !skipped });
+  }
+  useLayoutEffect(() => {
+    if (!summary && c.rest && c.deadline && (!left || store.rest?.owner !== owner)) finishRest(false);
+  });
+  const cue = useRef(timerCue(() => { void playWorkoutChime(); }));
+  useLayoutEffect(() => {
+    const finalPhase = (!x.sides || !!c.side) && (!x.hold || c.rep === x.reps);
+    const deadline = summary || c.rest || c.cued || !finalPhase ? undefined : c.deadline;
+    if (cue.current(deadline, left)) update({ ...c, cued: true });
+  }, [summary, c.deadline, c.rest, c.cued, left]);
   function progressAction(action: 'hold' | 'set' | 'skip') {
-    unlockCue();
-    if (Date.now() < locked.current) return;
+    if (current.current !== token || Date.now() < locked.current) return;
+    if (c.rest) return finishRest(true);
+    if (action !== 'skip' && x.seconds && left > 0) return;
+    current.current = undefined;
     locked.current = Date.now() + 400;
     if (action === 'skip') {
       if (index + 1 === steps.length) {
@@ -119,24 +144,26 @@ export function GuidedPosture({
       } else go(index + 1);
       return;
     }
-    if (!c.rest && x.seconds && left > 0) return;
     const next = advance(x, c, action === 'hold');
-    if (!c.rest && (!next || next.set > c.set) && sets < x.sets)
+    if (next && next.set === c.set) return update(next);
+    if (sets < x.sets) {
       store.recordSet(setRecord(date, period, x, c.set));
-    if (next) {
-      update(next);
-      return;
+      if (!c.cued) void playWorkoutChime();
     }
-    const target = steps.findIndex((s, i) => i > index && !done.includes(s.exercise));
-    if (target >= 0) update(initial, target);
-    else {
-      const unfinished = steps.findIndex((s, i) => i !== index && !done.includes(s.exercise));
-      if (unfinished >= 0) update(initial, unfinished);
-      else {
-        showSummary(steps.length);
-        return;
-      }
-    }
+    if (next) return update(next);
+
+    const pending = (s: Step, i: number) => i !== index && completedSets(day, period, s) < s.sets;
+    let target = steps.findIndex((s, i) => i > index && pending(s, i));
+    if (target < 0) target = steps.findIndex(pending);
+    if (target < 0) return showSummary(steps.length);
+    const destination = steps[target];
+    const set = completedSets(day, period, destination) + 1;
+    const savedTarget = positions[destination.exercise];
+    const resume = savedTarget?.rest ? savedTarget.resume : savedTarget;
+    const position = resume?.set === set ? resume : { ...initial, set };
+    update(x.rest && sets < x.sets
+      ? { ...initial, set, rest: true, resume: position, duration: x.rest, deadline: Date.now() + x.rest * 1000 }
+      : position, { target });
   }
   const count = steps.filter((item) => done.includes(item.exercise)).length;
   function showSummary(completed: number) {
@@ -155,7 +182,7 @@ export function GuidedPosture({
   const running = !!c.deadline && left > 0;
   const TimerIcon = !left ? RotateCcw : running ? Pause : Play;
   const hold = !c.rest && x.hold > 0 && c.rep < x.reps;
-  const action = c.rest ? (left ? 'Arayı geç' : 'Sete başla')
+  const action = c.rest ? (left ? 'Dinlenmeyi Atla' : 'Sete başla')
     : hold ? 'Tekrarı tamamla' : x.sides && !c.side ? 'Sol tarafı tamamla' : 'Seti tamamla';
   return (
     <article ref={panel} className="routine-card routine-session" data-rest={!!c.rest}>
@@ -181,7 +208,7 @@ export function GuidedPosture({
         <Ring fraction={time ? left / time : c.set / x.sets}>
           {time > 0 ? <>
             <strong role="timer">{clock(left)}</strong>
-            <button className="routine-toggle" onClickCapture={unlockCue} onClick={() => update(running ? pauseTimer(c) :
+            <button className="routine-toggle" onClickCapture={prepareRestSound} onClick={() => update(running ? pauseTimer(c) :
                 { ...c, deadline: Date.now() + (left || time) * 1000 })}>
               <TimerIcon size={16}/>{!left ? 'Yeniden başlat' : running ? 'Duraklat' : c.seconds ? 'Sürdür' : 'Başlat'}
             </button>

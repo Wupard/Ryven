@@ -55,7 +55,18 @@ export function usePostureSync(store: FitnessStore, scope: string, date: string)
   const needsMigration = (store.account.postureProgram?.version ?? 0) < 2;
   const pending = !!queue?.length || needsMigration;
   useEffect(() => {
-    if (store.status !== 'ready' || !pending || busy.current) return;
+    if (store.status !== 'ready' || !pending) return;
+    // A transaction can finish before onSnapshot publishes its counts. Keep
+    // applying the local records until the account itself covers them.
+    const confirmed = (record: SetRecord) => mergeSets(store.account, date, [record]) === store.account;
+    if (queue?.some(confirmed)) {
+      save(current => {
+        const remaining = current?.filter(record => !confirmed(record));
+        return remaining?.length ? remaining : undefined;
+      });
+      return;
+    }
+    if (busy.current) return;
     busy.current = true;
     const batch = queue ?? [];
     void store.updateAccount(previous => {
@@ -64,15 +75,10 @@ export function usePostureSync(store: FitnessStore, scope: string, date: string)
         postureProgram: merged.postureProgram,
         ...(merged.fitness !== previous.fitness && { fitness: merged.fitness, postureSince: merged.postureSince }),
       };
-    }, { enqueue: true }).then(ok => {
-      if (ok && batch.length) save(current => {
-        const rest = current?.filter(r => !batch.some(b => b.date === r.date && b.period === r.period &&
-          b.exercise === r.exercise && b.target === r.target && b.count >= r.count));
-        return rest?.length ? rest : undefined;
-      });
+    }, { enqueue: true }).finally(() => {
       busy.current = false;
     });
-  }, [store.status, queue, date, retry, pending, save]);
+  }, [store.status, store.account, queue, date, retry, pending, save]);
   useEffect(() => {
     if (!pending) return;
     const id = window.setInterval(() => tick(n => n + 1), 15000);

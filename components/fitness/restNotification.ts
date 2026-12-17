@@ -18,12 +18,14 @@ function nativeNotifications() {
   return Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('LocalNotifications');
 }
 
-export function previewRestSound() {
+export function playWorkoutChime() {
   prepareRestSound();
   return playRestSound();
 }
 
-function prepareRestSound() {
+export { playWorkoutChime as previewRestSound };
+
+export function prepareRestSound() {
   if (typeof AudioContext === 'undefined') return;
   try {
     audio ??= new AudioContext();
