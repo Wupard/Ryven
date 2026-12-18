@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { metric, recordedNumber, shiftDate, signedPercent } from './trainingMetrics';
-import { keyOf, type History, type Effort, type Movement, type Result, type PersonalRecord } from './performance';
-import { accountPlan, weeklyPlan } from './workoutPlan';
+import { metric, shiftDate, signedPercent } from './trainingMetrics';
+import { type History, type Effort, type Result, type PersonalRecord } from './performance';
+import { series } from './progressSeries';
 import type { FitnessStore } from './data';
 import { DialogClose, DismissibleDialog, Icon } from './ui';
 import './performance.css';
@@ -18,8 +18,6 @@ const label = (s: Effort) =>
   [s.kg !== undefined && metric(s.kg) + ' kg', s.reps + ' tekrar', s.number && s.number + '. set']
     .filter(Boolean)
     .join(' · ');
-const category = (group: string) =>
-  group === 'Arka omuz' ? 'Omuz' : /bacak|kalf|kalça/i.test(group) ? 'Bacak' : group;
 type Point = { date: string; value: number; best?: Effort; result?: Result; record?: boolean };
 
 function Segments<T extends string | number>({
@@ -154,7 +152,9 @@ function Inspector({ points, mode, highlight }: { points: Point[]; mode: Mode; h
             ★ {r.kind} rekoru · {label(r.set)}
           </small>
         ))}
-        <small>Önceki kayda göre {prior ? signed(selected.value - prior.value) + unit : 'Yeterli veri yok'}</small>
+        <small>
+          Önceki kayda göre {prior ? signed(selected.value - prior.value) + unit : 'Yeterli veri yok'}
+        </small>
       </div>
       <div>
         İlk {metric(first)}
@@ -211,76 +211,32 @@ function PerformanceTable({ result, prior }: { result: Result; prior?: Effort })
   );
 }
 
-export function Analytics({
+function WeeklyAnalytics({
   history,
   date,
-  store,
   record,
   range,
   setRange,
 }: {
   history: History;
   date: string;
-  store: FitnessStore;
-  record?: PersonalRecord;
+  record: PersonalRecord;
   range: number;
   setRange: (r: number) => void;
 }) {
-  const cache = 'ryven:movement:' + store.userId;
-  const [choice, choose] = useState(() => {
-    try {
-      return localStorage.getItem(cache);
-    } catch {
-      return null;
-    }
-  });
   const [mode, setMode] = useState<Mode>(
-    record ? (record.kind === 'Tekrar' ? 'reps' : record.kind === 'Tahmini 1RM' ? 'max' : 'kg') : 'body',
+    record.kind === 'Tekrar' ? 'reps' : record.kind === 'Tahmini 1RM' ? 'max' : 'kg',
   );
-  const catalog = useMemo(() => {
-    const entries = new Map<string, Movement>(history.movements);
-    for (const day of [...weeklyPlan, ...accountPlan(store.account.workoutPlan)])
-      for (const exercise of day.exercises) {
-        for (const name of exercise.options) {
-          const item = { name, group: exercise.group, results: [] };
-          if (!entries.has(keyOf(item))) entries.set(keyOf(item), item);
-        }
-      }
-    return entries;
-  }, [history, store.account.workoutPlan]);
-  const key = record?.key ?? (choice && catalog.has(choice) ? choice : catalog.keys().next().value!);
-  const movement = catalog.get(key)!;
-  const group = category(movement.group);
-  const categories = [...new Set([...catalog.values()].map((m) => category(m.group)))];
-  function select(id: string) {
-    choose(id);
-    if (mode === 'max') setMode('kg');
-    try {
-      localStorage.setItem(cache, id);
-    } catch {
-      /* Keep the selection in memory. */
-    }
-  }
+  const movement = history.movements.get(record.key)!;
   const from = range ? shiftDate(date, 1 - range) : '';
-  const points = useMemo<Point[]>(() => {
-    if (mode === 'body')
-      return Object.entries(store.data.days ?? {})
-        .sort(([a], [b]) => a.localeCompare(b))
-        .flatMap(([d, day]) => {
-          const value = recordedNumber(day.measurement?.weight);
-          return d >= from && d <= date && value && value > 0 ? [{ date: d, value }] : [];
-        });
-    return movement.results.flatMap((result) => {
-      if (result.date < from) return [];
-      const best = result.sets
-        .filter((s) => (s[mode] ?? 0) > 0)
-        .sort((a, b) => b[mode]! - a[mode]! || b.reps - a.reps || (b.kg ?? 0) - (a.kg ?? 0))[0];
-      return best
-        ? [{ result, date: result.date, best, value: best[mode]!, record: !!result.records.length }]
-        : [];
-    });
-  }, [mode, from, date, movement, store.data.days]);
-  const modes: Mode[] = record ? ['kg', 'reps'] : ['body', 'kg', 'reps'];
+  const points = useMemo(
+    () =>
+      series({}, movement, mode, date)
+        .filter((p) => p.date >= from)
+        .map((p) => ({ ...p, record: !!p.result?.records.length })),
+    [mode, from, date, movement],
+  );
+  const modes: Mode[] = ['kg', 'reps'];
   const estimates = movement.results.some((r) => r.sets.some((s) => s.max));
   return (
     <section className="performance">
@@ -291,33 +247,6 @@ export function Analytics({
         select={setMode}
         text={(m) => labels[m]}
       />
-      {!record && mode !== 'body' && (
-        <>
-          <label>
-            Kategori
-            <select
-              value={group}
-              onChange={(e) => select([...catalog].find(([, m]) => category(m.group) === e.target.value)![0])}
-            >
-              {categories.map((g) => (
-                <option key={g}>{g}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Hareket
-            <select value={key} onChange={(e) => select(e.target.value)}>
-              {[...catalog]
-                .filter(([, m]) => category(m.group) === group)
-                .map(([id, m]) => (
-                  <option key={id} value={id}>
-                    {m.name}
-                  </option>
-                ))}
-            </select>
-          </label>
-        </>
-      )}
       <Segments
         name="Gelişim dönemi"
         items={[7, 30, 90, 0]}
@@ -334,7 +263,12 @@ export function Analytics({
           text={(m) => (m === 'kg' ? 'Çalışma kg' : 'Tahmini 1RM')}
         />
       )}
-      <Inspector key={JSON.stringify([key, mode, range])} points={points} mode={mode} highlight={record} />
+      <Inspector
+        key={JSON.stringify([record.key, mode, range])}
+        points={points}
+        mode={mode}
+        highlight={record}
+      />
       {mode !== 'body' && /\bDB\b|Dumbbell/i.test(movement.name) && (
         <small>Tek dambılın ağırlığını gir. Hacim hesabında kaydedilen değer ikiyle çarpılmaz.</small>
       )}
@@ -342,7 +276,15 @@ export function Analytics({
   );
 }
 
-export function WeeklyCard({ history, date, store }: { history: History; date: string; store: FitnessStore }) {
+export function WeeklyCard({
+  history,
+  date,
+  store,
+}: {
+  history: History;
+  date: string;
+  store: FitnessStore;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [range, setRange] = useState(90);
   const [open, show] = useState(false);
@@ -375,7 +317,9 @@ export function WeeklyCard({ history, date, store }: { history: History; date: s
         <span className="home-record-info">
           <small>Haftanın rekoru · {kind}</small>
           <strong className="home-reading">
-            {kind === 'Tekrar' ? set.reps + ' tekrar' : metric(kind === 'Ağırlık' ? set.kg! : set.max!) + ' kg'}
+            {kind === 'Tekrar'
+              ? set.reps + ' tekrar'
+              : metric(kind === 'Ağırlık' ? set.kg! : set.max!) + ' kg'}
           </strong>
           <small>{movement.name}</small>
         </span>
@@ -414,7 +358,7 @@ export function WeeklyCard({ history, date, store }: { history: History; date: s
             </>
           )}
         </div>
-        {open && <Analytics {...{ history, date, store, record, range, setRange }} />}
+        {open && <WeeklyAnalytics {...{ history, date, record, range, setRange }} />}
       </DismissibleDialog>
     </>
   );

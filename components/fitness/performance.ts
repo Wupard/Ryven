@@ -1,10 +1,10 @@
-import type { Day, Lift } from './data';
+import { dayKey, type Day, type Lift } from './data';
 import { validWorkingSets } from './intelligence';
 import { estimatedMax, liftSessions, movementKey, recordedNumber, shiftDate } from './trainingMetrics';
 import { planDayIndex } from './workoutPlan';
 
 export type Effort = { date: string; kg?: number; reps: number; number: number; max?: number };
-export type Result = { date: string; sets: Effort[]; records: PersonalRecord[] };
+export type Result = { workout?: string; date: string; sets: Effort[]; records: PersonalRecord[] };
 export type PersonalRecord = {
   kind: 'Ağırlık' | 'Tekrar' | 'Tahmini 1RM';
   set: Effort;
@@ -21,13 +21,22 @@ export function performanceHistory(days: Record<string, Day> | undefined, today:
   const monday = shiftDate(today, -planDayIndex(today));
   let weekly: PersonalRecord | undefined;
   for (const { date, workout, lift } of liftSessions(days, today)) {
-    if (workout.inProgress || workout.completed === false) continue;
+    if (dayKey(new Date(date + 'T12:00:00')) !== date || workout.inProgress || workout.completed === false)
+      continue;
     const key = keyOf(lift);
     const movement = movements.get(key) ?? { group: lift.group, name: lift.name, results: [] as Result[] };
     const sets: Effort[] = validWorkingSets(lift).flatMap((s) => {
       const reps = 'reps' in s ? recordedNumber(s.reps) : undefined;
       const kg = recordedNumber(s.kg);
-      if (!reps || !Number.isSafeInteger(reps) || (kg ?? 0) < 0 || ('warmUp' in s && s.warmUp)) return [];
+      if (
+        (s.kg != null && String(s.kg).trim() && kg === undefined) ||
+        ('completed' in s && s.completed === false) ||
+        !reps ||
+        !Number.isSafeInteger(reps) ||
+        (kg ?? 0) < 0 ||
+        ('warmUp' in s && s.warmUp)
+      )
+        return [];
       return [{ date, kg, reps, number: s.number, max: estimatedMax(s, lift.name) }];
     });
     if (!sets.length) continue;
@@ -55,7 +64,7 @@ export function performanceHistory(days: Record<string, Day> | undefined, today:
       const candidate = records.find((r) => r.prior) ?? records[0];
       if (!weekly?.prior || candidate.prior) weekly = candidate;
     }
-    movement.results.push({ date, sets, records });
+    movement.results.push({ date, sets, records, workout: workout.name });
     movements.set(key, movement);
     best.set(key, prior);
   }

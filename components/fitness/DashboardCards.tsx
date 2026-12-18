@@ -1,11 +1,7 @@
-import {Analytics} from './PerformanceChart';
-import type {History} from './performance';
 import React, { useState } from 'react';
-import { labels, layout, periodReport, type CardId } from './dashboardModel';
+import { labels, layout, type CardId } from './dashboardModel';
 import type { FitnessStore } from './data';
-import { metric } from './trainingMetrics';
 import { ArrowUp, ArrowDown, Eye, EyeOff, Pin, RotateCcw } from 'lucide-react';
-import { accountPlan } from './workoutPlan';
 import { FormDialog, Feedback, Icon } from './ui';
 
 const icons = {
@@ -71,34 +67,4 @@ export function Personalize({ store, close }: { store: FitnessStore; close: () =
   );
 }
 
-const shortDate = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' });
-
-export function PeriodSummary({ history, store, date, onOpen }: { history:History; store: FitnessStore; date: string; onOpen: () => void }) {
-  const [range, select] = useState(30);
-  const report = periodReport(store.data.days ?? {}, date, range, accountPlan(store.account.workoutPlan));
-  return (
-    <article className="card stack home-period">
-      <h2>
-        <button type="button" onClick={onOpen}>
-          Gelişim <Icon name="chevron" size={22} />
-        </button>
-      </h2>
-      <Analytics history={history} date={date} store={store} range={range} setRange={select}/>
-      <div className="stack" aria-live="polite" aria-atomic="true">
-        <small>{shortDate.formatRange(new Date(report.from + 'T12:00:00'), new Date(date + 'T12:00:00'))}</small>
-        <div className="period-stats">
-          <div><strong>{report.count}</strong><small>Antrenman</small></div>
-          <div><strong>{report.frequency}</strong><small>Aktif gün</small></div>
-          <div><strong>{report.weight === undefined ? '—' :
-            (report.weight > 0 ? '+' : '') + metric(report.weight) + ' kg'}</strong><small>Kilo farkı</small></div>
-        </div>
-        {!report.count && <small>Bu dönemde tamamlanan antrenman yok.</small>}
-        {report.weight === undefined && <small>Kilo farkı için bu dönemde iki ölçüm gerekli.</small>}
-        {report.waist !== undefined && <small>Son bel çevresi {metric(report.waist)} cm</small>}
-      </div>
-      <button type="button" className="home-link" onClick={onOpen}>
-        Gelişimi incele <Icon name="chevron" size={16} />
-      </button>
-    </article>
-  );
-}
+export {PeriodSummary} from './ProgressCard';
