@@ -1,4 +1,4 @@
-import bundledNotes from '../../releases/android-v0.9.0.md?raw';
+import bundledNotes from '../../releases/android-v0.9.1.md?raw';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { App } from '@capacitor/app';
 import { registerPlugin } from '@capacitor/core';
@@ -114,7 +114,7 @@ export function AndroidUpdatePrompt({ ready }: { ready: boolean }) {
   if (!open || !ready) return null;
   const success = state === 'completed';
   const info = active || readyState(state) || success ? job : release;
-  const notes = info?.notes || (success && job?.version === '0.9.0' ? bundledNotes : '');
+  const notes = info?.notes || (success && job?.version === '0.9.1' ? bundledNotes : '');
   const dismiss = () => {
     if (readyState(state)) void native.acknowledge();
     if (release) deferred.current = release.version;
