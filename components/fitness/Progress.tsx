@@ -3,7 +3,9 @@ import { MusclePanel, ReportPanel } from './IntelligencePanels';
 import { type FitnessStore } from './data';
 import { type ActiveSession, saveWorkoutEntry, workoutEntry } from './activeWorkout';
 import { matchesMuscleGroup } from './intelligence';
-import { planDayIndex } from './workoutPlan';
+import {savedRange} from './progressPreferences';
+import {periodReport} from './dashboardModel';
+import { accountPlan, planDayIndex } from './workoutPlan';
 import { compareStrength, liftSessions, metric, movementKey, recordedLifts, recordedNumber, recordedSets,
   recordedWorkouts, supportsMax, sessionMax, setLabel, setHistoryPoints, signedPercent, strengthDirection, strengthLabel } from './trainingMetrics';
 import './expressiveProgress.css';
@@ -33,6 +35,11 @@ export function Progress({ store, date, session, showHistory = false, movementRe
     }
   }, [showHistory]);
   const savedDays = store.data.days;
+  const range = savedRange(store.userId);
+  const report = React.useMemo(
+    () => periodReport(savedDays ?? {}, date, range, accountPlan(store.account.workoutPlan)),
+    [savedDays, date, range, store.account.workoutPlan],
+  );
   const days = session ? {
     ...savedDays,
     [session.date]: saveWorkoutEntry(savedDays?.[session.date] ?? {}, workoutEntry(session)),
@@ -121,6 +128,11 @@ export function Progress({ store, date, session, showHistory = false, movementRe
         <h2>Antrenman geçmişi</h2>
         <Icon name="chevron" size={20} />
       </summary>
+      <p className="ep-history-set">
+        {range ? 'Son ' + range + ' gün' : 'Tüm dönem'} · {report.count} antrenman · {report.frequency} aktif gün
+        {report.weight !== undefined && ' · Kilo farkı ' + kg(report.weight)}
+        {report.waist !== undefined && ' · Son bel çevresi ' + metric(report.waist) + ' cm'}
+      </p>
       {history.map(({ key, workout, index }) => {
         const lifts = recordedLifts(workout);
         return <details key={`${key}-${workout.id}-${index}`} className="ep-tile ep-move">
