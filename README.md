@@ -1,66 +1,66 @@
 <p align="center">
-  <img src="public/ryven-icon-192.png" width="88" height="88" alt="Ryven logosu">
+  <img src="docs/readme/ryven.svg" width="100%" alt="Ryven by Wupard">
 </p>
 
-<h1 align="center">Ryven</h1>
+<p align="center"><em>Başarmak için ilk önce kendinizi bulmanız gerekir.</em></p>
 
-Ryven ile antrenman programını, beslenmeni ve postür rutinlerini tek yerden takip edebilirsin. Salonda bir sonraki setine karar verirken önceki kayıtlarına bakabilir, haftalar içinde gücünün ve ölçümlerinin nasıl değiştiğini görebilirsin.
+<p align="center">
+  Antrenmanlarını planla, öğünlerini kaydet ve postür rutinlerini takip et.<br>
+  Ryven ile her harekette ne kadar ilerlediğini gör.
+</p>
 
-**[Ryven’i aç](https://wupard.xyz/Ryven/)**
+<p align="center">
+  <a href="https://github.com/Wupard/Ryven/releases/latest/download/Ryven.apk"><img src="docs/readme/android.svg" width="152" alt="Android için indir (APK)"></a>
+  <a href="https://wupard.xyz/Ryven/"><img src="docs/readme/web.svg" width="152" alt="Ryven’i web’de aç"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Wupard/Ryven/releases/latest"><img alt="Son sürüm" src="https://img.shields.io/github/v/release/Wupard/Ryven?label=s%C3%BCr%C3%BCm&amp;color=65529b&amp;labelColor=28272f"></a>
+  <a href="https://github.com/Wupard/Ryven/releases"><img alt="APK indirmeleri" src="https://img.shields.io/github/downloads/Wupard/Ryven/total?filter=Ryven.apk&amp;label=indirme&amp;color=65529b&amp;labelColor=28272f"></a>
+  <a href="LICENSE"><img alt="Apache 2.0 lisansı" src="https://img.shields.io/github/license/Wupard/Ryven?label=lisans&amp;color=65529b&amp;labelColor=28272f"></a>
+</p>
+
+<p align="center">
+  <a href="docs/readme/dashboard.webp"><img src="docs/readme/dashboard.webp" width="23%" alt="Ana sayfa ve günlük rutinler"></a>
+  <a href="docs/readme/workout.webp"><img src="docs/readme/workout.webp" width="23%" alt="Antrenman programı"></a>
+  <a href="docs/readme/progress.webp"><img src="docs/readme/progress.webp" width="23%" alt="Gelişim ve kas grubu analizi"></a>
+  <a href="docs/readme/nutrition.webp"><img src="docs/readme/nutrition.webp" width="23%" alt="Beslenme ve günlük hedefler"></a>
+</p>
 
 ## Ryven ile neler yapabilirsin?
 
-| Özellik | Nasıl kullanılır? |
-| --- | --- |
-| **Antrenman programı** | Antrenman günlerini, hareket sırasını ve set–tekrar hedeflerini kendi programına göre düzenle. |
-| **Set kaydı ve dinlenme** | Önceki seansın ağırlık ve tekrarlarını gör. Yeni seti kaydedince ayarlanabilir dinlenme sayacını başlat. |
-| **Hareket istatistikleri** | Son 8 seansındaki en iyi setleri, en yüksek ağırlığı ve tahmini tek tekrar maksimumunu (1RM) incele. |
-| **Beslenme takibi** | Öğünlerini kaydet. Kalori, protein, karbonhidrat ve yağ alımını günlük hedeflerinle karşılaştır. |
-| **Postür rutinleri** | Sabah ve akşam rutinlerini ayrı düzenle. Hareketleri kısa uygulama notları ve geri sayımla takip et. |
-| **Gelişim özeti** | Kilo ve bel çevresi gibi ölçümlerini kaydet. Haftalık özetinde antrenman sıklığını, kilo ortalamanı ve kuvvet değişimini gör. |
+**Antrenman** · Programını günlere göre düzenle. Sete başlamadan önce geçen sefer kaç kilo ile kaç tekrar yaptığını gör. Seti kaydet ve dinlenme sayacını başlat.
 
-## Telefonuna ekle
+**Gelişim** · Hareket bazında en iyi setlerini karşılaştır. Hangi kas gruplarını ne kadar çalıştırdığını ve vücut ölçülerinin zamanla nasıl değiştiğini incele.
 
-[Ryven’i](https://wupard.xyz/Ryven/) telefonunun tarayıcısında aç. Tarayıcı menüsünden **Ana ekrana ekle** veya **Uygulamayı yükle** seçeneğini kullan.
-Eğer istersen uygulamayı daha iyi kullanmak için apk olarak indirebilirsin bunun için
-https://github.com/Wupard/Ryven/releases
-## Telif hakkı
+**Beslenme** · Öğünlerini ekledikçe günlük kalori, protein, karbonhidrat ve yağ hedeflerine ne kadar kaldığını gör.
 
-© 2026 Wupard. Ryven kaynak kodu [Apache License 2.0](LICENSE) kapsamında lisanslanmıştır.
+**Postür** · Sabah ve akşam rutinlerini ayrı planla. Hareketlerin nasıl yapıldığına bak ve zamanlayıcıyla setlerini tamamla.
 
-### Android uygulaması
+**Senkronizasyon** · Android’de ve web’de aynı Google hesabıyla oturum açarak kayıtlarına iki cihazdan da ulaş.
 
-Android sürümü Capacitor ile aynı arayüzü paketler. Android’de Google hesabınla giriş yaptığında web sürümüyle aynı Firebase hesabı ve antrenman kayıtları kullanılır. Android’e özel günlük hatırlatma ve güncelleme kontrolü Ayarlar ekranında bulunur.
+<details>
+<summary><strong>Telefonuna kurma ve güncelleme</strong></summary>
 
-Kurulabilir sürümler [GitHub Releases](https://github.com/Wupard/Ryven/releases) sayfasında `Ryven.apk` adıyla yayınlanır. Bir güncelleme kurarken eski APK’yı kaldırmadan yeni APK’yı aç.
+- **Android** için yukarıdaki indirme düğmesine dokun ve Ryven.apk dosyasını aç. Güncellerken mevcut uygulamayı kaldırmadan yeni sürümü kur.
+- **Web** için [Ryven’i tarayıcıda aç](https://wupard.xyz/Ryven/). Tarayıcı menüsünden **Ana ekrana ekle** seçeneğini kullan.
 
-#### Geliştirme ve yayın
+[Yeni sürümde neler değişti?](https://github.com/Wupard/Ryven/releases)
 
-- Node 22+, JDK 21 ve Android SDK 36 ile `npm ci` ve `npm run android:prepare` çalıştır. Üretilen `android/` klasörünü Android Studio’da açabilir veya `cd android && ./gradlew assembleDebug` ile test APK’sı üretebilirsin.
-- Google girişini etkinleştirmek için Firebase `wfit-9de7b` projesine `xyz.wupard.ryven` Android uygulamasını kaydet. Kullanılacak imza sertifikasının SHA-1 ve SHA-256 değerlerini ekle, ardından yapılandırmayı yeniden indir. Yerel Google giriş testi için dosya `android/app/google-services.json` konumuna gelir. Debug ve dağıtım sertifikaları farklıysa her ikisini Firebase’e ekle.
-- İmzalı sürüm için GitHub Actions’da `RYVEN_GOOGLE_SERVICES_JSON`, `RYVEN_ANDROID_KEYSTORE_BASE64`, `RYVEN_ANDROID_KEYSTORE_PASSWORD` ve `RYVEN_ANDROID_KEY_PASSWORD` secret’larını tanımla. Keystore içindeki anahtarın takma adı `ryven` olmalı. Sonraki APK’larda aynı anahtarı kullanmak için keystore’u güvenli biçimde yedekle.
-- `android-v1.0.0` biçiminde artan bir sürüm etiketi gönder. Actions APK’yı üretir, imzayı doğrular ve APK ile SHA-256 özetini Releases bölümüne koyar.
+</details>
 
-### Ryven duyuruları
+## Destek ve geri bildirim
 
-- **Yeni Android sürümü** yayımlandığında `Ryven.apk` içeren son sürüm, web ve Android’de zil menüsüne otomatik olarak eklenir.
-- **Yönetici duyurusu** göndermek için doğrulanmış yönetici hesabıyla **Diğer → Duyuru Gönder** ekranını aç. **Mevcut duyurular** bölümünde, `Wupard/Ryven` deposuyla ve **Issues → Read and write** izniyle sınırlandırılmış bir [GitHub erişim anahtarı](https://github.com/settings/personal-access-tokens/new) kullanarak bağlan. Bu bağlantıyla duyuru oluşturabilir, düzenleyebilir veya silebilirsin. Anahtar sayfa kapanınca bellekten silinir. GitHub’da yayımlama seçeneği de kullanılabilir.
-- Android’de duyurular telefonun bildirim tepsisinde gösterilir. **Ayarlar → Test bildirimi gönder** bu telefonun izin ve kanal ayarlarını kontrol eder. Cihaz yeniden ön plana geldiğinde son duyurular denetlenir. Android arka plan yedeğini ağ ve pil durumuna göre zamanlar.
+- **Yardım al** · [wupard@gmail.com](mailto:wupard@gmail.com?subject=Ryven%20Destek) veya [Instagram’da @yusufxkahraman](https://instagram.com/yusufxkahraman) üzerinden ulaş.
+- **[Hata bildir](https://github.com/Wupard/Ryven/issues/new?template=bug.yml)** · Hangi ekranda ne yaptığını ve ne olduğunu anlat.
+- **[Özellik öner](https://github.com/Wupard/Ryven/issues/new?template=idea.yml)** · Ryven’de görmek istediğin bir yeniliği paylaş.
 
-#### Firebase Cloud Messaging kurulumu
+GitHub bildirimleri herkese açıktır. Ekran görüntüsü eklerken kişisel bilgilerini gizle.
 
-1. `wfit-9de7b` projesinde **Firebase Cloud Messaging API (HTTP v1)** etkin olmalı. Yalnızca bu projede FCM gönderme izni olan servis hesabının JSON anahtarını Vercel `ryven` projesine Production için **Sensitive** `RYVEN_FCM_SERVICE_ACCOUNT_JSON` değişkeni olarak ekle. Android’in mevcut Firebase uygulama yapılandırması kullanılmaya devam eder.
-2. Rastgele ve güçlü bir webhook sırrını aynı Vercel projesine Production için **Sensitive** `RYVEN_GITHUB_WEBHOOK_SECRET` olarak ekle ve üretim dağıtımını yeniden oluştur.
-3. `Wupard/Ryven` deposunda **Settings → Webhooks** altında `https://www.wupard.xyz/Ryven/api/announcement-events` adresine `application/json` tipinde, aynı sırrı kullanan bir webhook ekle. **Issues** ve **Releases** olaylarını seç. İzin veren Android cihazlar, yeni `duyuru` etiketli yönetici mesajlarını ve yayımlanan APK sürümlerini alır.
+## Contributors
 
-Düzenlemek veya silmek, daha önce cihazlara ulaşmış Android bildirimlerini geri çekmez. Duyuru listesi önbellek yenilendiğinde güncellenir.
+<a href="https://github.com/Wupard"><img src="https://avatars.githubusercontent.com/u/180124048?v=4" width="48" alt="Wupard"></a> **[Yusuf Kahraman · @Wupard](https://github.com/Wupard)**
 
-### Android yayın standardı
+---
 
-- Önceki kararlı sürümden büyük bir X.Y.Z seç. Her bileşen 0–999 aralığındadır. Sürüm kodu X × 1000000 + Y × 1000 + Z, etiket android-vX.Y.Z ve versionName X.Y.Z olmalıdır.
-- Her yayın için önce son kararlı etiket ile hedef kayıt arasındaki Git farkını ve test sonuçlarını incele. `releases/android-vX.Y.Z.md` dosyasında kullanıcıya dönük Türkçe yaz. Her anlamlı değişikliği ayrı bir maddede açıkla. Düzeltmelerde önceki sorunu ve yeni davranışı belirt. Belirsiz genellemeler, doğrulanmamış sonuçlar ve ölçülmemiş hız iddiaları kullanma.
-- İlgili başlıkları kullan ve boş olanları at. **Yeni özellikler**, **Tasarım ve kullanıcı deneyimi**, **Hata düzeltmeleri**, **Performans ve kararlılık**, **Bildirimler**, **Güncelleme sistemi**.
-- GitHub sürüm açıklaması için aynı dosyayı kullan. Uygulama bu açıklamayı gösterir. Yayından önce taslak ile dosyayı karşılaştır. Tarih ve boyut GitHub Releases üzerinden alınır.
-- Uygulama kimliğini (xyz.wupard.ryven), mevcut ryven imza anahtarını, Firebase yapılandırmasını ve güncelleme protokolünü koru. Etiketi doğrulanmış main kaydına gönder.
-- İmzalı Ryven.apk ve sha256sum biçiminde Ryven.apk.sha256 zorunludur. İmzayı, sürümü, temiz kurulumu ve önceki APK üzerinden veri kaybetmeden yükseltmeyi doğrula. İzin reddi, onay, iptal ve ağ hatasını cihazda dene.
-- Taslağı ancak tüm kontroller geçtikten sonra kararlı son sürüm olarak yayımla. Her iki dosyayı tekrar indir, `sha256sum -c Ryven.apk.sha256` çalıştır ve releases/latest yanıtını kontrol et. İlk kurulumu mevcut uygulamayı kaldırmadan yap.
+<p align="center"><sub>© 2026 Wupard · <a href="LICENSE">Apache 2.0</a> · <a href="DEVELOPMENT.md">Geliştirici rehberi</a></sub></p>

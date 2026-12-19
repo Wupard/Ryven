@@ -1,0 +1,31 @@
+name: Hata bildir
+description: Ryven'de karşılaştığın bir sorunu paylaş.
+title: "[Hata] "
+body:
+  - type: markdown
+    attributes:
+      value: Bu kayıt herkese açık. Lütfen kişisel bilgilerini ve sağlık verilerini paylaşma.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Sorunu nerede yaşadın?
+      options: [Android, Web, Her ikisi]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Uygulama sürümü veya tarayıcı
+  - type: textarea
+    id: steps
+    attributes:
+      label: Sorunu nasıl tekrarlayabiliriz?
+      placeholder: Hangi ekrandaydın? Sırayla hangi adımları izledin?
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Ne olmasını bekliyordun ve ne oldu?
+    validations:
+      required: true

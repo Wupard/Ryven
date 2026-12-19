@@ -1,0 +1,11 @@
+name: Özellik öner
+description: Ryven'de görmek istediğin bir yeniliği anlat.
+title: "[Öneri] "
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Neyi değiştirmek isterdin?
+      description: Hangi ekranda ne yapmak istediğini bir örnekle anlat. Kişisel bilgilerini paylaşma.
+    validations:
+      required: true
