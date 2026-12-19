@@ -1,7 +1,8 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { AnnouncementSettings } from './AnnouncementSettings';
-import { Icon, Title } from './ui';
+import { AlarmClock, RefreshCw } from 'lucide-react';
+import { SettingsPanel } from './SettingsPanel';
 
 const reminderId = 41;
 
@@ -9,7 +10,6 @@ export function AndroidSettings() {
   const [time, setTime] = useState('18:00');
   const [scheduledTime, setScheduledTime] = useState<string>();
   const [loadingReminder, setLoadingReminder] = useState(true);
-  const reminderTitle = useId();
   const [reminderStatus, setReminderStatus] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -65,14 +65,8 @@ export function AndroidSettings() {
 
   return <>
     <AnnouncementSettings />
-    <article className="card daily-reminder" aria-labelledby={reminderTitle}>
-      <div className="daily-reminder-heading">
-        <span className="daily-reminder-icon"><Icon name="bell" size={23} /></span>
-        <h2 id={reminderTitle}>Günlük hatırlatma</h2>
-        <span className="daily-reminder-state" data-active={Boolean(scheduledTime)}>
-          {loadingReminder ? 'Yükleniyor…' : scheduledTime ? 'Açık' : 'Kapalı'}
-        </span>
-      </div>
+    <SettingsPanel icon={AlarmClock} title="Günlük hatırlatma"
+      value={loadingReminder ? '…' : scheduledTime ?? 'Kapalı'}>
       <p className="muted">Antrenman ve postür planın için her gün bildirim al.</p>
       <div className="daily-reminder-time">
         <label>Saat<input type="time" value={time} required disabled={loadingReminder || saving}
@@ -88,10 +82,9 @@ export function AndroidSettings() {
           onClick={() => void setReminder(true)}>Kapat</button>}
       </div>
       {reminderStatus && <p className="muted daily-reminder-feedback" role="status">{reminderStatus}</p>}
-    </article>
-    <article className="card stack">
-      <Title icon="info">Uygulama sürümü</Title>
+    </SettingsPanel>
+    <SettingsPanel icon={RefreshCw} title="Uygulama sürümü">
       <button type="button" className="secondary" onClick={() => window.dispatchEvent(new Event("ryven-update"))}>Güncellemeleri kontrol et</button>
-    </article>
+    </SettingsPanel>
   </>;
 }

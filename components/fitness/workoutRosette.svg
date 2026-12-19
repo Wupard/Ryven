@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -120 240 240">
+  <defs>
+    <path id="petals" d="M-13-99Q0-126 13-99Q21-85 38-93Q65-106 61-76Q59-60 77-61Q106-64 93-38Q85-21 99-13Q126 0 99 13Q85 21 93 38Q106 65 76 61Q60 59 61 77Q64 106 38 93Q21 85 13 99Q0 126-13 99Q-21 85-38 93Q-65 106-61 76Q-59 60-77 61Q-106 64-93 38Q-85 21-99 13Q-126 0-99-13Q-85-21-93-38Q-106-65-76-61Q-60-59-61-77Q-64-106-38-93Q-21-85-13-99Z"/>
+  </defs>
+  <g fill="white" fill-opacity=".17" stroke="white" stroke-opacity=".55" stroke-width="1.25">
+    <use href="#petals"/>
+    <use href="#petals" transform="rotate(6) scale(.88)"/>
+    <use href="#petals" transform="rotate(12) scale(.76)"/>
+    <use href="#petals" transform="rotate(18) scale(.64)"/>
+    <use href="#petals" transform="rotate(24) scale(.52)"/>
+    <use href="#petals" transform="rotate(30) scale(.4)"/>
+    <use href="#petals" transform="rotate(36) scale(.28)"/>
+    <use href="#petals" transform="rotate(42) scale(.16)"/>
+  </g>
+</svg>

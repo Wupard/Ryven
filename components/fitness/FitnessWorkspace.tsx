@@ -188,7 +188,9 @@ export function FitnessShell({ initialized, user, view: requestedView, onNavigat
   const pageTitle = view === 'about' ? aboutTitle(settings.language)
     : view === 'calculator' ? getTranslation(settings.language, 'calculators')
     : mobileDestinations.find(([id]) => id === view)?.[2];
-  return <div className="wfit-design" data-theme={appearance.theme} data-palette={appearance.palette} data-dynamic={appearance.colors ? true : undefined} style={appearance.colors} data-page={view === 'dashboard' ? 'home' : view}>
+  return <div className="wfit-design" data-theme={appearance.theme} data-palette={appearance.palette}
+    data-dynamic={appearance.colors ? true : undefined} data-wallpaper={appearance.preview ? true : undefined}
+    style={{ ...appearance.colors, ...appearance.preview }} data-page={view === 'dashboard' ? 'home' : view}>
     {android && <AndroidUpdatePrompt ready={!!initialized && store.status !== 'loading'} />}
     <aside className="sidebar">
       <div className="brand"><RyvenMark size={40} />Ryven</div><nav className="nav" aria-label="Ana navigasyon">

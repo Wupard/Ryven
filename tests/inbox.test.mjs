@@ -37,3 +37,31 @@ test('deleting the newest release removes its pin without promoting an old downl
   assert.deepEqual(result.map(row => row.notice.id), ['news','old']);
   assert.ok(result.every(row => !row.latest));
 });
+
+test('the inbox includes older releases while Android workers only receive the latest one', async t => {
+  const { default: notifications } = await import('../api/notifications.js');
+  const release = version => ({
+    tag_name: 'android-v0.9.' + version, assets: [{ name: 'Ryven.apk' }],
+    published_at: new Date(now - (101 - version) * 1000).toISOString(),
+  });
+  t.mock.method(globalThis, 'fetch', async url => {
+    const { pathname, searchParams } = new URL(url);
+    if (pathname.endsWith('/issues')) return Response.json([]);
+    if (pathname.endsWith('/releases/latest')) return Response.json(release(101));
+    return Response.json(searchParams.get('page') === '1'
+      ? Array.from({ length: 100 }, (_, i) => release(101 - i))
+      : [release(1), { ...release(0), draft: true }]);
+  });
+  async function load(query) {
+    const res = {
+      setHeader() {}, status(code) { assert.equal(code, 200); return this; },
+      json({ notices }) { return notices.map(n => n.id); },
+    };
+    return notifications({ method: 'GET', query }, res);
+  }
+  assert.deepEqual(await load({}), ['android-v0.9.101']);
+  const history = await load({ history: '1' });
+  assert.equal(history.length, 101);
+  assert.equal(history[0], 'android-v0.9.101');
+  assert.equal(history.at(-1), 'android-v0.9.1');
+});

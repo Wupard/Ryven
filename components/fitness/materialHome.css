@@ -21,40 +21,61 @@
 .wfit-design .material-home > .workout-home {
   order: 0;
   min-height: 0;
-  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  padding: clamp(16px, 5vw, 22px);
   border-radius: 34px 34px 18px 34px;
-  background: var(--md-primary-container);
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--md-tertiary) 18%, transparent), transparent 64%),
+    linear-gradient(125deg, var(--md-primary-container) 32%, color-mix(in srgb, var(--md-primary-container) 86%, var(--md-primary)));
   color: var(--md-on-primary-container);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 9%, transparent);
 }
 
 .wfit-design .material-home .workout-home::before {
-  inset: -69px -47px auto auto;
-  width: 225px;
-  height: 225px;
-  background: var(--md-primary);
-  opacity: .15;
-  transform: rotate(16deg);
-  clip-path: polygon(50% 0%, 62% 13%, 78% 7%, 83% 24%, 98% 34%, 92% 50%, 100% 66%, 84% 75%, 77% 94%, 61% 88%, 50% 100%, 37% 87%, 22% 93%, 16% 76%, 1% 66%, 9% 50%, 1% 34%, 16% 24%, 23% 8%, 39% 13%);
+  inset: -26px -54px auto auto;
+  width: min(68%, 274px);
+  border-radius: 0;
+  background: linear-gradient(75deg, transparent 8%, var(--md-primary) 65%, var(--md-tertiary));
+  mask: url('./workoutRosette.svg') center / contain no-repeat;
+  opacity: .55;
+  transform: rotate(12deg);
 }
 
+.workout-home .row { flex-wrap: wrap; gap: 8px; }
+.workout-home .row strong { font-size: 14px; font-weight: 660; letter-spacing: -.01em; }
 .wfit-design .material-home .workout-home h2 {
-  margin: 12px 0 5px;
-  font-size: clamp(28px, 5vw, 38px);
+  margin: 16px 0 5px;
+  font-size: clamp(29px, 8vw, 37px);
   line-height: 1.08;
   letter-spacing: -.045em;
   font-weight: 790;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
-
-.wfit-design .home-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
-.wfit-design .home-chip {
+.wfit-design .workout-home > small { color: inherit; font-size: 13px; font-weight: 500; }
+.wfit-design .workout-home .home-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 15px; }
+.wfit-design .workout-home .home-chip {
   border-radius: 100px;
-  padding: 5px 9px;
-  background: color-mix(in srgb, currentColor 12%, transparent);
-  font-size: .76rem;
+  padding: 6px 12px;
+  background: color-mix(in srgb, var(--md-primary-container) 83%, currentColor);
+  font-size: .8rem;
+  font-weight: 600;
 }
-
-.wfit-design .material-home .home-launch { max-width: none; margin-top: 14px; }
+.wfit-design .workout-home .row .home-chip {
+  background: var(--md-primary-container);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 24%, transparent);
+  font-weight: 700;
+}
+.wfit-design .material-home .home-launch {
+  max-width: none;
+  margin-top: 17px;
+  min-height: 49px;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 730;
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--md-on-primary) 13%, transparent);
+}
 
 .wfit-design .material-home .home-record {
   display: grid;
@@ -210,9 +231,6 @@
   }
 }
 
-.wfit-design .profile-appearance-dialog > .appearance-option {
-  margin-block: 10px;
-}
 
 .wfit-design .profile-appearance-dialog > .primary {
   margin-top: 16px;

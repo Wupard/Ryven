@@ -182,14 +182,13 @@
 .wfit-design .secondary[aria-pressed='true'] { background-color: var(--md-secondary-container); color: var(--md-on-secondary-container); }
 .wfit-design .danger-action { color: var(--md-error); }
 .wfit-design .dialog { border-color: var(--border); color: var(--text); }
-.wfit-design :is(.dialog, .appearance-option) :is(input, select, textarea) {
+.wfit-design .dialog :is(input, select, textarea) {
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 9px 12px;
   background: var(--field-bg);
   color: var(--text);
 }
-.wfit-design .appearance-option { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .wfit-design .card { border-color: transparent; }
 .wfit-design .exercise { color: var(--text); text-align: start; }
 .wfit-design .meal { background-color: var(--field-bg); border-color: var(--border); }
@@ -265,4 +264,52 @@
   background: var(--md-primary);
   color: var(--md-on-primary);
   border-color: var(--md-primary);
+}
+
+/* Material 3 baseline for browsers and Android versions without dynamic colors.
+   On supported devices the native palette supplies these roles inline. */
+.wfit-design {
+  --device-primary: #d0bcff;
+  --device-secondary: #4a4458;
+  --device-tertiary: #efb8c8;
+}
+.wfit-design[data-theme='light'] {
+  --device-primary: #6750a4;
+  --device-secondary: #e8def8;
+  --device-tertiary: #7d5260;
+}
+.wfit-design[data-palette='system'] {
+  --md-surface: #141218;
+  --md-surface-container: #211f26;
+  --md-on-surface: #e6e0e9;
+  --md-on-surface-variant: #cac4d0;
+  --md-outline: #938f99;
+  --md-primary: var(--device-primary);
+  --md-on-primary: #381e72;
+  --md-primary-container: #4f378b;
+  --md-on-primary-container: #eaddff;
+  --md-secondary: #ccc2dc;
+  --md-on-secondary: #332d41;
+  --md-secondary-container: var(--device-secondary);
+  --md-on-secondary-container: #e8def8;
+  --md-tertiary: var(--device-tertiary);
+  --md-on-tertiary: #492532;
+  --md-tertiary-container: #633b48;
+  --md-on-tertiary-container: #ffd8e4;
+}
+.wfit-design[data-palette='system'][data-theme='light'] {
+  --md-surface: #fef7ff;
+  --md-surface-container: #f3edf7;
+  --md-on-surface: #1d1b20;
+  --md-on-surface-variant: #49454f;
+  --md-outline: #79747e;
+  --md-on-primary: #fff;
+  --md-primary-container: #eaddff;
+  --md-on-primary-container: #21005d;
+  --md-secondary: #625b71;
+  --md-on-secondary: #fff;
+  --md-on-secondary-container: #1d192b;
+  --md-on-tertiary: #fff;
+  --md-tertiary-container: #ffd8e4;
+  --md-on-tertiary-container: #31111d;
 }

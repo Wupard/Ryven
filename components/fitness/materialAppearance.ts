@@ -2,7 +2,7 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { AppSettings } from '../../types';
 
-export const defaultSettings: AppSettings = { language: 'tr', theme: 'system' };
+export const defaultSettings: AppSettings = { language: 'tr', theme: 'system', palette: 'system' };
 
 const roles = [
   'surface', 'surface-container', 'on-surface', 'on-surface-variant', 'outline',
@@ -56,5 +56,13 @@ export function useMaterialAppearance(settings: AppSettings) {
   const theme = settings.theme === 'light' || settings.theme === 'dark'
     ? settings.theme : (native?.dark ?? systemDark) ? 'dark' : 'light';
   const palette = settings.palette ?? 'system';
-  return { theme, palette, colors: palette === 'system' ? materialColors(native, theme) : undefined };
+  const device = materialColors(native, theme);
+  const colors = palette === 'system' ? device : undefined;
+  // Keep the system swatch accurate even while a custom palette is active.
+  const preview = device && {
+    '--device-primary': device['--md-primary'],
+    '--device-secondary': device['--md-secondary-container'],
+    '--device-tertiary': device['--md-tertiary'],
+  };
+  return { theme, palette, colors, preview };
 }

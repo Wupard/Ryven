@@ -2,17 +2,23 @@ import { Capacitor } from '@capacitor/core';
 import { useState } from 'react';
 import type { FitnessStore } from './data';
 import { enableRestNotifications, previewRestSound, restSecondsSetting } from './restNotification';
-import { Title } from './ui';
+import { Timer, Volume2 } from 'lucide-react';
+import { SettingsPanel } from './SettingsPanel';
 
 export function RestSettings({ store }: { store: FitnessStore }) {
   const saved = store.account.restSeconds;
   const [draft, setDraft] = useState<string>();
   const [feedback, setFeedback] = useState('');
   const [requesting, setRequesting] = useState(false);
-  const value = draft ?? String(restSecondsSetting(saved));
+  const duration = restSecondsSetting(saved);
+  const value = draft ?? String(duration);
   const ready = store.status === 'ready' && !store.saving;
-  return <article className="card stack">
-    <Title icon="clock">Set arası dinlenme</Title>
+  function editDuration(next: string) {
+    setDraft(next);
+    setFeedback('');
+  }
+
+  return <SettingsPanel icon={Timer} title="Set arası dinlenme" value={duration ? duration + ' sn' : 'Kapalı'}>
     <form className="stack" onSubmit={async event => {
       event.preventDefault();
       const seconds = Number(value);
@@ -23,8 +29,12 @@ export function RestSettings({ store }: { store: FitnessStore }) {
     }}>
       <label>Dinlenme süresi (saniye)
         <input type="number" min={0} max={3600} step={1} required inputMode="numeric" value={value}
-          disabled={!ready} onChange={event => setDraft(event.target.value)} />
+          disabled={!ready} onChange={event => editDuration(event.target.value)} />
       </label>
+      <div className="pref-presets">
+        {[60, 90, 120, 180].map(seconds => <button type="button" key={seconds} disabled={!ready}
+          aria-pressed={Number(value) === seconds} onClick={() => editDuration(String(seconds))}>{seconds} sn</button>)}
+      </div>
       <p className="muted">Bu süre sonraki setlerde kullanılır. 0 girersen sayaç kapanır.</p>
       <div><button type="submit" className="primary" disabled={!ready || !value.trim() || Number(value) === saved}>Kaydet</button></div>
     </form>
@@ -32,7 +42,7 @@ export function RestSettings({ store }: { store: FitnessStore }) {
       <button type="button" className="secondary" onClick={async () => {
         const played = await previewRestSound();
         setFeedback(played ? 'Ryven dinlenme sesi çalındı.' : 'Ses çalınamadı. Tekrar dene.');
-      }}>Ryven sesini dinle</button>
+      }}><Volume2 size={18} />Ryven sesini dinle</button>
       {Capacitor.getPlatform() === 'android' && <button type="button" className="secondary" disabled={requesting}
         onClick={async () => {
           setRequesting(true);
@@ -47,5 +57,5 @@ export function RestSettings({ store }: { store: FitnessStore }) {
         }}>Dinlenme bildirimlerini aç</button>}
     </div>
     {feedback && <p className="muted" role="status">{feedback}</p>}
-  </article>;
+  </SettingsPanel>;
 }

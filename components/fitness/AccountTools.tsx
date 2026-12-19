@@ -1,5 +1,10 @@
 import { resizePhoto } from './photo';
 import './expressiveFinal.css';
+import './accountSettings.css';
+import { Database, KeyRound, Languages, LogOut, PanelBottom, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
+import { AccountLandscape } from './AccountLandscape';
+import { AppearanceOptions } from './AccountAppearance';
+import { SettingsPanel } from './SettingsPanel';
 import { Capacitor } from '@capacitor/core';
 import { AndroidSettings } from './AndroidSettings';
 import { RestSettings } from './RestSettings';
@@ -7,7 +12,7 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import { AppSettings, StickyNote, User } from '../../types';
 import { auth, logoutUser, sendPasswordResetEmail } from '../../services/firebase';
 import { dateLabel, FitnessStore } from './data';
-import { DismissibleDialog, DialogClose, Feedback, FormDialog, Icon, Tabs, Title } from './ui';
+import { DismissibleDialog, DialogClose, Feedback, FormDialog, Icon, Title } from './ui';
 
 export { defaultSettings } from './materialAppearance';
 import { defaultSettings } from './materialAppearance';
@@ -102,28 +107,7 @@ function ProfileEditor({ user, store, open, onClose }: { open: boolean; user: Us
   </FormDialog>;
 }
 
-export function AppearanceOptions({ settings, disabled, updateSettings }: {
-  settings: AppSettings; disabled: boolean; updateSettings: (patch: Partial<AppSettings>) => Promise<boolean>;
-}) {
-  return <>
-    <div className="appearance-option"><label htmlFor="appearance-mode">Tema</label>
-      <select id="appearance-mode" disabled={disabled} value={settings.theme}
-        onChange={event => void updateSettings({ theme: event.target.value as AppSettings['theme'] })}>
-        <option value="system">Sistem</option><option value="light">Aydınlık</option><option value="dark">Karanlık</option>
-      </select>
-    </div>
-    <div className="appearance-option"><label htmlFor="appearance-palette">Renk paleti</label>
-      <select id="appearance-palette" disabled={disabled} value={settings.palette ?? 'system'}
-        onChange={event => void updateSettings({ palette: event.target.value as AppSettings['palette'] })}>
-        <option value="system">Otomatik</option><option value="rose">Gül</option>
-        <option value="ocean">Okyanus</option><option value="forest">Orman</option>
-        <option value="lavender">Lavanta</option><option value="turquoise">Turkuaz</option>
-        <option value="amber">Kehribar</option><option value="coral">Mercan</option>
-        <option value="slate">Arduvaz</option>
-      </select>
-    </div>
-  </>;
-}
+export { AppearanceOptions };
 
 export function updateAccountSettings(store: FitnessStore, patch: Partial<AppSettings>) {
   return store.updateAccount(previous => ({ settings: { ...defaultSettings, ...previous.settings, ...patch } }));
@@ -133,24 +117,52 @@ export function AccountSettings({ user, settings, store }: { user: User; setting
   const [confirm, setConfirm] = useState(false);
   const [status, setStatus] = useState('');
   const [sending, setSending] = useState(false);
+  const [recordsStatus, setRecordsStatus] = useState('');
+  const [logoutError, setLogoutError] = useState('');
+  const [editing, setEditing] = useState(false);
   const canWrite = store.status === 'ready' && !store.saving;
   const updateSettings = (patch: Partial<AppSettings>) => updateAccountSettings(store, patch);
-  return <section className="page account-settings ry-settings stack">
-    <header className="ry-admin-hero"><Icon name="settings" size={30}/><div><small>RYVEN / HESAP</small><h1>Hesap ayarları</h1><p>Tercihlerini, güvenliğini ve kayıtlarını yönet.</p></div></header>
-    <div className="account-grid">
-      <article className="card stack">
-        <Title icon="settings">Uygulama tercihleri</Title>
-        <div className="account-options"><div><strong>Dil</strong><p className="muted">Araçların görüntüleme dili</p></div><Tabs labels={['Türkçe', 'English']} selected={settings.language === 'tr' ? 0 : 1}
-          disabled={!canWrite} onSelect={index => void updateSettings({ language: index === 0 ? 'tr' : 'en' })} /></div>
-        <label className="row"><input type="checkbox" disabled={!canWrite} checked={settings.autoHideNavigation !== false}
-          onChange={event => void updateSettings({ autoHideNavigation: event.target.checked })} />
-          {settings.language === 'en' ? 'Automatically hide bottom navigation while scrolling' : 'Kaydırırken alt gezinme çubuğunu otomatik gizle'}</label>
-        <AppearanceOptions settings={settings} disabled={!canWrite} updateSettings={updateSettings} />
-      </article>
-      <article className="card stack">
-        <Title icon="user">Hesap güvenliği</Title><div className="ry-account-identity"><img src={user.photoUrl || `${import.meta.env.BASE_URL}fitness/avatar.webp`} alt="" /><div><strong>{user.name}</strong><p className="muted">{user.email}</p></div></div>
-        <div className="tool-actions">
-          <button className="secondary" disabled={!user.email || sending} onClick={async () => {
+  const autoHide = settings.autoHideNavigation !== false;
+  return <section className="page account-settings">
+    <header className="pref-profile">
+      <AccountLandscape />
+      <img src={user.photoUrl || `${import.meta.env.BASE_URL}fitness/avatar.webp`} alt="" />
+      <div><h2>{user.name}</h2><p>{user.email}</p></div>
+      <button type="button" disabled={!canWrite} onClick={() => setEditing(true)} aria-label="Profili düzenle">
+        <Pencil size={19} aria-hidden />
+      </button>
+    </header>
+    {editing && <ProfileEditor open user={user} store={store} onClose={() => setEditing(false)} />}
+    <div className="pref-column">
+      <AppearanceOptions settings={settings} disabled={!canWrite} updateSettings={updateSettings} />
+      <section className="pref-group" aria-label="Uygulama tercihleri">
+        <div className="pref-row">
+          <span className="pref-icon"><Languages size={20} aria-hidden /></span>
+          <strong>Araç dili</strong>
+          <div role="group" aria-label="Araç dili" className="pref-language">
+            {(['tr', 'en'] as const).map(language => <button type="button" key={language}
+              disabled={!canWrite} aria-pressed={settings.language === language}
+              onClick={() => void updateSettings({ language })}>{language === 'tr' ? 'Türkçe' : 'English'}</button>)}
+          </div>
+        </div>
+        <button type="button" className="pref-row" role="switch" aria-checked={autoHide}
+          disabled={!canWrite} onClick={() => void updateSettings({ autoHideNavigation: !autoHide })}>
+          <span className="pref-icon"><PanelBottom size={20} aria-hidden /></span>
+          <strong>{settings.language === 'en' ? 'Bottom navigation' : 'Alt menü'}
+            <small>{settings.language === 'en' ? 'Hide while scrolling' : 'Kaydırırken gizle'}</small>
+          </strong>
+          <span className="pref-toggle" aria-hidden />
+        </button>
+      </section>
+    </div>
+    <div className="pref-column">
+      <section className="pref-group" aria-label="Antrenman ve uygulama">
+        <RestSettings store={store} />
+        {Capacitor.getPlatform() === 'android' && <AndroidSettings />}
+      </section>
+      <section className="pref-group" aria-label="Hesap ve veriler">
+        <SettingsPanel icon={ShieldCheck} title="Hesap güvenliği">
+          <button type="button" className="secondary" disabled={!user.email || sending} onClick={async () => {
             setSending(true);
             try {
               await sendPasswordResetEmail(auth, user.email);
@@ -160,26 +172,27 @@ export function AccountSettings({ user, settings, store }: { user: User; setting
             } finally {
               setSending(false);
             }
-          }}>{sending ? 'Gönderiliyor…' : 'Şifre sıfırlama bağlantısı gönder'}</button>
-          <button className="secondary ry-signout" disabled={store.saving} onClick={async () => {
-            try { await logoutUser(); } catch { setStatus('Oturum kapatılamadı. Tekrar dene.'); }
-          }}>Çıkış yap</button>
-        </div>
-      </article>
-      <RestSettings store={store} />
-      <article className="card stack settings-records">
-        <Title icon="layers">Kayıt yönetimi</Title>
-        <p className="muted">Antrenman, beslenme ve ölçüm kayıtlarını, postür ve su takibini, hedefleri, notları ve sohbet geçmişini temizle.</p>
-        <div><button className="secondary danger-action" disabled={!canWrite} onClick={() => setConfirm(true)}>Tüm kayıtları temizle</button></div>
-      </article>
+          }}><KeyRound size={17} />{sending ? 'Gönderiliyor…' : 'Şifre sıfırlama bağlantısı gönder'}</button>
+          <Feedback role="status" message={status} />
+        </SettingsPanel>
+        <SettingsPanel icon={Database} title="Kayıt yönetimi">
+          <p>Antrenman, beslenme, ölçüm, postür ve su kayıtların, hedeflerin, notların ve sohbet geçmişin silinir.</p>
+          <button type="button" className="secondary danger-action" disabled={!canWrite} onClick={() => setConfirm(true)}>
+            <Trash2 size={17} /> Tüm kayıtları temizle
+          </button>
+          <Feedback role="status" message={recordsStatus} />
+        </SettingsPanel>
+      </section>
+      <button type="button" className="pref-signout" disabled={store.saving} onClick={async () => {
+        try { await logoutUser(); } catch { setLogoutError('Oturum kapatılamadı. Tekrar dene.'); }
+      }}><LogOut size={18} /> Çıkış yap</button>
+      <Feedback message={logoutError} />
     </div>
-    {Capacitor.getPlatform() === 'android' && <div className="account-grid native-account-settings"><AndroidSettings /></div>}
-    <Feedback className="account-status" role="status" message={status} />
     <FormDialog open={confirm} title="Tüm kayıtları temizle?" submitLabel="Kayıtları kalıcı olarak sil"
       onClose={() => setConfirm(false)} saving={store.saving}
       onSave={async () => {
         const saved = await store.resetRecords();
-        if (saved) setStatus('Bu hesaptaki kayıtlar temizlendi.');
+        if (saved) setRecordsStatus('Bu hesaptaki kayıtlar temizlendi.');
         return saved;
       }}>
       <p>Bu işlem kalıcıdır. Profil ve uygulama tercihlerin korunur.</p>
@@ -266,6 +279,8 @@ function NoteActions({ note, busy, onClose, onRemove, onPin }: {
 }
 
 export function Notes({ store }: { store: FitnessStore }) {
+  const [recordsStatus, setRecordsStatus] = useState('');
+  const [logoutError, setLogoutError] = useState('');
   const [editing, setEditing] = useState<string>();
   const [removing, setRemoving] = useState<string>();
   const [actions, setActions] = useState<string>();

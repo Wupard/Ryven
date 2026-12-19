@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { AnnouncementNotifications } from '../../services/announcements';
-import { Title } from './ui';
+import { Bell } from 'lucide-react';
+import { SettingsPanel } from './SettingsPanel';
 
 export function AnnouncementSettings() {
   const [enabled, setEnabled] = useState<boolean>();
@@ -57,13 +58,13 @@ export function AnnouncementSettings() {
     }
   }
 
-  return <article className="card stack">
-    <Title icon="bell">Duyuru bildirimleri</Title>
+  return <SettingsPanel icon={Bell} title="Duyuru bildirimleri"
+    value={enabled === undefined ? undefined : enabled ? 'Açık' : 'Kapalı'}>
     <p className="muted">Yeni Android sürümleri ve Ryven duyuruları telefonunun bildirim tepsisinde görünür.</p>
     <div className="tool-actions"><button type="button" className="secondary" aria-pressed={enabled}
       disabled={enabled === undefined || saving} onClick={() => void change(!enabled)}>
       {enabled ? 'Duyuru bildirimlerini kapat' : 'Duyuru bildirimlerini aç'}
     </button><button type="button" className="secondary" onClick={() => void testNotification()}>Test bildirimi gönder</button></div>
     {message && <p className="muted" role="status">{message}</p>}
-  </article>;
+  </SettingsPanel>;
 }

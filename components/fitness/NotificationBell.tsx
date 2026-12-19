@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import { latestApkUrl } from '../../services/androidRelease';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -10,6 +11,7 @@ import { NoticeCard } from './NoticeCard';
 import './expressiveFinal.css';
 import './inbox.css';
 
+const previewCount = 5;
 const android = Capacitor.getPlatform() === 'android';
 
 function readIds(key: string): string[] {
@@ -57,6 +59,7 @@ export function NotificationBell({ accountId, store, open, onToggle, page = fals
   const seen = [...new Set([...local,...cloud])];
   const [notices, setNotices] = useState<Announcement[]>();
   const [failed, setFailed] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const [filter,setFilter]=useState('all');
   const [expanded,setExpanded] = useState<string[]>([]);
   const [now,setNow] = useState(Date.now);
@@ -107,7 +110,7 @@ export function NotificationBell({ accountId, store, open, onToggle, page = fals
     return () => window.clearTimeout(timer);
   }, [nextExpiry,now]);
 
-  const visible = items.filter(({notice,unread,pinned}) => {
+  const filtered = items.filter(({notice,unread,pinned}) => {
     switch (filter) {
       case 'pinned': return pinned;
       case 'unread': return unread || expanded.includes(notice.id);
@@ -116,9 +119,16 @@ export function NotificationBell({ accountId, store, open, onToggle, page = fals
       default: return true;
     }
   });
+  const handledTarget = React.useRef<typeof target>(undefined);
+  const targetIndex = target ? items.findIndex(item => item.notice.id === target.id) : -1;
   useEffect(() => {
-    if (target) setFilter('all');
-  },[target]);
+    if (!target || handledTarget.current === target) return;
+    if (target.id !== 'update-session' && targetIndex < 0) return;
+    handledTarget.current = target;
+    setFilter('all');
+    setShowAll(targetIndex >= previewCount);
+  }, [target, targetIndex]);
+  const visible = showAll ? filtered : filtered.slice(0, previewCount);
   const targetUnread = !!target && unread.some(item => item.notice.id === target.id);
   useEffect(() => {
     if (target && targetUnread) markRead([target.id]);
@@ -143,7 +153,7 @@ export function NotificationBell({ accountId, store, open, onToggle, page = fals
     {status && <button className="eb-panel" id={target?.id==='update-session'?'ryven-notice-target':undefined}
       onClick={showUpdate}><Icon name="download"/> {status} · Güncellemeyi görüntüle</button>}
     <div className="ef-chips">{[['all','Tümü'],['unread','Okunmamış'],['announcement','Duyurular'],['update','Güncellemeler'],['pinned','Sabitlenenler']]
-      .map(([id,label])=><button type="button" key={id} aria-pressed={filter===id} onClick={()=>{setFilter(id);setExpanded([]);}}>{label}</button>)}</div>
+      .map(([id,label])=><button type="button" key={id} aria-pressed={filter===id} onClick={()=>{setFilter(id);setExpanded([]);setShowAll(false);}}>{label}</button>)}</div>
     <div className="eb-section"><h2>{filter==='pinned'?'Sabitlenenler':'Gelen bildirimler'}</h2><button type="button" className="ef-textbtn" disabled={!unread.length}
       onClick={()=>markRead(unread.map(item=>item.notice.id))}>Tümünü okundu işaretle</button></div>
     {failed && notices && <p role="alert">Güncelleme başarısız. Son kayıtlar gösteriliyor.</p>}
@@ -157,6 +167,11 @@ export function NotificationBell({ accountId, store, open, onToggle, page = fals
         }}
         onAction={action => store.updateAccount(previous => changeInbox(previous, notice, action), {enqueue:true})}
       />)}
+    {!showAll && filtered.length > previewCount && (
+      <button className="notice-show-all" type="button" onClick={() => setShowAll(true)}>
+        Tamamını gör <ChevronDown size={18} aria-hidden />
+      </button>
+    )}
     {!visible.length&&<div className="eb-panel" role="status">{failed?'Bildirimler alınamadı.':!notices?'Bildirimler yükleniyor…':filter==='pinned'?'Henüz bildirim sabitlemedin.':'Bildirim bulunamadı.'}</div>}
   </section>;
 }

@@ -71,3 +71,16 @@
 .wfit-design .notice-menu h3 { font-size: 1.15rem; line-height: 1.4; letter-spacing: normal; }
 .wfit-design .notice-menu p { margin-top: 10px; }
 .wfit-design .notice-actions .notice-delete { color: light-dark(#aa2332,#ffb3b8); background: light-dark(#ffe6e7,#512329); border: none; }
+
+.wfit-design .notice-show-all {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 24px;
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+  font-weight: 650;
+}

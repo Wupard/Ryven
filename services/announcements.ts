@@ -71,7 +71,7 @@ export function loadAnnouncements(force = false): Promise<Announcement[]> {
     const native = await receivedNotices();
     let remote: Announcement[];
     try {
-      const response = await fetch(feedUrl, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      const response = await fetch(feedUrl + '?history=1', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
       if (!response.ok) throw new Error('Notifications unavailable');
       const payload = await response.json() as { notices: Announcement[] };
       if (!Array.isArray(payload?.notices)) throw new Error('Invalid notice feed');
