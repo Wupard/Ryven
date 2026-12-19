@@ -39,7 +39,13 @@ export function warmupSets(working: number, name: string, step = 1) {
 }
 
 export function validWorkingSets(lift: Lift) {
-  return recordedSets(lift).filter(s => !('warmup' in s && s.warmup) && positive(recordedNumber('reps' in s ? s.reps : s.seconds)));
+  return recordedSets(lift).filter(set => {
+    const count = recordedNumber('seconds' in set ? set.seconds : set.reps);
+    return !('warmup' in set && set.warmup) && !('warmUp' in set && set.warmUp)
+      && !('completed' in set && set.completed === false)
+      && positive(count) && Number.isSafeInteger(count)
+      && (set.kg == null || !String(set.kg).trim() || (recordedNumber(set.kg) ?? -1) >= 0);
+  });
 }
 export function matchesMuscleGroup(group: string, selected: string) {
   return group === selected || group.split(' / ').includes(selected);

@@ -1,182 +1,231 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
-import { MusclePanel, ReportPanel } from './IntelligencePanels';
-import { type FitnessStore } from './data';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Activity, BicepsFlexed, ChevronDown, ChevronRight, Dumbbell, History, Plus, Ruler, Search, Target } from 'lucide-react';
+import type { FitnessStore, Measurement } from './data';
 import { type ActiveSession, saveWorkoutEntry, workoutEntry } from './activeWorkout';
-import { matchesMuscleGroup } from './intelligence';
-import {savedRange} from './progressPreferences';
-import {periodReport} from './dashboardModel';
-import { accountPlan, planDayIndex } from './workoutPlan';
-import { compareStrength, liftSessions, metric, movementKey, recordedLifts, recordedNumber, recordedSets,
-  recordedWorkouts, supportsMax, sessionMax, setLabel, setHistoryPoints, signedPercent, strengthDirection, strengthLabel } from './trainingMetrics';
+import { matchesMuscleGroup, muscleVolume } from './intelligence';
+import { ranges, savedRange } from './progressPreferences';
+import { dateLabel } from './progressSeries';
+import { planDayIndex } from './workoutPlan';
+import { metric, setLabel } from './trainingMetrics';
+import { DialogClose, DismissibleDialog, Feedback, FormDialog } from './ui';
+import { WorkoutHistory } from './WorkoutHistory';
+import { BodyMap, heat, loadLevel } from './BodyMap';
+import { measurements, measures, metrics, movementSeries, progressMovements, type Metric, type Movement, type Session } from './progressModel';
+import { Contours, ProgressTrend, type Period } from './ProgressTrend';
 import './expressiveProgress.css';
-import MovementTrendChart, { type ChartSeries } from './MovementTrendChart';
-import { DialogClose, DismissibleDialog, Icon } from './ui';
 
-export function Progress({ store, date, session, showHistory = false, movementRequest }: { store: FitnessStore; date: string; session?: ActiveSession; showHistory?: boolean; movementRequest?: { key: string } }) {
-  const [group, setGroup] = useState('');
-  const [selectedMovement, setSelectedMovement] = useState<string>(movementRequest?.key);
-  const strengthRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (!movementRequest) return;
-    setSelectedMovement(movementRequest.key);
-    setGroup('');
-    strengthRef.current?.scrollIntoView({ block: 'start' });
-  }, [movementRequest]);
-  const [preferredSeries, setChartSeries] = useState<'weight' | 'max'>('max');
-  const [pickerGroup, setPickerGroup] = useState('');
-  const pickerTitle = useId();
-  const picker = useRef<HTMLDialogElement>(null);
-  const historyRef = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const history = historyRef.current;
-    if (showHistory && history) {
-      history.open = true;
-      history.scrollIntoView({ block: 'start' });
-    }
-  }, [showHistory]);
-  const savedDays = store.data.days;
-  const range = savedRange(store.userId);
-  const report = React.useMemo(
-    () => periodReport(savedDays ?? {}, date, range, accountPlan(store.account.workoutPlan)),
-    [savedDays, date, range, store.account.workoutPlan],
-  );
-  const days = session ? {
-    ...savedDays,
-    [session.date]: saveWorkoutEntry(savedDays?.[session.date] ?? {}, workoutEntry(session)),
-  } : savedDays;
-  const sessions = liftSessions(days, date);
-  const movements = new Map<string, { name: string; group: string; sessions: { date: string; workout: string; weight?: number; max?: number; sets: ReturnType<typeof recordedSets> }[] }>();
-  let mostRecentKey: string | undefined;
-  for (const session of sessions) {
-    const key = movementKey(session.lift);
-    const sets = recordedSets(session.lift);
-    if (!sets.length) continue;
-    const weighted = sets.flatMap(set => recordedNumber(set.kg) ?? []);
-    const max = supportsMax(session.lift.name) ? sessionMax(sets) : undefined;
-    mostRecentKey = key;
-    const movement = movements.get(key) ?? { name: session.lift.name, group: session.lift.group || 'Diğer', sessions: [] };
-    movement.sessions.push({ date: session.date, workout: session.workout.name, weight: weighted.length ? Math.max(...weighted) : undefined, max, sets });
-    movements.set(key, movement);
+const tabs = [
+  ['lift', 'Hareket', Activity], ['map', 'Kaslar', BicepsFlexed],
+  ['body', 'Ölçüler', Ruler], ['history', 'Geçmiş', History],
+] as const;
+type Tab = typeof tabs[number][0];
+type Props = { store: FitnessStore; date: string; session?: ActiveSession; showHistory?: boolean; movementRequest?: { key: string } };
+const normalize = (value: string) => value.toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ı','i');
+
+export function Progress({ store, date, session, showHistory, movementRequest }: Props) {
+  const [tab, setTab] = useState<Tab>(showHistory ? 'history' : 'lift');
+  const [choice, choose] = useState(movementRequest?.key);
+  const [range, changeRange] = useState(() => savedRange(store.userId));
+  const [group, selectGroup] = useState('');
+  const [measure, setMeasure] = useState<keyof Measurement>('weight');
+  const top = useRef<HTMLElement>(null);
+  const days = useMemo(() => {
+    const saved = store.data.days ?? {};
+    return session ? { ...saved, [session.date]: saveWorkoutEntry(saved[session.date] ?? {}, workoutEntry(session)) } : saved;
+  }, [store.data.days, session]);
+  const movements = useMemo(() => progressMovements(days, date), [days, date]);
+  const selected = movements.find(m => m.key === choice) ?? movements[0];
+  const period = { date, range, changeRange };
+  function openMovement(key: string) {
+    choose(key);
+    setTab('lift');
+    top.current?.scrollIntoView({ block: 'start' });
   }
-  const weekDays = planDayIndex(date) + 1;
-  const filtered = [...movements].filter(([, movement]) => !group || matchesMuscleGroup(movement.group, group));
-  const entries = filtered.map(([key, movement]) => {
-    const estimated = supportsMax(movement.name);
-    const measurements = estimated ? movement.sessions : movement.sessions.map(s=>({...s,max:s.weight || undefined}));
-    return {key,...movement,estimated,...compareStrength(measurements)};
-  });
-  const categories = [...new Set(entries.map(entry => entry.group))].sort((a, b) => a.localeCompare(b, 'tr'));
-  const selected = entries.find(entry => entry.key === (selectedMovement ?? mostRecentKey))
-    ?? entries.find(entry => entry.key === mostRecentKey) ?? entries[0];
-  const chartSeries = selected?.estimated ? preferredSeries : 'weight';
-  const kg = (value?: number) => value === undefined ? '—' : `${metric(value)} kg`;
-  const history = Object.entries(savedDays ?? {}).filter(([key]) => key <= date).sort(([a], [b]) => b.localeCompare(a))
-    .flatMap(([key, day]) => recordedWorkouts(day).filter(workout => !workout.inProgress).map((workout, index) => ({ key, workout, index })));
-  const shortDate = (key: string) => key.split('-').reverse().join('.');
-  return <section className="page expressive-progress">
-    <MusclePanel store={store} date={date} period={weekDays} selection={{ group, onChange: setGroup }} />
-    <section className="progress-strength" ref={strengthRef} aria-label="Hareketin güç gelişimi">
-      <div className="ep-row progress-strength-heading">
-        <span className="ep-symbol"><Icon name="chart" size={22} /></span>
-        <div><small>Güç gelişimi{selected ? ' · ' + selected.group : ''}</small><h2>{selected?.name ?? 'Henüz hareket kaydı yok'}</h2></div>
-        <button type="button" className="secondary" aria-haspopup="dialog" disabled={!entries.length}
-          onClick={event => {
-            setPickerGroup(selected?.group ?? '');
-            event.currentTarget.focus({ preventScroll: true });
-            picker.current?.showModal();
-          }}>Hareket değiştir</button>
-      </div>
-      <div className="progress-strength-readings" aria-live="polite">
-        <div>
-          <small>{selected?.estimated ? 'Tahmini 1RM' : 'En ağır çalışma seti'}</small><strong>{kg(selected?.latest?.max)}</strong>
-          {selected?.latest && <time dateTime={selected.latest.date}>{shortDate(selected.latest.date)}</time>}
-        </div>
-        <div data-direction={selected?.change === undefined ? undefined : strengthDirection(selected.change)}>
-          <small>{!selected?.estimated ? 'Ağırlık değişimi' : selected?.change === undefined ? 'Güç değişimi' : strengthLabel(selected.change)}</small>
-          <strong>{selected?.change === undefined ? '—' : signedPercent(selected.change)}</strong>
-          {selected?.first && selected.latest && <span>{shortDate(selected.first.date)} → {shortDate(selected.latest.date)}</span>}
-        </div>
-      </div>
-      {selected?.first && selected.latest && <p>{kg(selected.first.max)} → {kg(selected.latest.max)} {selected.estimated ? 'tahmini 1RM' : 'çalışma ağırlığı'}</p>}
-      {selected?.estimated && !selected.latest && <p>1RM için ağırlık ve 1–10 tekrar içeren bir set kaydet.</p>}
-      {selected && <div className="ryven-chart-panel">
-        {selected.estimated && <div className="ryven-chart-options" role="group" aria-label="Grafik ölçümü">
-          <button type="button" aria-pressed={chartSeries === 'max'} onClick={() => setChartSeries('max')}>Tahmini 1RM</button>
-          <button type="button" aria-pressed={chartSeries === 'weight'} onClick={() => setChartSeries('weight')}>Ağırlık</button>
-        </div>}
-        <MovementTrendChart key={`${selected.key}:${chartSeries}`} points={selected.sessions} series={chartSeries} label={chartSeries === 'max' ? 'Tahmini 1RM' : 'Ağırlık'} through={date} showSinglePoint={!selected.estimated} />
-      </div>}
-      {selected && <SetHistory key={selected.key} sessions={selected.sessions} through={date} />}
-    </section>
-    <DismissibleDialog ref={picker} className="dialog progress-movement-picker" aria-labelledby={pickerTitle}>
-      <div className="row between"><h2 id={pickerTitle}>Hareket değiştir</h2><DialogClose onClick={() => picker.current?.close()} /></div>
-      <label>Kas grubu<select value={categories.includes(pickerGroup) ? pickerGroup : ''} onChange={event => setPickerGroup(event.target.value)}>
-        <option value="">Tüm kas grupları</option>
-        {categories.map(category => <option key={category}>{category}</option>)}
-      </select></label>
-      <div className="progress-movement-options">
-        {entries.filter(entry => !categories.includes(pickerGroup) || entry.group === pickerGroup)
-          .sort((a, b) => a.name.localeCompare(b.name, 'tr')).map(entry =>
-            <button key={entry.key} type="button" className="secondary" aria-pressed={selected?.key === entry.key} onClick={() => {
-              setSelectedMovement(entry.key);
-              picker.current?.close();
-            }}><span>{entry.name}</span><small>{entry.group}</small></button>)}
-      </div>
-    </DismissibleDialog>
-    <details ref={historyRef} className="ep-history">
-      <summary className="ep-history-heading">
-        <h2>Antrenman geçmişi</h2>
-        <Icon name="chevron" size={20} />
-      </summary>
-      <p className="ep-history-set">
-        {range ? 'Son ' + range + ' gün' : 'Tüm dönem'} · {report.count} antrenman · {report.frequency} aktif gün
-        {report.weight !== undefined && ' · Kilo farkı ' + kg(report.weight)}
-        {report.waist !== undefined && ' · Son bel çevresi ' + metric(report.waist) + ' cm'}
-      </p>
-      {history.map(({ key, workout, index }) => {
-        const lifts = recordedLifts(workout);
-        return <details key={`${key}-${workout.id}-${index}`} className="ep-tile ep-move">
-          <summary>
-            <span className="ep-symbol"><Icon name="clock" size={22} /></span>
-            <span className="ep-info"><b>{workout.name || 'Antrenman'}</b><small>{shortDate(key)} · {lifts.length} hareket</small></span>
-            <Icon name="chevron" size={18} />
-          </summary>
-          <div className="ep-body">
-            <ReportPanel workout={workout} store={store} date={key} />
-            {lifts.map((lift, i) => <p className="ep-history-set" key={i}>
-              <b>{lift.name}</b><br />{recordedSets(lift).map(setLabel).join(', ') || '—'}
-            </p>)}
-          </div>
-        </details>;
-      })}
-      {!history.length && <div className="ep-empty">
-        <span className="ep-symbol"><Icon name="chart" size={22} /></span>
-        <b>Henüz antrenman yok</b><p>Tamamladığın antrenmanlar burada görünecek.</p>
-      </div>}
-    </details>
+  useEffect(() => {
+    if (movementRequest) {
+      choose(movementRequest.key);
+      setTab('lift');
+      top.current?.scrollIntoView({ block: 'start' });
+    }
+  }, [movementRequest]);
+  useEffect(() => { if (showHistory) setTab('history'); }, [showHistory]);
+
+  return <section className="page expressive-progress" ref={top}>
+    <div className="ep-tabs" role="group" aria-label="Gelişim bölümleri">
+      {tabs.map(([key, label, Symbol]) => <button type="button" key={key} aria-pressed={tab === key} onClick={() => setTab(key)}>
+        <Symbol size={19} aria-hidden="true"/>{label}
+      </button>)}
+    </div>
+    {tab === 'lift' && (selected ?
+      <MovementView {...period} selected={selected} movements={movements} choose={choose}/> :
+      <div className="ep-hero ep-welcome">
+        <Contours/><Dumbbell size={36}/><h2>İlk setinle başla</h2>
+        <p>Program’da bir set kaydettiğinde ağırlık, tekrar veya süre grafiğini burada göreceksin.</p>
+        <button type="button" onClick={() => setTab('body')}>Vücut ölçülerine git <ChevronRight size={17}/></button>
+      </div>)}
+    {tab === 'map' && <Muscles rows={muscleVolume(days, date, store.account.workoutPlan, planDayIndex(date) + 1)}
+      movements={movements} group={group} selectGroup={selectGroup} openMovement={openMovement}/>}
+    {tab === 'body' && <Measurements {...period} store={store} measure={measure} select={setMeasure}/>}
+    {tab === 'history' && <WorkoutHistory store={store} date={date} showReport/>}
   </section>;
 }
 
-
-function SetHistory({ sessions, through }: {
-  sessions: Parameters<typeof setHistoryPoints>[0]; through: string;
+function MovementView({ selected, movements, choose, ...period }: Period & {
+  selected: Movement; movements: Movement[]; choose: (key: string) => void;
 }) {
-  const [metric, setMetric] = useState<ChartSeries>('weight');
-  const [open, setOpen] = useState(false);
-  const points = setHistoryPoints(sessions);
-  const options = ([
-    ['weight', 'Ağırlık'], ['reps', 'Tekrar'], ['seconds', 'Süre'],
-  ] as const).filter(([key]) => points.some(point => point[key] !== undefined));
-  const [series, label] = options.find(([key]) => key === metric) ?? options[0] ?? ['reps', 'Tekrar'];
+  const [bySet, setBySet] = useState(false);
+  const [preferred, setPreferred] = useState<Metric>();
+  const [group, setGroup] = useState('');
+  const [query, search] = useState('');
+  const picker = useRef<HTMLDialogElement>(null);
+  const title = useId();
+  const series = useMemo(() => movementSeries(selected.sessions, bySet), [selected, bySet]);
+  const options = (Object.keys(metrics) as Metric[]).filter(key => series.has(key));
+  const active = options.includes(preferred) ? preferred : options[0];
+  const [, name, unit] = metrics[active];
+  const groups = [...new Set(movements.map(m => m.group))].sort((a,b) => a.localeCompare(b,'tr'));
+  const results = movements.filter(m => (!group || group === m.group) && normalize(m.name + ' ' + m.group).includes(normalize(query.trim())));
+  return <>
+    <section className="ep-hero" aria-label="Hareketin güç gelişimi">
+      <Contours/>
+      <button className="ep-choose" type="button" aria-haspopup="dialog" aria-label={'Hareket değiştir · ' + selected.name}
+        onClick={event => {
+          setGroup(''); search('');
+          event.currentTarget.focus({ preventScroll: true });
+          picker.current?.showModal();
+        }}>
+        <span className="ep-icon"><Dumbbell size={23}/></span>
+        <span><small>{selected.group} · {selected.sessions.length} seans</small><b>{selected.name}</b></span>
+        <ChevronDown size={21}/>
+      </button>
+      <div className="ep-controls">
+        <div className="ep-switch" role="group" aria-label="Kayıt türü">
+          <button type="button" aria-pressed={!bySet} onClick={() => setBySet(false)}>Seanslar</button>
+          <button type="button" aria-pressed={bySet} onClick={() => setBySet(true)}>Set geçmişi</button>
+        </div>
+        <label className="ep-range">
+          {period.range ? period.range + ' gün' : 'Tümü'}<ChevronDown size={16}/>
+          <select aria-label="Grafik dönemi" value={period.range} onChange={e => period.changeRange(Number(e.target.value))}>
+            {ranges.map(n => <option key={n} value={n}>{n ? n + ' gün' : 'Tümü'}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="ep-options" role="group" aria-label="Grafik ölçümü">
+        {options.map(key => <button type="button" key={key} aria-pressed={active === key}
+          onClick={() => setPreferred(key)}>{metrics[key][0]}</button>)}
+      </div>
+      <ProgressTrend key={selected.key + bySet + active} {...period} all={series.get(active)} hidePeriod bySet={bySet}
+        title={bySet ? metrics[active][0] : name} unit={unit}>
+        {point => <SessionSummary session={point.session} active={active}/>}
+      </ProgressTrend>
+    </section>
+    <DismissibleDialog ref={picker} className="dialog ep-picker" aria-labelledby={title}>
+      <div className="row between"><h2 id={title}>Hareket değiştir</h2><DialogClose onClick={() => picker.current?.close()}/></div>
+      <label className="ep-search"><Search size={20}/><input type="search" aria-label="Hareket ara" placeholder="Hareket ara" value={query}
+        onChange={e => search(e.target.value)}/></label>
+      <select value={group} aria-label="Kas grubu" onChange={e => setGroup(e.target.value)}>
+        <option value="">Tüm kas grupları</option>
+        {groups.map(g => <option key={g}>{g}</option>)}
+      </select>
+      <div className="ep-list">{results.map(m => <button type="button" key={m.key} aria-pressed={selected.key === m.key}
+        onClick={() => { choose(m.key); picker.current?.close(); }}>
+        <span>{m.name}<small>{m.group} · {m.sessions.length} seans</small></span><ChevronRight size={18}/>
+      </button>)}
+        {!results.length && <p role="status">Bu aramaya uygun hareket bulunamadı.</p>}
+      </div>
+    </DismissibleDialog>
+  </>;
+}
 
-  return <details className="progress-set-history" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary><span>Set geçmişi</span><Icon name="chevron" size={18} /></summary>
-    {open && <div className="ryven-chart-panel">
-      {options.length > 1 && <div className="ryven-chart-options" role="group" aria-label="Set geçmişi ölçümü">
-        {options.map(([key, name]) => <button key={key} type="button" aria-pressed={series === key}
-          onClick={() => setMetric(key)}>{name}</button>)}
+function SessionSummary({ session, active }: { session: Session; active: Metric }) {
+  const sizes = session.sets.map(set => Number('seconds' in set ? set.seconds : set.reps));
+  const high = sizes.reduce((max, size) => Math.max(max, size), 0);
+  return <section className="ep-session">
+    <div className="row between"><h3>{session.workout || 'Seans'}</h3><span>{sizes.length} set</span></div>
+    {session.sets.map((set,i) => <div className="ep-set" key={i}>
+      <span>{set.number ?? i + 1}. set</span>
+      <i><i style={{width: sizes[i] * 100 / high + '%'}}/></i>
+      <b>{setLabel(set)}</b>
+    </div>)}
+    {active === 'max' && <p>1RM, 1–10 tekrarlı setlerden hesaplanan tahmini tek tekrar ağırlığıdır.</p>}
+    {active === 'volume' && <p>Hacim, her setteki ağırlık ile tekrar sayısının çarpımlarının toplamıdır.</p>}
+  </section>;
+}
+
+function Measurements({ store, measure, select, ...period }: Period & {
+  store: FitnessStore; measure: keyof Measurement; select: (key: keyof Measurement) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const { date } = period;
+  const { title, unit, limit } = measures[measure];
+  const minimum = measure === 'weight' ? 1 : .1;
+  const days = store.data.days ?? {};
+  const all = useMemo(() => measurements(days, date, measure), [days, date, measure]);
+  const target = store.account.profile?.goalWeight;
+  return <section className="ep-hero">
+    <Contours/>
+    <div className="ep-body-title"><h2>Vücut ölçüleri</h2>
+      <button type="button" disabled={store.status !== 'ready' || store.saving} onClick={() => setOpen(true)}>
+        <Plus size={16}/>Kaydet</button>
+    </div>
+    <div className="ep-options" role="group" aria-label="Vücut ölçümü">
+      {(Object.keys(measures) as (keyof Measurement)[]).map(key => <button type="button" key={key} aria-pressed={measure === key}
+        onClick={() => select(key)}>{measures[key].name}</button>)}
+    </div>
+    <ProgressTrend {...period} all={all} title={title} unit={unit}/>
+    {measure === 'weight' && target > 0 && all.length > 0 && <div className="ep-goal"><Target size={20}/>
+      Hedef {metric(target)} kg · Fark {metric(Math.abs(target - all.at(-1).value))} kg</div>}
+    {open && <FormDialog open title={title + ' kaydet'} saving={store.saving} onClose={() => setOpen(false)} onSave={async form => {
+      const value = Number(String(form.get(measure)).replace(',', '.'));
+      if (!Number.isFinite(value) || value < minimum || value > limit) return false;
+      return store.updateDay(date, previous => ({ ...previous, measurement: { ...previous.measurement, [measure]: value } }));
+    }}>
+      <label>{title} ({unit})<input type="number" inputMode="decimal" name={measure} required min={minimum} max={limit} step=".1"
+        defaultValue={days[date]?.measurement?.[measure]}/></label>
+      <small>{dateLabel(date)} tarihindeki bu ölçümü günceller.</small>
+      <Feedback message={store.error}/>
+    </FormDialog>}
+  </section>;
+}
+
+function Muscles({ rows, movements, group, selectGroup, openMovement }: {
+  rows: ReturnType<typeof muscleVolume>; movements: Movement[]; group: string;
+  selectGroup: (name: string) => void; openMovement: (key: string) => void;
+}) {
+  const map = useRef<HTMLElement>(null);
+  const select = (name: string) => selectGroup(name === group ? '' : name);
+  const matching = movements.filter(m => matchesMuscleGroup(m.group, group));
+  const total = rows.reduce((sum, row) => sum + row.done, 0);
+  const volume = rows.filter(row => matchesMuscleGroup(row.group, group)).reduce((sum, row) => sum + row.done, 0);
+  return <div className="ep-muscles">
+    <section className="ep-map" ref={map}>
+      <div className="row between"><h2>Kas haritası</h2><span>Bu hafta · {total} set</span></div>
+      <div className="ep-figures">{(['front','back'] as const).map(side =>
+        <BodyMap key={side} side={side} rows={rows} selected={group} onSelect={select}/>
+      )}</div>
+      <div className="ep-scale" aria-label="Tahmini kas yükü, set sayısı">
+        {heat.map(([name,color],i) => <span key={name} title={name}><i style={{ background: color }}/>{['0','1–3','4–6','7–9','10–12','13+'][i]}</span>)}
+      </div>
+      {!group ? <p>Hareketlerini görmek için bir kas seç.</p> : <div className="ep-filter">
+        <div className="row between"><b>{group} · {volume} set</b><button type="button" onClick={() => selectGroup('')}>Temizle</button></div>
+        <div className="ep-list">{matching.map(m => <button type="button" key={m.key} onClick={() => openMovement(m.key)}>
+          <span>{m.name}<small>Son seans · {dateLabel(m.sessions.at(-1).date)}</small></span><ChevronRight size={19}/>
+        </button>)}</div>
+        {!matching.length && <p>Henüz bu grupta hareket kaydı yok.</p>}
       </div>}
-      <MovementTrendChart key={series} points={points} series={series} label={label} through={through} />
-    </div>}
-  </details>;
+    </section>
+    <section className="ep-muscle-list">
+      <h2>Haftalık setler</h2><p>Kaydedilen / planlanan</p>
+      {rows.map(row => <button type="button" key={row.group} aria-pressed={row.group === group}
+        onClick={() => {
+          select(row.group);
+          if (row.group !== group) map.current?.scrollIntoView({ block: 'start' });
+        }}>
+        <span>{row.group}</span><span><b>{row.done}</b>{row.planned ? ' / ' + row.planned : ' · Plansız'}</span>
+        <i><i style={{ width: row.done ? Math.min(100, 100 * row.done / (row.planned || row.done)) + '%' : 0,
+          background: heat[loadLevel(row.done)][1] }}/></i>
+      </button>)}
+      <p>Harita, çalışma setlerini ana kas grubuna göre gösterir. İkincil kasların yükü hesaba katılmaz.</p>
+    </section>
+  </div>;
 }

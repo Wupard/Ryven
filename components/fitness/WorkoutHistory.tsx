@@ -7,6 +7,7 @@ import { accountPlan } from './workoutPlan';
 import { LiftHistory } from './WorkoutProgram';
 import { shiftDate } from './trainingMetrics';
 import { historyRecords, sessionStats, type HistoryRecord } from './workoutHistoryModel';
+import { ReportPanel } from './IntelligencePanels';
 import { HistoryDialog } from './HistoryDialog';
 import './workoutHistory.css';
 
@@ -60,7 +61,7 @@ function SessionInfo({ record }: { record: HistoryRecord }) {
   </span>;
 }
 
-export function WorkoutHistory({ store, date }: { store: FitnessStore; date: string }) {
+export function WorkoutHistory({ store, date, showReport = false }: { store: FitnessStore; date: string; showReport?: boolean }) {
   const [clearing, setClearing] = useState(false);
   const [selected, setSelected] = useState<HistoryRecord>();
   const [filter, setFilter] = useState('');
@@ -102,7 +103,13 @@ export function WorkoutHistory({ store, date }: { store: FitnessStore; date: str
       {records.length > 0 && <button type="button" className="history-remove danger-action" disabled={!ready || store.saving}
         onClick={() => setClearing(true)}><Trash2 size={16}/>Geçmişi temizle</button>}
     </section>
-    {selected && <HistoryDialog record={selected} store={store} date={date} onClose={() => setSelected(undefined)}><SessionInfo record={selected}/></HistoryDialog>}
+    {selected && <HistoryDialog record={selected} store={store} date={date} onClose={() => setSelected(undefined)}>
+      <SessionInfo record={selected}/>
+      {showReport && selected.source === 'workouts' && <details className="ep-report">
+        <summary>Seans raporu</summary>
+        <ReportPanel workout={selected.original} store={store} date={selected.date}/>
+      </details>}
+    </HistoryDialog>}
     <FormDialog open={clearing} title="Antrenman geçmişi temizlensin mi?" submitLabel="Geçmişi sil"
       onClose={() => setClearing(false)} saving={store.saving} submitDisabled={!ready} onSave={() => store.updateAccount(clearedWorkoutHistory)}>
       <p>Tüm aylardaki antrenman ve kaldırış kayıtları hesabından kalıcı olarak silinecek.</p>

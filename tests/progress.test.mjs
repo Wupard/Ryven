@@ -15,6 +15,7 @@ const load = (file) => vite.ssrLoadModule('/components/fitness/' + file);
 const { performanceHistory } = await load('performance.ts');
 const { series, insight, summarize, total, volume } = await load('progressSeries.ts');
 const { ProgressPlot, geometry, nearest } = await load('ProgressPlot.tsx');
+const { progressMovements, movementSeries, measurements, periodTrend } = await load('progressModel.ts');
 const date = '2026-12-31';
 const workout = (kg, reps = 8) => ({
   name: 'Çekiş',
@@ -145,4 +146,57 @@ test('chart previews on drag, opens only on tap or Enter, supports keyboard sele
   assert.deepEqual(opened, [20, 10]);
   act(() => root.unmount());
   window.close();
+});
+
+test('progress distinguishes set and session totals, including live, timed and bodyweight sets', () => {
+  const lifts = [
+    { name: 'Plank', group: 'Karın', sets: [{ seconds: 30, number: 1 }, { seconds: 25, number: 2 }] },
+    { name: 'Şınav', group: 'Göğüs', sets: [{ reps: 12, kg: 0 }] },
+    { name: 'Bench', group: 'Göğüs', sets: [
+      { kg: 55, reps: 8 }, { kg: 60, reps: 5 }, { kg: 100, reps: 3, warmUp: true },
+      { kg: 65, reps: 8, completed: false }, { kg: -5, reps: 8 }, { reps: 2.5 },
+    ] },
+  ];
+  const [bench, push, plank] = progressMovements({
+    [date]: { workouts: [{ name: 'A', lifts, inProgress: true, completed: false }] },
+    '2027-01-01': { workouts: [workout(200)] },
+  }, date);
+  assert.equal(bench.sessions[0].live, true);
+  assert.equal(bench.sessions[0].volume, 740);
+  assert.equal(bench.sessions[0].reps, 13);
+  assert.deepEqual(movementSeries(bench.sessions, true).get('weight').map(p => p.value), [55,60]);
+  assert.deepEqual([...movementSeries(push.sessions, false).keys()], ['reps']);
+  assert.equal(movementSeries(plank.sessions, false).get('seconds')[0].value, 55);
+  assert.deepEqual(movementSeries(plank.sessions, true).get('seconds').map(p => p.value), [30,25]);
+});
+
+test('period comparison and cursor use the same readings at date boundaries', () => {
+  const days = {
+    '2026-12-24': { workouts: [workout(100)] },
+    '2026-12-25': { workouts: [workout(50)] },
+    [date]: { workouts: [workout(65), workout(60)] },
+  };
+  const points = movementSeries(progressMovements(days,date)[0].sessions, false).get('weight');
+  const week = periodTrend(points,date,7);
+  assert.deepEqual(week.points.map(p => p.value), [50,65,60]);
+  assert.equal(week.peak, 1);
+  assert.equal(week.delta, 10);
+  assert.equal(week.percent, 20);
+  assert.equal(periodTrend(points,date,0).delta, -40);
+  assert.equal(periodTrend(points,'2026-12-24',7).delta, undefined);
+  assert.equal(periodTrend(points,'2026-11-30',30).last, undefined);
+  assert.equal(geometry(week.points,'kg',true).coords[1].x, 126);
+});
+
+test('body measurements keep their own dates, exclude invalid and future values', () => {
+  const all = measurements({
+    [date]: { measurement: { waist: 78, weight: 70 } },
+    '2026-02-30': { measurement: { waist: 90 } },
+    '2026-12-29': { measurement: { waist: -1 } },
+    '2026-12-25': { measurement: { waist: 80 } },
+    '2027-01-01': { measurement: { waist: 72 } },
+  }, date, 'waist');
+  const report = periodTrend(all, date, 7);
+  assert.equal(report.delta, -2);
+  assert.equal(report.average, 79);
 });

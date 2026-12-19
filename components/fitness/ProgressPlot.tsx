@@ -3,8 +3,8 @@ import { Trophy } from 'lucide-react';
 import { type Point, type Mode, dateLabel, display, unit, recordMode } from './progressSeries';
 
 // Keep separate workouts ordered within each local calendar day.
-export function geometry(points: Point[], mode: Mode) {
-  const days = points.map((p) => Date.parse(p.date + 'T00:00:00Z') / 86400000);
+export function geometry(points: Pick<Point, 'date' | 'value' | 'result'>[], mode: Mode, byIndex = false) {
+  const days = points.map((p, i) => byIndex ? i : Date.parse(p.date + 'T00:00:00Z') / 86400000);
   for (let i = 0; i < days.length;) {
     let end = i + 1;
     while (days[end] === days[i]) end++;

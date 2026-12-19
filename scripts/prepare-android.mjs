@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 
-const version = process.env.RYVEN_ANDROID_VERSION ?? '0.9.6';
+const version = process.env.RYVEN_ANDROID_VERSION ?? '0.10.0';
 const match = /^(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})$/.exec(version);
 if (!match) throw new Error('RYVEN_ANDROID_VERSION must be major.minor.patch (each 0–999).');
 const [, major, minor, patch] = match.map(Number);

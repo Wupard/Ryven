@@ -87,7 +87,7 @@ export type BodySide = keyof typeof views;
 type VolumeRow = { group: string; done: number; planned: number };
 type BodyMapProps = {
   side: BodySide;
-  onSideChange: (side: BodySide) => void;
+  onSideChange?: (side: BodySide) => void;
   rows: readonly VolumeRow[];
   selected: string;
   onSelect: (group: string) => void;
@@ -109,13 +109,13 @@ export function BodyMap({ side, onSideChange, rows, selected, onSelect }: BodyMa
   const { viewBox, paths } = views[side];
 
   return <div className="intel-body-map">
-    <div className="intel-body-segments" role="group" aria-label="Vücut görünümü">
+    {onSideChange && <div className="intel-body-segments" role="group" aria-label="Vücut görünümü">
       {sides.map(([value, label]) =>
         <button type="button" key={value} aria-pressed={side === value} onClick={() => onSideChange(value)}>
           <span aria-hidden="true">✓</span>{label}
         </button>
       )}
-    </div>
+    </div>}
     <svg viewBox={viewBox} role="group" aria-label={side === 'front' ? 'Ön kas haritası' : 'Arka kas haritası'}>
       {Object.entries(paths).map(([muscle, d]) => {
         const primaryGroup = mapGroups.find(group => groupMuscles[group].includes(muscle));
