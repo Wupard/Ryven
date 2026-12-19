@@ -19,7 +19,7 @@ export type WorkoutEntry = { id: string; name: string; minutes?: number; duratio
 export type Day = {
   meals?: Meal[];
   workouts?: WorkoutEntry[];
-  workout?: { active: boolean; completed: boolean; exercises: number[] };
+  workout?: { name?: string; active: boolean; completed: boolean; exercises: number[] };
   posture?: number[];
   postureSessions?: Partial<Record<RoutinePeriod, { completedAt: number; createdAt: number; templateVersion?: number; steps?: import("./postureModel").Step[] }>>;
   postureSets?: Partial<Record<RoutinePeriod, Record<string, number>>>;

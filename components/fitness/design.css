@@ -1246,8 +1246,6 @@
 
 
 
-.wfit-design .workout-history-head { flex-wrap: wrap; margin-bottom: 16px; }
-.wfit-design .workout-history-head .card-title { margin-bottom: 0; }
 
 /* Antrenman programı ve kayıtları */
 .wfit-design .week-picker {
@@ -1869,38 +1867,6 @@
 
 }
 
-.wfit-design .workout-log-row {
-  align-items: center;
-  gap: 12px;
-  padding-block: 6px;
-}
-.wfit-design .workout-log-row > .danger-action { min-height: 44px; flex: none; }
-.wfit-design .workout-log-button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  text-align: start;
-  color: var(--text);
-  cursor: pointer;
-}
-.wfit-design .workout-log-button span {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.wfit-design .workout-log-button svg { flex: none; }
-.wfit-design .workout-log-dialog {
-  max-height: 85vh;
-  max-height: 85dvh;
-  overflow-y: auto;
-}
-.wfit-design .workout-log-dialog > .muted { margin-bottom: 14px; }
-.wfit-design .workout-log-dialog h2,
-.wfit-design .workout-log-dialog h3 { overflow-wrap: anywhere; }
-
 .wfit-design .movement-stats { min-width: 0; }
 .wfit-design .movement-picker { display: grid; gap: 6px; }
 .wfit-design .movement-picker select {
@@ -1959,7 +1925,6 @@
 .wfit-design .movement-session-list summary::-webkit-details-marker { display: none; }
 .wfit-design .movement-session-list details[open] summary svg { transform: rotate(90deg); }
 .wfit-design .movement-session-list small,
-.wfit-design .workout-log-button small { display: block; color: var(--muted); overflow-wrap: anywhere; }
 .wfit-design .movement-record {
   display: grid;
   gap: 4px;

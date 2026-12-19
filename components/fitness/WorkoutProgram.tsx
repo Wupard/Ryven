@@ -3,7 +3,7 @@ import { RearGuide } from './rearDelts';
 import { Activity, ArrowDownToLine, ArrowLeftRight, ArrowUpToLine, BicepsFlexed, Footprints, Hand, MoveUp, MoveVertical, Pencil, Plus, Zap } from 'lucide-react';
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { dateLabel, Day, FitnessStore, Lift, LiftSet, WorkoutEntry } from './data';
-import { DismissibleDialog, DialogClose, Feedback, Icon, Title } from './ui';
+import { DismissibleDialog, DialogClose, Feedback, Icon } from './ui';
 import { accountPlan, completedExercises, dateFilter, isExerciseComplete, planDayIndex, planGroups, PlanDay, PlannedExercise, workoutMatchesPlan } from './workoutPlan';
 
 import { ProgramEditor } from './ProgramEditor';
@@ -427,8 +427,7 @@ export function LiftHistory({ days, date, plan }: { days: FitnessStore['data']['
   const inPeriod = dateFilter(date, period, exact);
   const results = sessions.filter(session => session.lift.group === group &&
     (!movement || session.lift.name === movement) && inPeriod(session.date)).sort((a, b) => b.date.localeCompare(a.date));
-  return <article className="card stack lift-history">
-    <Title icon="dumbbell">Kaldırış geçmişi</Title>
+  return <div className="stack lift-history">
     <div className="filter-grid">
       <label>Kas grubu<select value={group} onChange={event => { setGroup(event.target.value); setMovement(''); }}>
         <option value="">Kas grubu seç</option>
@@ -464,5 +463,5 @@ export function LiftHistory({ days, date, plan }: { days: FitnessStore['data']['
         })}</ul>
       </section>;
     })}
-  </article>;
+  </div>;
 }
