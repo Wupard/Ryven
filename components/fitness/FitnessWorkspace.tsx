@@ -30,7 +30,7 @@ import { NotificationBell } from './NotificationBell';
 import { AnnouncementComposer } from './AnnouncementComposer';
 import { isAnnouncementAdmin, refreshAnnouncements } from '../../services/announcements';
 import { PullToRefresh } from './PullToRefresh';
-import { useMaterialAppearance } from './materialAppearance';
+import { useAccountAppearance } from './materialAppearance';
 import './design.css';
 import './material.css';
 import './workspaceHeader.css';
@@ -81,8 +81,13 @@ function viewFromLocation(): ViewState {
   return adminDestinations.find(([destination]) => destination === slug)?.[0] ?? 'dashboard';
 }
 
-export function FitnessWorkspace({ user, initialized }: { user: User; initialized: boolean }) {
+export function FitnessWorkspace({ user, initialized, onStartup }: {
+  user: User; initialized: boolean; onStartup?: (ready: boolean) => void;
+}) {
   const store = useFitness(user.id);
+  useEffect(() => {
+    if (store.status !== 'loading') onStartup?.(store.status === 'ready');
+  }, [store.status, onStartup]);
   const [view, setView] = useState(viewFromLocation);
   useEffect(() => {
     const handlePopState = () => setView(viewFromLocation());
@@ -181,14 +186,21 @@ export function FitnessShell({ initialized, user, view: requestedView, onNavigat
     return () => { active = false; void listener.then(handle => handle.remove()); };
   }, [android, initialized, store.status === 'loading']);
   const settings = { ...defaultSettings, ...store.account.settings };
-  const appearance = useMaterialAppearance(settings);
+  const appearance = useAccountAppearance(user.id, store.account.settings, ready);
+  const workspace = useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    if (!ready || !workspace.current) return;
+    const background = getComputedStyle(workspace.current).backgroundColor;
+    document.body.style.backgroundColor = background;
+    try { localStorage.setItem('ryven:background', background); } catch { /* Optional first-paint hint. */ }
+  }, [ready, appearance.theme, appearance.palette, appearance.colors?.['--md-surface']]);
   const workout = useActiveWorkoutSession(draftScope, store);
   const activeSession = workout.session;
   const profile = { ...user, photoUrl: store.account.photoUrl ?? user.photoUrl };
   const pageTitle = view === 'about' ? aboutTitle(settings.language)
     : view === 'calculator' ? getTranslation(settings.language, 'calculators')
     : mobileDestinations.find(([id]) => id === view)?.[2];
-  return <div className="wfit-design" data-theme={appearance.theme} data-palette={appearance.palette}
+  return <div ref={workspace} className="wfit-design" data-theme={appearance.theme} data-palette={appearance.palette}
     data-dynamic={appearance.colors ? true : undefined} data-wallpaper={appearance.preview ? true : undefined}
     style={{ ...appearance.colors, ...appearance.preview }} data-page={view === 'dashboard' ? 'home' : view}>
     {android && <AndroidUpdatePrompt ready={!!initialized && store.status !== 'loading'} />}

@@ -315,3 +315,13 @@ test('a later migration on another device keeps earlier offline sets', () => {
   assert.equal(result.postureProgram.since,monday);
   assert.equal(model.postureProgress(result,result.fitness.days[monday],monday)[0].sets,1);
 });
+
+test('startup reserves about 70% for the logo, with a short minimum and a bounded fallback', async () => {
+  const { introDuration } = await load('lifecycle');
+  assert.equal(introDuration(10000), 7000);
+  assert.equal(introDuration(4000), 2800);
+  assert.equal(introDuration(300), 1200);
+  assert.equal(introDuration(60000), 7000);
+  assert.equal(introDuration(NaN), 7000);
+  assert.equal(introDuration(0), 7000);
+});

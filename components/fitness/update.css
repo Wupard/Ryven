@@ -54,6 +54,12 @@
   color: var(--text);
   background: var(--bg);
 }
+.ryven-update #android-update-title:focus, .ryven-update summary:focus:not(:focus-visible) { outline: none; }
+.ryven-update summary:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: -2px;
+  border-radius: 14px;
+}
 .ryven-update summary::-webkit-details-marker { display: none; }
 .ryven-update summary svg:first-child { color: var(--mint); }
 .ryven-update summary svg:last-child { margin-left: auto; }

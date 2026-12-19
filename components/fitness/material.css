@@ -278,6 +278,11 @@
   --device-secondary: #e8def8;
   --device-tertiary: #7d5260;
 }
+.wfit-design[data-palette='startup'] {
+  --md-primary: var(--md-on-surface-variant);
+  --md-primary-container: var(--md-surface-container);
+  --md-on-primary-container: var(--md-on-surface);
+}
 .wfit-design[data-palette='system'] {
   --md-surface: #141218;
   --md-surface-container: #211f26;

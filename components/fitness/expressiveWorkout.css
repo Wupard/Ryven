@@ -821,7 +821,7 @@
   padding: clamp(14px, 4vw, 22px);
   border: 1px solid var(--border);
   border-radius: 28px;
-
+  margin-bottom: var(--workout-section-gap);
 }
 
 .active-workout-screen .workout-hero::before { opacity: .34; }

@@ -1,4 +1,4 @@
-import bundledNotes from '../../releases/android-v0.9.4.md?raw';
+import bundledNotes from '../../releases/android-v0.9.5.md?raw';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { App } from '@capacitor/app';
 import { registerPlugin } from '@capacitor/core';
@@ -106,7 +106,10 @@ export function AndroidUpdatePrompt({ ready }: { ready: boolean }) {
 
   useLayoutEffect(() => {
     const element = dialog.current;
-    if (element && !element.open) element.showModal();
+    if (element && !element.open) {
+      element.showModal();
+      element.querySelector('h2')?.focus({ preventScroll: true });
+    }
     if (element && state === 'completed') void native.acknowledge();
     return () => element?.close();
   }, [open, ready, state === 'completed']);
@@ -114,7 +117,7 @@ export function AndroidUpdatePrompt({ ready }: { ready: boolean }) {
   if (!open || !ready) return null;
   const success = state === 'completed';
   const info = active || readyState(state) || success ? job : release;
-  const notes = info?.notes || (success && job?.version === '0.9.4' ? bundledNotes : '');
+  const notes = info?.notes || (success && job?.version === '0.9.5' ? bundledNotes : '');
   const dismiss = () => {
     if (readyState(state)) void native.acknowledge();
     if (release) deferred.current = release.version;
@@ -138,7 +141,7 @@ export function AndroidUpdatePrompt({ ready }: { ready: boolean }) {
       <span>{state === 'available' || state === 'current'
         ? <img alt="" width="60" height="60" src={import.meta.env.BASE_URL+'ryven-icon-192.png'}/>
         : <Icon size={36} name={success?'check':readyState(state)?'packageReady':state==='failed'?'info':'download'}/>}</span>
-      <h2 id="android-update-title" role="status">{labels[state]}</h2>
+      <h2 id="android-update-title" tabIndex={-1} role="status">{labels[state]}</h2>
       {success && <p>Ryven güncel. Yeni sürüm başarıyla yüklendi.</p>}
       {state === 'ready' && <p>APK indirildi ve doğrulandı. Kurulumu Android’de onaylayabilirsin.</p>}
       {state === 'permission' && <p>Android ayarlarında Ryven için bu kaynaktan yüklemeye izin ver. Ardından Şimdi güncelle’ye dokun.</p>}
@@ -148,7 +151,7 @@ export function AndroidUpdatePrompt({ ready }: { ready: boolean }) {
     </header>
     {state === 'downloading' && job && <Transfer job={job}/>}
     {(problem || job?.error) && <p role="alert">{problem || job?.error}</p>}
-    {notes && <details key={state} open={state === 'available'}>
+    {notes && <details key={`notes-${state}`} open={state === 'available'}>
       <summary><Sparkles size={19} aria-hidden/>Yenilikler<ChevronDown size={20} aria-hidden/></summary>
       <ReleaseNotes notes={notes}/>
     </details>}

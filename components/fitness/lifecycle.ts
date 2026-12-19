@@ -14,3 +14,10 @@ export function observeStartup<T>(subscribe: (next: (value: T) => void, fail: ()
   }, () => { clearTimeout(timeout); error(); });
   return () => { active = false; clearTimeout(timeout); stop(); };
 }
+
+// The current load time is unknown until the account arrives. Estimate from the
+// last successful launch, leaving the final 30% to the normal loading screens.
+export function introDuration(previousMs: number) {
+  const estimate = Number.isFinite(previousMs) && previousMs > 0 ? previousMs : 10000;
+  return Math.max(1200, Math.min(7000, Math.round(estimate * .7)));
+}

@@ -206,3 +206,21 @@ test('saved and new shoulder press plans offer both options in one exercise', as
   Object.assign(session.exercises[0].rows[0], {kg:'20',count:'8',done:true});
   assert.deepEqual(workoutEntry(session).lifts.map(lift => lift.name), [names[1]]);
 });
+
+test('startup restores only appearance values and keeps account preferences separate', async t => {
+  const { readAppearance } = await vite.ssrLoadModule('/components/fitness/materialAppearance.ts');
+  const storage = new Map();
+  const prior = globalThis.localStorage;
+  globalThis.localStorage = { getItem: key => storage.get(key) };
+  t.after(() => { globalThis.localStorage = prior; });
+  const choice = { theme: 'dark', palette: 'amber' };
+  storage.set('ryven:appearance', JSON.stringify({ ...choice, language: 'en' }));
+  storage.set('ryven:appearance:one', JSON.stringify(choice));
+  assert.deepEqual(readAppearance(), choice);
+  assert.deepEqual(readAppearance('one'), choice);
+  assert.equal(readAppearance('two'), undefined);
+  storage.set('ryven:appearance:one', '{');
+  assert.equal(readAppearance('one'), undefined);
+  storage.set('ryven:appearance', '{"theme":"dark","palette":"invalid"}');
+  assert.equal(readAppearance(), undefined);
+});

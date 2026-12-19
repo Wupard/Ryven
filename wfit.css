@@ -352,31 +352,33 @@ textarea:focus {
   .login-page button:enabled:active { scale: .97; }
 }
 
-.android-intro {
+.wfit-design.android-intro {
   position: fixed;
   inset: 0;
   z-index: 100;
   display: grid;
   place-items: center;
-  background: #14110f;
-  animation: android-intro-exit 560ms ease-out both;
+  background: var(--nav-bg);
+  color: var(--nav-ink);
 }
-
-.android-intro img {
-  animation: android-intro-mark 360ms var(--motion-ease) both;
+.ef-splash-center { display: grid; justify-items: center; gap: 18px; }
+.ef-splash-mark {
+  width: 144px;
+  height: 144px;
+  display: grid;
+  place-items: center;
+  background: var(--nav-container);
+  border-radius: 48px 48px 22px 48px;
 }
+.ef-splash-center strong { font-size: 30px; letter-spacing: 7px; }
+.ef-splash-center small { font-size: 10px; letter-spacing: 1.5px; }
+.ef-splash-center .eb-sk-loader { width: 120px; }
+.android-intro > footer { position: absolute; bottom: 32px; font-size: 11px; color: var(--nav-muted); }
 
+@media (prefers-reduced-motion: no-preference) {
+  .android-intro img { animation: android-intro-mark 360ms var(--motion-ease) both; }
+}
 @keyframes android-intro-mark {
   from { opacity: .25; transform: scale(.86); }
   to { opacity: 1; transform: scale(1); }
-}
-
-@keyframes android-intro-exit {
-  0%, 66% { opacity: 1; }
-  100% { opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .android-intro, .android-intro img { animation: none; }
-  .android-intro { display: none; }
 }

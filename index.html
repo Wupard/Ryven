@@ -19,6 +19,12 @@
 </head>
 
 <body>
+  <script>
+    try {
+      const color = localStorage.getItem('ryven:background');
+      if (color && CSS.supports('color', color)) document.body.style.backgroundColor = color;
+    } catch {}
+  </script>
   <div id="root"></div>
   <script type="module" src="/wfit.tsx"></script>
 </body>
