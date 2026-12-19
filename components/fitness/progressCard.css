@@ -290,6 +290,9 @@
 .gp-analysis[open] svg:last-of-type {
   transform: rotate(180deg);
 }
+.gp .gp-add-weight {
+  margin-top: 12px;
+}
 .gp .home-link {
   width: 100%;
   font-weight: 650;

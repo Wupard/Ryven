@@ -6,7 +6,8 @@ import { accountPlan, planDayIndex } from './workoutPlan';
 import { liftSessions, movementKey, recordedSets } from './trainingMetrics';
 import { QuickWorkoutLog } from './WorkoutProgram';
 import { MealEntryDialog } from './Nutrition';
-import { DialogClose, DismissibleDialog, Feedback, FormDialog, Icon } from './ui';
+import { DialogClose, DismissibleDialog, Icon } from './ui';
+import { WeightEntryDialog } from './WeightEntryDialog';
 import './quickInteractions.css';
 
 type Log = 'workout' | 'meal' | 'weight';
@@ -58,11 +59,6 @@ export function QuickActions({ store, date, draftScope, destinations, onNavigate
     </DismissibleDialog>
     {log === 'workout' && <QuickWorkoutLog store={store} date={date} draftScope={draftScope} onClose={() => setLog(undefined)}/>}
     {log === 'meal' && <MealEntryDialog store={store} date={date} quick onClose={() => setLog(undefined)}/>}
-    {log === 'weight' && <FormDialog open title="Kilo kaydet" saving={store.saving} onClose={() => setLog(undefined)} onSave={async form => {
-      const weight = Number(String(form.get('weight') ?? '').replace(',', '.'));
-      if (!Number.isFinite(weight) || weight < 1 || weight > 500) return false;
-      return store.updateDay(date, previous => ({ ...previous, measurement: { ...previous.measurement, weight } }));
-    }}><label>Bugünkü vücut ağırlığı (kg)<input name="weight" type="number" inputMode="decimal" min="1" max="500" step="0.1" required defaultValue={store.data.days?.[date]?.measurement?.weight}/></label>
-      <small>Bugüne ait mevcut kilo kaydı varsa güncellenir.</small><Feedback message={store.error}/></FormDialog>}
+    {log === 'weight' && <WeightEntryDialog store={store} date={date} onClose={() => setLog(undefined)} />}
   </>;
 }

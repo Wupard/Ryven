@@ -842,11 +842,17 @@
 }
 .workout-session-progress > div { flex: 1; min-width: 0; padding-inline: 5px; }
 .workout-session-progress .workout-progress { margin: 5px 0 0; }
-.wfit-design .workout-session-progress .workout-round {
+.wfit-design .workout-session-progress .workout-queue-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 22px;
+  font-weight: 650;
   background: var(--md-secondary-container);
   color: var(--md-on-secondary-container);
 }
-.wfit-design .workout-session-progress .workout-round:disabled { opacity: .5; }
 
 .wfit-design .active-workout-screen .workout-set-field,
 .wfit-design .program-set-row .program-set-input input {

@@ -9,11 +9,13 @@ import {
   TrendingUp,
   TrendingDown,
   Minus,
+  Plus,
   Trophy,
   Sparkles,
   Check,
 } from 'lucide-react';
 import { keyOf, type Movement, type History } from './performance';
+import { WeightEntryDialog } from './WeightEntryDialog';
 import type { FitnessStore } from './data';
 import { accountPlan, weeklyPlan } from './workoutPlan';
 import {
@@ -172,6 +174,7 @@ function Card({ store, history, date, onOpen }: Props) {
   });
   const [tab, setTab] = useState<(typeof modes)[number]>('body');
   const [strength, setStrength] = useState<'kg' | 'max'>('kg');
+  const [weightOpen, setWeightOpen] = useState(false);
   const [picker, show] = useState(false);
   const [detail, open] = useState<Point>();
   const catalog = useMemo(() => {
@@ -315,6 +318,20 @@ function Card({ store, history, date, onOpen }: Props) {
           {mode === 'body' ? 'kilo ölçümü' : 'bu hareket için ' + (mode === 'max' ? '1RM tahmini' : 'kayıt')}{' '}
           yok.
         </p>
+      )}
+      {tab === 'body' && (
+        <button
+          type="button"
+          className="primary gp-add-weight"
+          aria-haspopup="dialog"
+          disabled={store.status !== 'ready' || store.saving}
+          onClick={() => setWeightOpen(true)}
+        >
+          <Plus size={18} aria-hidden="true" /> Kilo ekle
+        </button>
+      )}
+      {weightOpen && (
+        <WeightEntryDialog store={store} date={date} onClose={() => setWeightOpen(false)} />
       )}
       <button className="home-link" onClick={onOpen}>
         Gelişimi incele <ChevronRight size={17} />

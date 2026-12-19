@@ -1,6 +1,6 @@
 import {sessionOrder, completeExercise, selectExercise} from './activeWorkout';
 import { RearGuide } from './rearDelts';
-import { ArrowLeft, ArrowRight, History, NotebookPen, Pencil, Plus, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, ArrowRight, History, List, NotebookPen, Pencil, Plus, TriangleAlert } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { type ActiveSession, emptySet, readActiveSet, setActiveWeight } from './activeWorkout';
 import type { FitnessStore } from './data';
@@ -9,7 +9,7 @@ import { WarmupPanel, WeightSuggestion } from './IntelligencePanels';
 import { previousExerciseSet, recordedNumber } from './trainingMetrics';
 import { armRestSound, restSecondsSetting, updateRestNotification } from './restNotification';
 import { RestCountdown, RestPermissionNotice } from './RestAlert';
-import { Feedback, FormDialog, Icon } from './ui';
+import { DialogClose, DismissibleDialog, Feedback, FormDialog, Icon } from './ui';
 
 export function WorkoutFlower() {
   return <svg className="workout-flower" viewBox="0 0 100 100" aria-hidden="true">
@@ -83,6 +83,7 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
   const [error, setError] = useState('');
   const [removing, setRemoving] = useState<string>();
   const [discarding, setDiscarding] = useState(false);
+  const queueDialog = useRef<HTMLDialogElement>(null);
   const exerciseHeading = useRef<HTMLHeadingElement>(null);
   const exercise = session.exercises.find(e=>e.id === session.activeId) ?? session.exercises[session.index];
   const timed = exercise.name === exercise.timedOption;
@@ -118,13 +119,9 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
     }));
   }
 
-  function select(offset: number) {
+  function selectMovement(id: string | undefined) {
     setError('');
-    update(previous => selectExercise(previous, previous.exercises[previous.index+offset]?.id));
-  }
-
-  function selectFromFooter(offset: number) {
-    select(offset);
+    update(previous => selectExercise(previous, id));
     requestAnimationFrame(() => {
       exerciseHeading.current?.focus({ preventScroll: true });
       exerciseHeading.current?.scrollIntoView({ block: 'start' });
@@ -159,9 +156,10 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
             <span style={{ width: `${100 * done / rows.length}%` }} />
           </div>
         </div>
-        <button type="button" className="workout-round" aria-label="Önceki hareket" disabled={!session.index} onClick={() => select(-1)}><ArrowLeft size={19} /></button>
-        <button type="button" className="workout-round" aria-label="Sonraki hareket" disabled={session.index + 1 === session.exercises.length}
-          onClick={() => select(1)}><ArrowRight size={19} /></button>
+        <button type="button" className="workout-queue-trigger" aria-haspopup="dialog"
+          onClick={() => queueDialog.current?.showModal()}>
+          <List size={18} aria-hidden="true" /> Hareketler
+        </button>
       </div>
     </section>
 
@@ -233,20 +231,15 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
         </div>;
       })}
     </div>
-    <SessionQueue session={session} choose={id=>{
-      setError('');
-      update(previous=>selectExercise(previous,id));
-      exerciseHeading.current?.scrollIntoView({block:'start'});
-    }}/>
     <PreviousSetButton key={JSON.stringify([exercise.id, exercise.name])}
       disabled={locked || busy} onLoad={loadPreviousSet} />
     <div className="workout-set-footer">
       <nav className="workout-stepper" aria-label="Hareketler arasında gezin">
-        <button type="button" aria-label="Önceki hareket" disabled={!session.index} onClick={() => selectFromFooter(-1)}>
+        <button type="button" aria-label="Önceki hareket" disabled={!session.index} onClick={() => selectMovement(session.exercises[session.index - 1]?.id)}>
           <ArrowLeft size={20} aria-hidden="true" /><span>Önceki</span>
         </button>
         <span aria-hidden="true">{session.index + 1}<small> / {session.exercises.length}</small></span>
-        <button type="button" aria-label="Sonraki hareket" disabled={session.index + 1 === session.exercises.length} onClick={() => selectFromFooter(1)}>
+        <button type="button" aria-label="Sonraki hareket" disabled={session.index + 1 === session.exercises.length} onClick={() => selectMovement(session.exercises[session.index + 1]?.id)}>
           <span>Sonraki</span><ArrowRight size={20} aria-hidden="true" />
         </button>
       </nav>
@@ -264,6 +257,16 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
       </select></label>}
       {!locked && <button type="button" className="secondary" onClick={() => setDiscarding(true)}>Oturumu iptal et</button>}
     </div>
+    <DismissibleDialog ref={queueDialog} className="dialog" aria-label="Oturum hareketleri">
+      <div className="row between">
+        <h2>Hareketler</h2>
+        <DialogClose onClick={() => queueDialog.current?.close()} />
+      </div>
+      <SessionQueue session={session} choose={id => {
+        queueDialog.current?.close();
+        selectMovement(id);
+      }} />
+    </DismissibleDialog>
     <FormDialog saving={false} open={removing !== undefined} title="Set kaldırılsın mı?" submitLabel="Kaldır" onClose={() => setRemoving(undefined)}
       onSave={async () => {
         const rest = removing !== undefined && session.restSetId === removing
