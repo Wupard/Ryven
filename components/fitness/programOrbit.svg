@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -120 240 240">
+  <defs><rect id="tile" x="-87" y="-87" width="174" height="174" rx="39"/></defs>
+  <g fill="white" fill-opacity=".1" stroke="white" stroke-opacity=".66" stroke-width="1.4">
+    <use href="#tile" transform="rotate(35)"/>
+    <use href="#tile" transform="rotate(27) scale(.91)"/>
+    <use href="#tile" transform="rotate(19) scale(.82)"/>
+    <use href="#tile" transform="rotate(11) scale(.73)"/>
+    <use href="#tile" transform="rotate(3) scale(.64)"/>
+    <use href="#tile" transform="rotate(-5) scale(.55)"/>
+    <use href="#tile" transform="rotate(-13) scale(.46)"/>
+    <use href="#tile" transform="rotate(-21) scale(.37)"/>
+    <use href="#tile" transform="rotate(-29) scale(.28)"/>
+    <use href="#tile" transform="rotate(-37) scale(.19)"/>
+  </g>
+</svg>

@@ -124,3 +124,11 @@ test('countdown shows progress, final cue and hides at expiry', async t => {
   assert.match(render(10), /Hazırlan/);
   assert.equal(render(0), '');
 });
+
+test('rest duration displays minutes and seconds without rounding', async () => {
+  const { restLabel } = await vite.ssrLoadModule('/components/fitness/restNotification.ts');
+  assert.equal(restLabel(0), 'Kapalı');
+  assert.equal(restLabel(57), '57 sn');
+  assert.equal(restLabel(125), '2 dk 5 sn');
+  assert.equal(restLabel(3600), '60 dk');
+});

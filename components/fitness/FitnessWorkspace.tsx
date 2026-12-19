@@ -270,7 +270,7 @@ export function FitnessShell({ initialized, user, view: requestedView, onNavigat
     </main>
     <Toast appearance="fitness" message="Değişiklikler kaydedildi." revision={store.saveRevision}
       isVisible={store.saveRevision > dismissedSave} onClose={() => setDismissedSave(store.saveRevision)} />
-    <MobileNavigation menuButton={menuButton} autoHide={settings.autoHideNavigation !== false && !activeSession} key={user.id} pins={preferences.pins} onPinsChange={preferences.update}
+    <MobileNavigation menuButton={menuButton} autoHide={settings.autoHideNavigation !== false} key={user.id} pins={preferences.pins} onPinsChange={preferences.update}
       syncError={preferences.error} onRetry={() => {
         if (store.status === 'error') store.reloadAccount();
         else preferences.retry();

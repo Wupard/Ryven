@@ -192,3 +192,17 @@ test('checked sets update one workout before finish and unchecking removes its u
   session.exercises[0].rows[1].done = false;
   assert.deepEqual(saveWorkoutEntry(initial, workoutEntry(session)).workouts, []);
 });
+
+test('saved and new shoulder press plans offer both options in one exercise', async () => {
+  const { startSession, workoutEntry } = await vite.ssrLoadModule('/components/fitness/activeWorkout.ts');
+  const names = ['Machine Shoulder Press','Dumbbell Shoulder Press'];
+  const friday = accountPlan()[4];
+  const press = friday.exercises.find(e => e.options.includes(names[0]));
+  assert.deepEqual(press.options, names);
+  const old = accountPlan([{...friday, exercises:[{...press, options:[names[0]]}]}]);
+  assert.deepEqual(accountPlan(old)[0].exercises[0].options, names);
+  const session = startSession(old[0], day, 0);
+  session.exercises[0].name = names[1];
+  Object.assign(session.exercises[0].rows[0], {kg:'20',count:'8',done:true});
+  assert.deepEqual(workoutEntry(session).lifts.map(lift => lift.name), [names[1]]);
+});

@@ -8,18 +8,17 @@ import { accountPlan, completedExercises, dateFilter, isExerciseComplete, planDa
 
 import { ProgramEditor } from './ProgramEditor';
 import { weightAdvice } from './intelligence';
-import { WeightSuggestion } from './IntelligencePanels';
+import { WarmupPanel, WeightSuggestion } from './IntelligencePanels';
 import { findRecordedSet, recordedLifts, recordedNumber, recordedSets, recordedWorkouts, setCountLabel, setLabel, shiftDate, previousWeekSets, lastMatchingSet, previousExerciseSet } from './trainingMetrics';
-import { PreviousSetButton, WorkoutFlower } from './WorkoutSessionView';
+import { PreviousSetButton } from './WorkoutSessionView';
 import { useWorkoutDraft } from './workoutDraft';
-import { restSecondsSetting } from './restNotification';
+import { restLabel, restSecondsSetting } from './restNotification';
 import { type ActiveExercise, type ActiveSession, readActiveSet } from './activeWorkout';
 
 type SetDraft = { kg: string; count: string };
 type DraftField = { value: string; override?: true };
 type DraftRows = Record<number, Partial<Record<keyof SetDraft, DraftField>>>;
 type ExerciseDraft = { name: string; sets: Record<string, DraftRows> };
-const minutesFormat = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
 
 const exerciseGroupIcons = new Map<string, typeof Activity>([
   ['göğüs', ArrowUpToLine],
@@ -64,7 +63,8 @@ function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly
   const lastSets = previousWeekSets(days, date, { name, group: exercise.group }, timed);
   const current = savedRows.findIndex(set => !set);
   const completedSet = lastMatchingSet(savedSets, timed);
-  const previousSet = completedSet ?? previousExerciseSet(days, date, { name, group: exercise.group }, timed, workout?.id);
+  const historySet = previousExerciseSet(days, date, { name, group: exercise.group }, timed, workout?.id);
+  const previousSet = completedSet ?? historySet;
   const suggestion = timed || exercise.group === 'Arka omuz' ? undefined : weightAdvice(previousSet, exercise.weightStepKg ?? 2.5);
   const draftRows = draft?.sets[name];
   const rows = savedRows.map((set, index) => {
@@ -173,7 +173,7 @@ function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly
         <strong className="workout-exercise-name">{title}</strong>
         <small>{exercise.group} · {completed ? exercise.sets : savedRows.filter(Boolean).length}/{exercise.sets} set
           {exercise.target ? ` · ${exercise.target} tekrar` : timed ? ' · Süreli' : ''}
-          {restSeconds !== undefined && (restSeconds ? ` · ${minutesFormat.format(restSeconds / 60)} dk` : ' · Dinlenme kapalı')}
+          {restSeconds !== undefined && (restSeconds ? ` · ${restLabel(restSeconds)}` : ' · Dinlenme kapalı')}
         </small>
       </span>
       <Icon name="chevron" size={17} />
@@ -194,6 +194,8 @@ function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly
       {!timed && exercise.group !== 'Arka omuz' && <WeightSuggestion key={JSON.stringify([name, previousSet, suggestion?.kg])}
         advice={suggestion} remaining={Boolean(completedSet)} onApply={applySuggestedWeight}
         disabled={readOnly || savingSet !== undefined || savedRows.every(Boolean)} />}
+      {!timed && <WarmupPanel key={"warm-" + name} name={name} previousKg={recordedNumber(historySet?.kg)}
+        enteredKg={Number(rows[0]?.kg)} step={exercise.weightStepKg} />}
       {rows.map((row, index) => {
         const saved = savedRows[index];
         const previousSet = findRecordedSet(lastSets, index + 1);
@@ -297,7 +299,7 @@ function ActiveProgramExercise({ exercise, restSeconds, onOpen, onEdit }: {
         {complete && <span className="sr-only">Tamamlandı</span>}
         <small>{exercise.group} · {completed}/{exercise.rows.length} set
           {timed ? ' · Süreli' : exercise.target ? ` · ${exercise.target} tekrar` : ''}
-          {restSeconds ? ` · ${minutesFormat.format(restSeconds / 60)} dk` : ' · Dinlenme kapalı'}
+          {restSeconds ? ` · ${restLabel(restSeconds)}` : ' · Dinlenme kapalı'}
         </small>
       </span>
       <Icon name="chevron" size={17} />
@@ -371,12 +373,11 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
       </button>)}
     </div>
     <section className="workout-hero" key={program.day}>
-      <WorkoutFlower />
       <small>{selected === today ? 'Bugünkü program' : `${weekdayNames[selected]} · Program`}</small>
       <h2>{program.name}</h2>
-      <p>{program.exercises.length} hareket · {setCount} set</p>
+      <div className="program-counts"><span>{program.exercises.length} hareket</span><span>{setCount} set</span></div>
       <button type="button" className="workout-cta" disabled={!session && (!setCount || !canStart)}
-        onClick={() => onStart()}><span aria-hidden="true">▶</span>{session ? 'Antrenmana devam et' : 'Antrenmana başla'}</button>
+        onClick={() => onStart()}><Icon name="play" size={19} />{session ? 'Antrenmana devam et' : 'Antrenmana başla'}</button>
     </section>
     <div className="workout-sectionhead"><h2>Hareketler</h2>
       <button className="workout-round" type="button" aria-label="Hareket ekle" disabled={!canEdit}

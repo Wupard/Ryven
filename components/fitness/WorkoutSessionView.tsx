@@ -1,3 +1,4 @@
+import { exerciseOptions } from './workoutPlan';
 import {sessionOrder, completeExercise, selectExercise} from './activeWorkout';
 import { RearGuide } from './rearDelts';
 import { ArrowLeft, ArrowRight, History, List, NotebookPen, Pencil, Plus, TriangleAlert } from 'lucide-react';
@@ -10,12 +11,6 @@ import { previousExerciseSet, recordedNumber } from './trainingMetrics';
 import { armRestSound, restSecondsSetting, updateRestNotification } from './restNotification';
 import { RestCountdown, RestPermissionNotice } from './RestAlert';
 import { DialogClose, DismissibleDialog, Feedback, FormDialog, Icon } from './ui';
-
-export function WorkoutFlower() {
-  return <svg className="workout-flower" viewBox="0 0 100 100" aria-hidden="true">
-    <path fill="currentColor" d="M50 3Q65 0 69 18Q91 9 83 32Q104 50 83 68Q91 91 69 82Q50 104 31 82Q9 91 17 68Q-4 50 17 32Q9 9 31 18Q35 0 50 3Z" />
-  </svg>;
-}
 
 export function PreviousSetButton({ disabled, onLoad }: {
   disabled?: boolean; onLoad: () => string | undefined;
@@ -86,6 +81,7 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
   const queueDialog = useRef<HTMLDialogElement>(null);
   const exerciseHeading = useRef<HTMLHeadingElement>(null);
   const exercise = session.exercises.find(e=>e.id === session.activeId) ?? session.exercises[session.index];
+  const options = exerciseOptions(exercise.options);
   const timed = exercise.name === exercise.timedOption;
   const rows = session.exercises.flatMap(item => item.rows);
   const done = rows.filter(row => row.done).length;
@@ -95,9 +91,10 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
   const restSeconds = defaultRest ?? restSecondsSetting(session.restSeconds ?? exercise.restSeconds);
   const completedSet = exercise.rows.reduce<ReturnType<typeof readActiveSet>>(
     (last, row, index) => (row.done && readActiveSet(row, index + 1, timed)) || last, undefined);
-  const previousSet = completedSet ?? previousExerciseSet(days, session.date, exercise, timed, session.id);
+  const historySet = previousExerciseSet(days, session.date, exercise, timed, session.id);
+  const previousSet = completedSet ?? historySet;
   const advice = timed ? undefined : weightAdvice(previousSet, exercise.weightStepKg ?? 2.5);
-  const warmWeight = Number(exercise.rows[0]?.kg) || advice?.kg || recordedNumber(previousSet?.kg) || 0;
+
 
   function applySuggestedWeight(kg: string) {
     setError('');
@@ -163,13 +160,28 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
       </div>
     </section>
 
+    {options.length > 1 && <label className="program-option session-option">Hareket seçeneği
+      <select value={exercise.name} disabled={locked || exerciseDone > 0}
+        onChange={event => {
+          const name = event.target.value;
+          editExercise(previous => ({
+            ...previous, name, options,
+            rows: Array.isArray(previous.drafts?.[name])
+              ? previous.drafts[name] : Array.from({ length: previous.rows.length }, emptySet),
+            drafts: { ...previous.drafts, [previous.name]: previous.rows },
+          }));
+        }}>
+        {options.map(name => <option key={name}>{name}</option>)}
+      </select>
+    </label>}
     <RearGuide name={exercise.name}/>
     <ExerciseNote key={JSON.stringify([exercise.group, exercise.name])} store={store} name={exercise.name} group={exercise.group} />
     <RestPermissionNotice />
     {!timed && exercise.group !== 'Arka omuz' && <WeightSuggestion key={JSON.stringify([exercise.name, exercise.id, previousSet, advice?.kg])}
       advice={advice} remaining={Boolean(completedSet)} onApply={applySuggestedWeight}
       disabled={locked || busy || exercise.rows.every(row => row.done)} />}
-    {!timed && <WarmupPanel key={exercise.name+exercise.id} weight={warmWeight} step={exercise.weightStepKg || 2.5}/>}
+    {!timed && <WarmupPanel key={exercise.name+exercise.id} name={exercise.name} previousKg={recordedNumber(historySet?.kg)}
+      enteredKg={Number(exercise.rows[0]?.kg)} step={exercise.weightStepKg}/>}
     <RestCountdown startedAt={session.restStartedAt} deadline={session.restUntil}
       onExtend={() => update(previous => previous.restUntil && previous.restUntil > Date.now()
         ? { ...previous, restUntil: previous.restUntil + 15000 } : previous)}
@@ -251,10 +263,6 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
     </div>
     <Feedback message={error || status} />
     <div className="feature-actions workout-secondary-actions">
-      {exercise.options.length > 1 && <label>Hareket seçeneği<select value={exercise.name} disabled={locked || exerciseDone > 0}
-        onChange={event => { const name = event.target.value; editExercise(previous => ({ ...previous, name })); }}>
-        {exercise.options.map(name => <option key={name}>{name}</option>)}
-      </select></label>}
       {!locked && <button type="button" className="secondary" onClick={() => setDiscarding(true)}>Oturumu iptal et</button>}
     </div>
     <DismissibleDialog ref={queueDialog} className="dialog" aria-label="Oturum hareketleri">

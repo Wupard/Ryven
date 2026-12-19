@@ -77,7 +77,7 @@ export function previousExerciseSet(days: Record<string, Day> | undefined, date:
   for (let index = sessions.length - 1; index >= 0; index--) {
     const { lift, workout } = sessions[index];
     if ((excludedWorkoutId !== undefined && workout.id === excludedWorkoutId) || movementKey(lift) !== key) continue;
-    const set = lastMatchingSet(recordedSets(lift), timed);
+    const set = lastMatchingSet(recordedSets(lift).filter(set => !('warmup' in set && set.warmup)), timed);
     if (set) return set;
   }
 }

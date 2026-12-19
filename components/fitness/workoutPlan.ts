@@ -43,7 +43,7 @@ export const weeklyPlan: readonly PlanDay[] = withRearDelts([
     { group: 'Göğüs', options: ['Incline DB Chest Press'], sets: 3, target: '6–8' },
     { group: 'Göğüs', options: ['Dips'], sets: 3, target: '8–10' },
     { group: 'Göğüs', options: ['High to Low Cable Fly'], sets: 2, target: '10–12' },
-    { group: 'Omuz', options: ['Machine Shoulder Press'], sets: 3, target: '6–8' },
+    { group: 'Omuz', options: ['Machine Shoulder Press', 'Dumbbell Shoulder Press'], sets: 3, target: '6–8' },
     { group: 'Omuz', options: ['Cable Lateral Raise'], sets: 4, target: '12–15' },
     { group: 'Triceps', options: ['Overhead Cable Triceps Extension (İp)'], sets: 2, target: '10–12' },
     { group: 'Triceps', options: ['Triceps Pushdown (V Bar)'], sets: 2, target: '8–12' },
@@ -122,6 +122,12 @@ export function accountPlan(plan?: readonly PlanDay[]) {
   }));
 }
 
+// Also expose the alternative in plans and active sessions saved before it was added.
+export function exerciseOptions(options: readonly string[]) {
+  return options.includes('Machine Shoulder Press') && !options.some(name => /^(db|dumbbells?) shoulder press$/i.test(name))
+    ? [...options, 'Dumbbell Shoulder Press'] : options;
+}
+
 function readExercise(exercise: Partial<PlannedExercise> | null): PlannedExercise[] {
   if (!exercise) return [];
   const { group, target, timedOption } = exercise;
@@ -132,7 +138,7 @@ function readExercise(exercise: Partial<PlannedExercise> | null): PlannedExercis
   const sets = typeof exercise.sets === 'string' ? Number(exercise.sets) : exercise.sets;
   return [{
     group,
-    options,
+    options: exerciseOptions(options),
     restSeconds: typeof exercise.restSeconds === 'number' && Number.isInteger(exercise.restSeconds) && exercise.restSeconds >= 0 && exercise.restSeconds <= 3600
       ? exercise.restSeconds : undefined,
     weightStepKg: validWeightStep(exercise.weightStepKg) ? exercise.weightStepKg : undefined,

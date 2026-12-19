@@ -1,7 +1,7 @@
 import { resizePhoto } from './photo';
 import './expressiveFinal.css';
 import './accountSettings.css';
-import { Database, KeyRound, Languages, LogOut, PanelBottom, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
+import { ChevronRight, ChartNoAxesCombined, Dumbbell, Info, Palette, Settings, Target, UserRound, Database, KeyRound, Languages, LogOut, PanelBottom, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
 import { AccountLandscape } from './AccountLandscape';
 import { AppearanceOptions } from './AccountAppearance';
 import { SettingsPanel } from './SettingsPanel';
@@ -12,10 +12,23 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import { AppSettings, StickyNote, User } from '../../types';
 import { auth, logoutUser, sendPasswordResetEmail } from '../../services/firebase';
 import { dateLabel, FitnessStore } from './data';
-import { DismissibleDialog, DialogClose, Feedback, FormDialog, Icon, Title } from './ui';
+import { DismissibleDialog, DialogClose, Feedback, FormDialog, Icon } from './ui';
 
 export { defaultSettings } from './materialAppearance';
 import { defaultSettings } from './materialAppearance';
+
+function ProfileBanner({ user, disabled, onEdit }: { user: User; disabled: boolean; onEdit: () => void }) {
+  return (
+    <header className="pref-profile">
+      <AccountLandscape />
+      <img src={user.photoUrl || `${import.meta.env.BASE_URL}fitness/avatar.webp`} alt="" />
+      <div><h2>{user.name}</h2><p>{user.email}</p></div>
+      <button type="button" disabled={disabled} onClick={onEdit} aria-label="Profili düzenle">
+        <Pencil size={19} aria-hidden />
+      </button>
+    </header>
+  );
+}
 
 export function AccountProfile({ user, store, onAppearance, onSettings, onAbout }: { user: User; store: FitnessStore; onAppearance: () => void; onSettings: () => void; onAbout: () => void }) {
   const [editor, setEditor] = useState({ open: false, revision: 0 });
@@ -27,34 +40,47 @@ export function AccountProfile({ user, store, onAppearance, onSettings, onAbout 
   const workoutDates = workoutDays.map(([date]) => date).sort();
   const lastWorkout = workoutDates[workoutDates.length - 1];
 
-  return <section className="page eb-screen ef-profile">
-    <div className="stack">
-      <article className="eb-hero profile-hero">
-        <div className="account-profile">
-          <img className="account-avatar" src={user.photoUrl || `${import.meta.env.BASE_URL}fitness/avatar.webp`} alt="" />
-          <div><h2>{user.name}</h2><p className="muted">{user.email}</p></div>
+  const edit = () => setEditor(current => ({ open: true, revision: current.revision + 1 }));
+  return <section className="page account-settings profile-page">
+    <ProfileBanner user={user} disabled={!canEdit} onEdit={edit} />
+    <div className="pref-column">
+      <section className="pref-group profile-info">
+        <div className="profile-numbers">
+          <div><small>Boy</small><b>{profile?.height ?? '—'} <small>cm</small></b></div>
+          <div><small>Hedef ağırlık</small><b>{profile?.goalWeight ?? '—'} <small>kg</small></b></div>
         </div>
-        <div className="ef-metrics"><div><small>Boy</small><b>{profile?.height ?? '—'} cm</b></div><div><small>Hedef ağırlık</small><b>{profile?.goalWeight ?? '—'} kg</b></div></div><p>Başarmak için ilk önce kendinizi bulmanız gerekir.</p><button className="eb-primary" disabled={!canEdit} onClick={() => setEditor(current => ({ open: true, revision: current.revision + 1 }))}>Profili düzenle</button>
-      </article>
-      <div className="account-grid">
-        <article className="card stack">
-          <Title icon="user">Hakkımda</Title>
-          <p className={profile?.bio ? 'note-content' : 'muted'}>{profile?.bio || 'Kendini birkaç cümleyle tanıt.'}</p>
-        </article>
-        <article className="card stack">
-          <Title icon="dumbbell">Antrenman hedefim</Title>
-          <p className={profile?.goal ? undefined : 'muted'}>{profile?.goal || 'Üzerinde çalıştığın hedefi ekle.'}</p>
-        </article>
-      </div>
-      <article className="card stack">
-        <Title icon="chart">Aktivite özeti</Title>
-        <dl className="profile-stats">
-          <div><dt>Antrenman kaydı</dt><dd>{workoutCount}</dd></div>
-          <div><dt>Ölçüm kaydı</dt><dd>{days.filter(([, day]) => day.measurement).length}</dd></div>
-          <div><dt>Son antrenman</dt><dd>{lastWorkout ? dateLabel(new Date(lastWorkout + 'T12:00:00')) : 'Henüz kayıt yok'}</dd></div>
-        </dl>
-      </article>
-      <div className="eb-section"><h2>Görünüm ve hesap</h2></div><button type="button" className="ef-setting" onClick={onAppearance}><Icon name="settings"/><span><b>Renkler ve tema</b><small>Görünümü kişiselleştir</small></span>›</button><button type="button" className="ef-setting" onClick={onSettings}><Icon name="user"/><span><b>Hesap ayarları</b><small>Güvenlik, dil ve kayıt yönetimi</small></span>›</button><button type="button" className="ef-setting" onClick={onAbout}><Icon name="info"/><span><b>Ryven hakkında</b><small>Uygulama ve geliştirici</small></span>›</button>
+        <div><h2><UserRound size={19} /> Hakkımda</h2>
+          <p>{profile?.bio || 'Kendini birkaç cümleyle tanıt.'}</p></div>
+        <div><h2><Target size={19} /> Antrenman hedefim</h2>
+          <p>{profile?.goal || 'Üzerinde çalıştığın hedefi ekle.'}</p></div>
+        <button className="primary" type="button" disabled={!canEdit} onClick={edit}>
+          <Pencil size={17} /> Profili düzenle
+        </button>
+      </section>
+    </div>
+    <div className="pref-column">
+      <section className="pref-group profile-info">
+        <h2><ChartNoAxesCombined size={20} /> Aktivite özeti</h2>
+        <div className="profile-numbers">
+          <div><small>Antrenman kaydı</small><b>{workoutCount}</b></div>
+          <div><small>Ölçüm kaydı</small><b>{days.filter(([, day]) => day.measurement).length}</b></div>
+        </div>
+        <div className="profile-last"><Dumbbell size={18} /> Son antrenman
+          <strong>{lastWorkout ? dateLabel(new Date(lastWorkout + 'T12:00:00')) : 'Henüz kayıt yok'}</strong>
+        </div>
+      </section>
+      <section className="pref-group" aria-label="Görünüm ve hesap">
+        {[
+          { label: 'Renkler ve tema', icon: Palette, run: onAppearance },
+          { label: 'Hesap ayarları', icon: Settings, run: onSettings },
+          { label: 'Ryven hakkında', icon: Info, run: onAbout },
+        ].map(({ label, icon: Symbol, run }) => (
+          <button key={label} type="button" className="pref-row" onClick={run}>
+            <span className="pref-icon"><Symbol size={20} /></span>
+            <strong>{label}</strong><ChevronRight size={18} className="pref-arrow" />
+          </button>
+        ))}
+      </section>
     </div>
     {editor.revision > 0 && <ProfileEditor key={editor.revision} open={editor.open} user={user} store={store}
       onClose={() => setEditor(current => ({ ...current, open: false }))} />}
@@ -124,14 +150,7 @@ export function AccountSettings({ user, settings, store }: { user: User; setting
   const updateSettings = (patch: Partial<AppSettings>) => updateAccountSettings(store, patch);
   const autoHide = settings.autoHideNavigation !== false;
   return <section className="page account-settings">
-    <header className="pref-profile">
-      <AccountLandscape />
-      <img src={user.photoUrl || `${import.meta.env.BASE_URL}fitness/avatar.webp`} alt="" />
-      <div><h2>{user.name}</h2><p>{user.email}</p></div>
-      <button type="button" disabled={!canWrite} onClick={() => setEditing(true)} aria-label="Profili düzenle">
-        <Pencil size={19} aria-hidden />
-      </button>
-    </header>
+    <ProfileBanner user={user} disabled={!canWrite} onEdit={() => setEditing(true)} />
     {editing && <ProfileEditor open user={user} store={store} onClose={() => setEditing(false)} />}
     <div className="pref-column">
       <AppearanceOptions settings={settings} disabled={!canWrite} updateSettings={updateSettings} />

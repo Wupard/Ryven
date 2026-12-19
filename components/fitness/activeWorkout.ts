@@ -6,7 +6,7 @@ export function activeSessionKey(scope: string) {
 }
 
 export type ActiveSet = { id: string; kg: string; count: string; done: boolean; kgOverride?: boolean; rir?: number };
-export type ActiveExercise = PlannedExercise & { id?: string; name: string; rows: ActiveSet[] };
+export type ActiveExercise = PlannedExercise & { id?: string; name: string; rows: ActiveSet[]; drafts?: Record<string, ActiveSet[]> };
 
 export type ActiveSession = {
   id: string;

@@ -35,9 +35,12 @@ export function WeightSuggestion({ advice, remaining, disabled, onApply }: {
   </aside>;
 }
 
-export function WarmupPanel({ weight, step }: { weight: number; step: number }) {
+export function WarmupPanel({ name, previousKg, enteredKg, step }: {
+  name: string; previousKg?: number; enteredKg: number; step?: number;
+}) {
+  const weight = previousKg && previousKg > 0 ? previousKg : enteredKg;
   const [done, setDone] = useState<string[]>([]);
-  const sets = warmupSets(weight, step);
+  const sets = warmupSets(weight, name, step);
   if (!sets.length) return null;
   const completed = sets.filter(({ kg, reps }) => done.includes(`${kg}:${reps}`)).length;
   return <details className="intel-panel intel-warmup">
@@ -45,23 +48,27 @@ export function WarmupPanel({ weight, step }: { weight: number; step: number }) 
       <span className="intel-warmup-icon"><Flame size={20} aria-hidden="true" /></span>
       <span className="intel-warmup-title">
         <strong>Otomatik ısınma</strong>
-        <small>{completed}/{sets.length} set tamamlandı</small>
+        <small>{previousKg && previousKg > 0 ? 'Son set' : 'İlk set'} · {metric(weight)} kg</small>
       </span>
+      <span className="warm-count" aria-label={completed + ' / ' + sets.length + ' set tamamlandı'}>{completed} / {sets.length}</span>
       <ChevronDown className="intel-warmup-chevron" size={18} aria-hidden="true" />
     </summary>
     <div className="intel-warmup-body">
-      <p>{metric(weight)} kg çalışma ağırlığına göre. Isınma setleri istatistiklere dahil edilmez.</p>
+      <div className="warm-progress" aria-hidden="true">
+        {sets.map(({kg,reps}) => <span key={kg} data-done={done.includes(`${kg}:${reps}`)} />)}
+      </div>
       {sets.map(({ kg, reps }, index) => {
         const key = `${kg}:${reps}`;
         return <label className="intel-warm" key={key}>
+          <span>{index + 1}. set</span>
+          <b>{metric(kg)} kg <span>× {reps} tekrar</span></b>
           <input type="checkbox" checked={done.includes(key)} onChange={event => {
             const checked = event.target.checked;
             setDone(previous => checked ? [...previous, key] : previous.filter(item => item !== key));
           }} />
-          <span>{index + 1}. set</span>
-          <b>{metric(kg)} kg <span>× {reps} tekrar</span></b>
         </label>;
       })}
+      <p>Isınma setleri istatistiklere dahil edilmez.</p>
     </div>
   </details>;
 }

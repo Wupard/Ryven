@@ -30,10 +30,10 @@ export function useAutoHideNavigation(view: string, enabled: boolean) {
     const main = document.querySelector<HTMLElement>('.wfit-design > main.main');
     const root = document.scrollingElement;
     if (!enabled || !main || !root) return;
-    const container =
-      /auto|scroll/.test(getComputedStyle(main).overflowY) && main.clientHeight <= innerHeight ? main : root;
-    const target = container === root ? window : container;
-    const track = scrollTracker(container.scrollTop);
+    // The document and the workspace can exchange scrolling as the layout changes.
+    let container = main.scrollHeight > main.clientHeight && /auto|scroll/.test(getComputedStyle(main).overflowY)
+      ? main : root;
+    let track = scrollTracker(container.scrollTop);
     let frame = 0,
       last = false;
     const sync = (reset = false) => {
@@ -41,13 +41,17 @@ export function useAutoHideNavigation(view: string, enabled: boolean) {
       const locked =
         reset ||
         !!document.querySelector('dialog[open]') ||
-        !!focus?.matches('input, textarea, select, [contenteditable=true]') ||
         (dock.current?.contains(focus) && focus?.matches(':focus-visible'));
       const next = track(container.scrollTop, container.scrollHeight - container.clientHeight, !locked);
       if (next !== last) setHidden((last = next));
     };
     const scroll = (event: Event) => {
-      if (event.target !== container && event.target !== document && event.target !== window) return;
+      const source = event.target === document || event.target === window ? root : event.target;
+      if (source !== main && source !== root) return;
+      if (source !== container) {
+        container = source === main ? main : root;
+        track = scrollTracker();
+      }
       if (!frame)
         frame = requestAnimationFrame(() => {
           frame = 0;
@@ -63,18 +67,18 @@ export function useAutoHideNavigation(view: string, enabled: boolean) {
     });
     observer.observe(main);
     observer.observe(document.body);
-    target.addEventListener('scroll', scroll, { passive: true });
+    window.addEventListener('scroll', scroll, { passive: true, capture: true });
     window.addEventListener('keydown', key, true);
     window.addEventListener('focusin', reset);
     window.addEventListener('resize', reset);
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
-      target.removeEventListener('scroll', scroll);
+      window.removeEventListener('scroll', scroll, true);
       window.removeEventListener('keydown', key, true);
       window.removeEventListener('focusin', reset);
       window.removeEventListener('resize', reset);
     };
   }, [view, enabled]);
-  return { dock, hidden };
+  return { dock, hidden: enabled && hidden };
 }

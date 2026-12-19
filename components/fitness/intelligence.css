@@ -6,17 +6,18 @@
   display: block;
   margin: 0;
   padding: 0;
-  border-radius: 20px;
-  background: var(--md-surface-container);
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--md-tertiary) 19%, transparent);
+  background: linear-gradient(115deg, color-mix(in srgb, var(--md-tertiary) 11%, var(--nav-surface)), var(--nav-surface));
   color: var(--md-on-surface);
 }
 
 .intel-warmup summary {
   display: flex;
   align-items: center;
-  min-height: 60px;
-  gap: 12px;
-  padding: 10px 14px;
+  min-height: 74px;
+  gap: 9px;
+  padding: 12px 14px;
   border-radius: inherit;
   list-style: none;
 }
@@ -29,9 +30,9 @@
   flex: none;
   width: 38px;
   height: 38px;
-  border-radius: 12px;
-  background: var(--md-secondary-container);
-  color: var(--md-on-secondary-container);
+  border-radius: 16px 16px 8px 16px;
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
 }
 
 .intel-warmup-title { display: grid; flex: 1; gap: 2px; }
@@ -39,6 +40,17 @@
 .intel-warmup-body p,
 .intel-warm b span { color: var(--md-on-surface-variant); }
 
+.warm-count {
+  background: var(--nav-high);
+  color: var(--mint);
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.warm-progress { display: flex; gap: 5px; margin-bottom: 5px; }
+.warm-progress span { flex: 1; height: 4px; border-radius: 4px; background: var(--nav-outline); }
+.warm-progress [data-done=true] { background: var(--mint); }
 .intel-warmup-chevron { flex: none; color: var(--md-on-surface-variant); }
 .intel-warmup[open] .intel-warmup-chevron { transform: rotate(180deg); }
 
@@ -59,9 +71,9 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 9px;
-  min-height: 42px;
-  padding: 7px 10px;
-  border-radius: 11px;
+  min-height: 52px;
+  padding: 9px 13px;
+  border-radius: 15px;
   background: var(--md-surface);
   color: var(--md-on-surface);
   font-size: .875rem;
@@ -73,13 +85,35 @@
 }
 
 .wfit-design .intel-warm input {
-  width: 18px;
-  height: 18px;
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  padding: 0;
   margin: 0;
-  accent-color: var(--md-primary);
+  border-radius: 50%;
+  border: 1px solid var(--md-outline);
+  color: var(--muted);
+  cursor: pointer;
+}
+.wfit-design .intel-warm input::before {
+  content: '';
+  width: 12px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+.wfit-design .intel-warm input:checked {
+  background: var(--mint);
+  color: var(--nav-on);
+  border-color: var(--mint);
 }
 
-.intel-warm b { font-variant-numeric: tabular-nums; text-align: end; }
+.intel-warm b { font-variant-numeric: tabular-nums; text-align: center; font-size: 17px; }
+.intel-warm b span { font-size: 13px; font-weight: 540; white-space: nowrap; }
+.intel-warmup-body p { margin-top: 6px; text-align: center; }
 
 .wfit-design .intel-muscle-panel {
   --muscle-inset: color-mix(in srgb, var(--md-surface) 65%, var(--md-surface-container));

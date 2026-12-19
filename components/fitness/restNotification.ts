@@ -20,6 +20,12 @@ export function restSecondsSetting(value?: number) {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 3600 ? value : 120;
 }
 
+export function restLabel(seconds: number) {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return [m && m + ' dk', s && s + ' sn'].filter(Boolean).join(' ') || 'Kapalı';
+}
+
 function nativeNotifications() {
   return Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('LocalNotifications');
 }

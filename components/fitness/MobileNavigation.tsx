@@ -29,7 +29,7 @@ type Props = {
 export function MobileNavigation({
   menuButton, autoHide, destinations, pins, syncError, onPinsChange, onRetry, view, open, onNavigate, onOpen, onClose,
 }: Props) {
-  const { dock, hidden } = useAutoHideNavigation(view, autoHide && !open && view !== 'workout');
+  const { dock, hidden } = useAutoHideNavigation(view, autoHide && !open);
   const sheetId = useId();
   const titleId = useId();
   const [editing, setEditing] = useState(false);

@@ -1,42 +1,50 @@
 import { Capacitor } from '@capacitor/core';
 import { useState } from 'react';
 import type { FitnessStore } from './data';
-import { enableRestNotifications, previewRestSound, restSecondsSetting } from './restNotification';
+import { enableRestNotifications, previewRestSound, restLabel, restSecondsSetting } from './restNotification';
 import { Timer, Volume2 } from 'lucide-react';
 import { SettingsPanel } from './SettingsPanel';
 
 export function RestSettings({ store }: { store: FitnessStore }) {
   const saved = store.account.restSeconds;
-  const [draft, setDraft] = useState<string>();
+  const [draft, setDraft] = useState<number>();
   const [feedback, setFeedback] = useState('');
   const [requesting, setRequesting] = useState(false);
   const duration = restSecondsSetting(saved);
-  const value = draft ?? String(duration);
+  const value = draft ?? duration;
   const ready = store.status === 'ready' && !store.saving;
-  function editDuration(next: string) {
+  const minutes = Math.floor(value / 60);
+  function editDuration(next: number) {
     setDraft(next);
     setFeedback('');
   }
 
-  return <SettingsPanel icon={Timer} title="Set arası dinlenme" value={duration ? duration + ' sn' : 'Kapalı'}>
+  return <SettingsPanel icon={Timer} title="Set arası dinlenme" value={restLabel(duration)}>
     <form className="stack" onSubmit={async event => {
       event.preventDefault();
-      const seconds = Number(value);
-      if (!ready || !value.trim() || !Number.isInteger(seconds) || seconds < 0 || seconds > 3600) return;
+      const seconds = value;
+      if (!ready || !Number.isInteger(seconds) || seconds < 0 || seconds > 3600) return;
       const ok = await store.updateAccount(() => ({ restSeconds: seconds }));
       setFeedback(ok ? 'Dinlenme süresi kaydedildi.' : 'Dinlenme süresi kaydedilemedi. Tekrar dene.');
       if (ok) setDraft(undefined);
     }}>
-      <label>Dinlenme süresi (saniye)
-        <input type="number" min={0} max={3600} step={1} required inputMode="numeric" value={value}
-          disabled={!ready} onChange={event => editDuration(event.target.value)} />
-      </label>
+      <div className="pref-duration">
+        <label>Dakika<select value={minutes} disabled={!ready}
+          onChange={e => editDuration(Math.min(3600, Number(e.target.value) * 60 + value % 60))}>
+          {Array.from({ length: 61 }, (_, n) => <option key={n} value={n}>{n}</option>)}
+        </select></label>
+        <span aria-hidden="true">:</span>
+        <label>Saniye<select value={value % 60} disabled={!ready || minutes === 60}
+          onChange={e => editDuration(minutes * 60 + Number(e.target.value))}>
+          {Array.from({ length: 60 }, (_, n) => <option key={n} value={n}>{String(n).padStart(2, '0')}</option>)}
+        </select></label>
+      </div>
       <div className="pref-presets">
         {[60, 90, 120, 180].map(seconds => <button type="button" key={seconds} disabled={!ready}
-          aria-pressed={Number(value) === seconds} onClick={() => editDuration(String(seconds))}>{seconds} sn</button>)}
+          aria-pressed={value === seconds} onClick={() => editDuration(seconds)}>{restLabel(seconds)}</button>)}
       </div>
-      <p className="muted">Bu süre sonraki setlerde kullanılır. 0 girersen sayaç kapanır.</p>
-      <div><button type="submit" className="primary" disabled={!ready || !value.trim() || Number(value) === saved}>Kaydet</button></div>
+      <p className="muted">Bu süre sonraki setlerde kullanılır. 0 dk 0 sn seçersen sayaç kapanır.</p>
+      <div><button type="submit" className="primary" disabled={!ready || value === saved}>Kaydet</button></div>
     </form>
     <div className="tool-actions">
       <button type="button" className="secondary" onClick={async () => {

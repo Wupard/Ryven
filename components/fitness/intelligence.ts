@@ -22,16 +22,22 @@ export function weightAdvice(set: LiftSet | undefined, step: number): WeightAdvi
   };
 }
 
-export function warmupSets(working: number, step: number) {
-  if (!positive(working) || !positive(step) || step >= working) return [];
-  const values = working >= step*12 ? [[.4,8],[.6,5],[.8,2]] : [[.5,6],[.75,3]];
-  const seen = new Set<number>();
-  return values.flatMap(([fraction,reps]) => {
-    const kg = round(Math.floor(working*fraction/step)*step);
-    if (kg <= 0 || kg >= working || seen.has(kg)) return [];
-    seen.add(kg); return [{kg,reps}];
-  });
+// Multi-joint lifts get a second, shorter ramp-up. Isolation work uses one set.
+export function warmupSets(working: number, name: string, step = 1) {
+  if (!positive(working)) return [];
+  const compound = /\b(press|bench|squat|deadlift|rdl|row|pulldown|pull[- ]?up|dips?|hip thrust)\b/i.test(name);
+  const plan = compound ? [[.82, 6], [.94, 3]] : [[.75, 6]];
+  // A progression increment may not match the machine's actual stack (e.g. 34 kg).
+  const unit = positive(step) && Math.abs(working / step - Math.round(working / step)) < 1e-6
+    ? step : 1;
+  const sets: { kg: number; reps: number }[] = [];
+  for (const [fraction, reps] of plan) {
+    const kg = round(Math.min(Math.round(working * fraction / unit), Math.ceil(working / unit) - 1) * unit);
+    if (kg > 0 && kg < working && kg !== sets.at(-1)?.kg) sets.push({ kg, reps });
+  }
+  return sets;
 }
+
 export function validWorkingSets(lift: Lift) {
   return recordedSets(lift).filter(s => !('warmup' in s && s.warmup) && positive(recordedNumber('reps' in s ? s.reps : s.seconds)));
 }
