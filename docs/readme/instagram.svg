@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+<title>Instagram</title>
+<rect x=".5" y=".5" width="31" height="31" rx="12" stroke="#838383" fill="#151515"/>
+<path transform="translate(4 4)" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M8 3h8q5 0 5 5v8q0 5-5 5H8q-5 0-5-5V8q0-5 5-5M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M17 7h.3"/>
+</svg>

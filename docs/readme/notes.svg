@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 48" width="168" height="48">
+<title>Sürüm notları</title>
+<rect x=".5" y=".5" width="167" height="47" rx="12" stroke="#838383" fill="#151515"/>
+<path transform="translate(15 12)" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M5 2h10l4 4v16H5ZM14 2v6h5M9 12h6m-6 5h5"/>
+<text x="99" y="29" font-size="15" font-weight="600" text-anchor="middle" font-family="Arial,sans-serif" fill="#fff">Sürüm notları</text></svg>

@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="184" height="46" viewBox="0 0 184 46" font-family="Arial, sans-serif"><rect x=".75" y=".75" width="182.5" height="44.5" rx="14" stroke="#868993" fill="#191b20"/><g fill="white"><g transform="translate(17 11)" stroke="white" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12H22"/></g><text x="107" y="28" text-anchor="middle" font-size="15" font-weight="bold">Web’de aç</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 48" width="168" height="48">
+<title>Web’de aç</title>
+<rect x=".5" y=".5" width="167" height="47" rx="12" stroke="#838383" fill="#151515"/>
+<path transform="translate(15 12)" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20"/>
+<text x="99" y="29" font-size="15" font-weight="600" text-anchor="middle" font-family="Arial,sans-serif" fill="#fff">Web’de aç</text></svg>

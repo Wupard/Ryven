@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+<title>Hata bildir</title>
+<rect x=".5" y=".5" width="31" height="31" rx="12" stroke="#838383" fill="#151515"/>
+<path transform="translate(4 4)" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M7 10q5-6 10 0v6a5 5 0 0 1-10 0ZM8 4l2 3m6-3-2 3M3 9l4 3m10 0 4-3M3 15h4m10 0h4M4 21l4-3m8 0 4 3"/>
+</svg>

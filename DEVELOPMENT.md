@@ -36,3 +36,9 @@ Düzenlemek veya silmek, daha önce cihazlara ulaşmış Android bildirimlerini 
 - Uygulama kimliğini (xyz.wupard.ryven), mevcut ryven imza anahtarını, Firebase yapılandırmasını ve güncelleme protokolünü koru. Etiketi doğrulanmış main kaydına gönder.
 - İmzalı Ryven.apk ve sha256sum biçiminde Ryven.apk.sha256 zorunludur. İmzayı, sürümü, temiz kurulumu ve önceki APK üzerinden veri kaybetmeden yükseltmeyi doğrula. İzin reddi, onay, iptal ve ağ hatasını cihazda dene.
 - Taslağı ancak tüm kontroller geçtikten sonra kararlı son sürüm olarak yayımla. Her iki dosyayı tekrar indir, `sha256sum -c Ryven.apk.sha256` çalıştır ve releases/latest yanıtını kontrol et. İlk kurulumu mevcut uygulamayı kaldırmadan yap.
+
+## Yerel geliştirme ve web yayını
+
+Node.js 22.12 veya üzeriyle proje kökünde `npm ci` ve `npm run dev` çalıştır. Uygulamayı `http://localhost:3000/Ryven/` adresinde aç. Sunucu tarafı anahtarlarını `.env.example` dosyasındaki adlarla tanımla. Gizli değerleri depoya veya istemci paketine ekleme.
+
+Yayından önce `npm run check`, `npm test` ve `npm run build` çalıştır. Vercel yapılandırması `dist` dizinini yayımlar. Web uygulaması `dist/Ryven` altında üretilir. `vercel.json` içindeki yönlendirmeleri koru. Dağıtımdan sonra `/Ryven/` ve `/Ryven/progress` yollarını doğrudan açarak kontrol et.

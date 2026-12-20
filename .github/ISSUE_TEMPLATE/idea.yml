@@ -2,10 +2,20 @@ name: Özellik öner
 description: Ryven'de görmek istediğin bir yeniliği anlat.
 title: "[Öneri] "
 body:
+  - type: markdown
+    attributes:
+      value: Öneriler herkese açıktır. Kişisel bilgilerini ve sağlık verilerini paylaşma.
   - type: textarea
     id: idea
     attributes:
       label: Neyi değiştirmek isterdin?
       description: Hangi ekranda ne yapmak istediğini bir örnekle anlat. Kişisel bilgilerini paylaşma.
+    validations:
+      required: true
+  - type: textarea
+    id: benefit
+    attributes:
+      label: Bu özellik hangi ihtiyacını karşılar?
+      description: Bugün nasıl bir zorluk yaşadığını ve önerinin bunu nasıl çözeceğini anlat.
     validations:
       required: true

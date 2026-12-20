@@ -16,6 +16,9 @@ body:
     id: version
     attributes:
       label: Uygulama sürümü veya tarayıcı
+      placeholder: Örneğin Ryven 1.0.0, Android 15 veya Chrome 140
+    validations:
+      required: true
   - type: textarea
     id: steps
     attributes:
