@@ -62,7 +62,8 @@ export function HistoryDialog({ record, store, date, onClose, children }: React.
       const saved = await store.updateAccount(account => changeHistory(account, record, edit));
       if (saved) close();
       else {
-        setError('Kaydedilemedi. Bağlantını kontrol et veya kaydı yeniden aç.');
+        setError(edit ? 'Değişiklikler kaydedilemedi. Kaydı yeniden açıp tekrar dene.'
+          : 'Kayıt silinemedi. Kaydı yeniden açıp tekrar dene.');
         ref.current?.scrollTo(0, 0);
       }
     } finally {

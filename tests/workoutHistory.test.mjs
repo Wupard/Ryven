@@ -66,3 +66,16 @@ test('legacy and calculator entries retain their original data format', () => {
   assert.equal(fitness.days[prior].workout, undefined);
   assert.deepEqual(changeHistory(account, records.find(r => r.id === 'pr'), edit), { historyLog: [{ ...log, ...edit }] });
 });
+
+test('deletion and edits ignore Firestore field order but reject changed set data', () => {
+  const snapshot = structuredClone(account);
+  const session = snapshot.fitness.days[date].workouts[1];
+  session.lifts[0].sets[0] = { reps: 8, rir: 1, number: 1, kg: 50 };
+  assert.deepEqual(changeHistory(snapshot, push).fitness.days[date].workouts, [other, active]);
+  const edit = { date, title: 'Yeni', minutes: 31 };
+  assert.equal(changeHistory(snapshot, push, edit).fitness.days[date].workouts[1].name, edit.title);
+
+  session.lifts[0].sets[0].kg = 60;
+  assert.throws(() => changeHistory(snapshot, push), /Stale workout/);
+  assert.throws(() => changeHistory(snapshot, push, edit), /Stale workout/);
+});

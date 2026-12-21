@@ -1,3 +1,4 @@
+import equal from 'fast-deep-equal';
 import type { Day, FitnessStore, Lift, WorkoutEntry } from './data';
 import { recordedLifts, recordedSets, recordedWorkouts } from './trainingMetrics';
 
@@ -41,7 +42,7 @@ export type HistoryEdit = { date: string; title: string; minutes?: number; lifts
 
 // The transaction may retry with a newer account snapshot. Never resurrect or overwrite a changed session.
 function checkOriginal(current: unknown, expected: unknown) {
-  if (!current || JSON.stringify(current) !== JSON.stringify(expected)) throw new Error('Stale workout');
+  if (!current || !equal(current, expected)) throw new Error('Stale workout');
 }
 
 // Omit edit to remove only the selected record.
