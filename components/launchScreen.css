@@ -1,0 +1,65 @@
+.ryven-launch {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  color: #fff4e9;
+  font-family: 'Roboto Flex Variable', sans-serif;
+  background: radial-gradient(ellipse 46% 22% at 50% 42%, #371d1066, transparent),
+    radial-gradient(ellipse 78% 36% at 98% 86%, #46220e88, transparent),
+    radial-gradient(ellipse 80% 36% at 0 0, #3c211178, transparent), #0e0c0b;
+}
+.ryven-launch .launch-waves {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 35%;
+  fill: none;
+  stroke: #ee914c;
+  stroke-width: .48;
+}
+.ryven-launch .launch-waves.top { inset: 0 0 auto; transform: rotate(180deg); opacity: .58; }
+.launch-brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: min(1vw, .45vh, 5px);
+  line-height: 1;
+}
+.launch-brand svg { width: 20.55em; height: 33em; }
+.launch-brand strong { margin-top: .8em; font-size: 10em; font-weight: 750; letter-spacing: .17em; padding-left: .17em; }
+.launch-brand small { margin-top: 1.8em; color: #dbc4b2; font-size: 2.9em; letter-spacing: .14em; }
+.launch-credit { position: absolute; bottom: calc(4% + env(safe-area-inset-bottom, 0px)); font-size: 13px; font-weight: 650; color: #e3c7b3; }
+.launch-track {
+  margin-top: 13em;
+  width: 27em;
+  height: 3px;
+  background: #48352b;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.launch-track::after {
+  content: '';
+  display: block;
+  height: 100%;
+  width: 42%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ea854a, #ffe1b9, #ea854a);
+  animation: rv-load 1s ease-in-out infinite alternate;
+}
+.launch-shine { animation: rv-shine 2.15s ease-in-out infinite; }
+@keyframes rv-shine {
+  0% { transform: translateX(-40px); }
+  56%, 100% { transform: translateX(116px); }
+}
+@keyframes rv-load {
+  from { transform: translateX(0); }
+  to { transform: translateX(138%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .launch-shine { display: none; }
+  .launch-track::after { animation: none; margin: auto; }
+}
