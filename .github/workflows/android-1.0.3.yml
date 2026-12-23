@@ -1,0 +1,141 @@
+name: Ryven Android 1.0.3 release
+
+on:
+  push:
+    branches: [release/android-1.0.3]
+    paths: ['.github/workflows/android-1.0.3.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platforms;android-36 build-tools;36.0.0
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - name: Test transfer and permission handling
+        run: |
+          javac -d "$RUNNER_TEMP" native/android/UpdateTransfer.java tests/UpdateTransferTest.java
+          java -ea -cp "$RUNNER_TEMP" xyz.wupard.ryven.UpdateTransferTest
+      - run: npm run build
+      - name: Prepare Android sources
+        env:
+          RYVEN_GOOGLE_SERVICES_JSON: ${{ secrets.RYVEN_GOOGLE_SERVICES_JSON }}
+        shell: bash
+        run: |
+          test -n "$RYVEN_GOOGLE_SERVICES_JSON"
+          export RYVEN_ANDROID_VERSION=1.0.3
+          npm run android:prepare
+      - name: Build release APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleRelease
+      - name: Sign and verify release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RYVEN_ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RYVEN_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.RYVEN_ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          test -n "$KEYSTORE_BASE64" && test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_PASSWORD" || exit 1
+          umask 077
+          keystore="$(mktemp)"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$signer" sign --ks "$keystore" --ks-key-alias ryven \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out Ryven.apk android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$signer" verify --verbose --print-certs Ryven.apk | tee signer.txt
+          grep -F 'f9984fc297ecf9f39ee0536167fbdd149bd67af45df90c7ac2900e0dd3a32a47' signer.txt
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 Ryven.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging Ryven.apk | tee badging.txt
+          version=1.0.3
+          IFS=. read -r major minor patch <<< "$version"
+          code=$((major*1000000+minor*1000+patch))
+          grep -F "package: name='xyz.wupard.ryven' versionCode='$code' versionName='$version'" badging.txt
+          unzip -tq Ryven.apk
+          sha256sum Ryven.apk > Ryven.apk.sha256
+      - name: Save signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ryven-android-release
+          path: |
+            Ryven.apk
+            Ryven.apk.sha256
+          if-no-files-found: error
+
+  install-test:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ryven-android-release
+      - name: Download previous version for upgrade test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern Ryven.apk --pattern Ryven.apk.sha256 --dir previous
+          (cd previous && sha256sum -c Ryven.apk.sha256)
+          sha256sum -c Ryven.apk.sha256
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Android 15 clean install and upgrade
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash scripts/verify-android-upgrade.sh Ryven.apk previous/Ryven.apk
+
+  release:
+    needs: install-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ryven-android-release
+      - name: Publish and verify Ryven Android 1.0.3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum -c Ryven.apk.sha256
+          tag=android-v1.0.3
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name' | grep -Fx android-v1.0.2
+          gh release create "$tag" Ryven.apk Ryven.apk.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Ryven Android 1.0.3" --notes-file "releases/$tag.md" --latest
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'Ryven.apk*' --dir verified
+          (cd verified && sha256sum -c Ryven.apk.sha256)
+          cmp Ryven.apk verified/Ryven.apk
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name' | grep -Fx "$tag"
