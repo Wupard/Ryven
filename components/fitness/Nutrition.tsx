@@ -98,10 +98,34 @@ function EditMealDialog({ store, date, meal, onClose }: {
   </FormDialog>;
 }
 
+type MealCopy = { source: string; group: string; entries: Meal[] };
+
+function CopyMealDialog({ store, source, group, entries, onClose }: MealCopy & {
+  store: FitnessStore; onClose: () => void;
+}) {
+  const [copies] = useState(() => entries.map(meal => ({ ...meal, id: crypto.randomUUID() })));
+  const today = dayKey(offsetDate());
+  const [target, setTarget] = useState(source === today ? dayKey(offsetDate(1)) : today);
+  const summary = totals(copies);
+  return <FormDialog open title={group + ' öğününü kopyala'} submitLabel="Öğünü kopyala"
+    onClose={onClose} saving={store.saving}
+    submitDisabled={store.status !== 'ready' || !target || target === source}
+    onSave={() => store.updateDay(target, previous => {
+      const meals = previous.meals ?? [];
+      const existing = new Set(meals.map(meal => meal.id));
+      return { ...previous, meals: [...meals, ...copies.filter(meal => !existing.has(meal.id))] };
+    })}>
+    <p className="muted">{copies.length} besin · {format.format(summary.kcal)} kcal · {format.format(summary.protein)} g protein</p>
+    <label>Hedef tarih<input type="date" required value={target} onChange={event => setTarget(event.target.value)} /></label>
+    <Feedback message={target === source ? 'Kaynak günden farklı bir tarih seç.' : store.error} />
+  </FormDialog>;
+}
+
 export function Nutrition({ store }: { store: FitnessStore }) {
   const [offset, setOffset] = useState(0);
   const [dialog, setDialog] = useState<'meal' | 'quick' | 'goals' | 'date'>();
   const [editing, setEditing] = useState<{ date: string; meal: Meal }>();
+  const [copying, setCopying] = useState<MealCopy>();
   const [removing, setRemoving] = useState<string>();
   const selected = offsetDate(offset);
   const key = dayKey(selected);
@@ -163,8 +187,14 @@ export function Nutrition({ store }: { store: FitnessStore }) {
             <button type="button" aria-label={meal.name + ' sil'} onClick={() => setRemoving(meal.id)}>×</button>
           </div>
         </div>)} empty={<p className="muted">Henüz besin eklenmedi.</p>} />
+        {entries.length > 0 && <button type="button" className="secondary nutrition-copy-meal" aria-haspopup="dialog"
+          disabled={store.status !== 'ready' || store.saving}
+          aria-label={group + ' öğününü kopyala'} onClick={() => setCopying({ source: key, group, entries })}>
+          Öğünü kopyala
+        </button>}
       </section>;
     })}
+    {copying && <CopyMealDialog store={store} {...copying} onClose={() => setCopying(undefined)} />}
     {editing && <EditMealDialog store={store} {...editing} onClose={() => setEditing(undefined)} />}
     {(dialog === 'meal' || dialog === 'quick') && <MealEntryDialog store={store} date={key}
       quick={dialog === 'quick'} onClose={() => setDialog(undefined)} />}

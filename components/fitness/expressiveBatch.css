@@ -110,3 +110,8 @@
 }
 .wfit-design .eb-diet .nutrition-meal-actions .nutrition-meal-edit { color: var(--nav-ink); }
 .wfit-design .eb-diet .eb-meal > :first-child { min-width: 0; overflow-wrap: anywhere; }
+
+.wfit-design .eb-diet .nutrition-copy-meal {
+  min-height: 44px;
+  margin-top: 4px;
+}
