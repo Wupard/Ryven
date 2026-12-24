@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { periods, postureRoutine, slots } from './postureModel';
 import type { FitnessStore } from './data';
@@ -8,6 +8,15 @@ import { shiftDate } from './trainingMetrics';
 import { planDayIndex } from './workoutPlan';
 
 const ids = Array.from({ length: 14 }, (_, i) => ({ id: 710 + i }));
+const alarms = registerPlugin<{
+  sync(options: { plan: ReturnType<typeof reminderPlan> }): Promise<{ enabled: boolean; exact: boolean }>;
+  settings(): Promise<void>;
+}>('RyvenPosture');
+const exactWarning = 'Hatırlatmaların tam saatinde gelmesi için alarm izni gerekiyor.';
+export async function openReminderSettings(message: string) {
+  if (message === exactWarning) await LocalNotifications.changeExactNotificationSetting();
+  else await alarms.settings();
+}
 let queue = Promise.resolve();
 export function reminderPlan(account: FitnessStore['account'], date: string) {
   return slots.flatMap((period, p) => {
@@ -38,20 +47,14 @@ export function usePostureReminders(store: FitnessStore, date: string) {
         .then(async () => {
           if (!active) return;
           const notifications = JSON.parse(plan);
+          const { enabled, exact } = await alarms.sync({ plan: notifications });
+          // Remove the previous Capacitor schedules after installing the new alarms.
           const pending = await LocalNotifications.getPending();
-          const stale = pending.notifications.filter((item) => ids.some((x) => x.id === item.id));
-          if (stale.length)
-            await LocalNotifications.cancel({ notifications: stale.map(({ id }) => ({ id })) });
-          if (notifications.length) {
-            if ((await LocalNotifications.checkPermissions()).display !== 'granted') throw Error();
-            await LocalNotifications.createChannel({
-              id: 'ryven-posture',
-              name: 'Postür hatırlatmaları',
-              importance: 3,
-            });
-            if (active) await LocalNotifications.schedule({ notifications });
-          }
-          if (active) setError('');
+          const stale = pending.notifications.filter(item => ids.some(x => x.id === item.id));
+          if (stale.length) await LocalNotifications.cancel({ notifications: stale.map(({ id }) => ({ id })) });
+          if (active) setError(!notifications.length ? '' : !enabled
+            ? 'Postür hatırlatmaları için bildirimlere izin verilmeli.'
+            : !exact ? exactWarning : '');
         })
         .catch(() => {
           if (active) setError('Hatırlatma kurulamadı. Android bildirim izinlerini kontrol et.');
@@ -68,5 +71,5 @@ export function usePostureReminders(store: FitnessStore, date: string) {
 }
 export function cancelPostureReminders() {
   if (Capacitor.getPlatform() === 'android')
-    queue = queue.then(() => LocalNotifications.cancel({ notifications: ids })).catch(() => {});
+    queue = queue.then(async () => { await alarms.sync({ plan: [] }); await LocalNotifications.cancel({ notifications: ids }); }).catch(() => {});
 }

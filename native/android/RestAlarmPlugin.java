@@ -71,6 +71,12 @@ public class RestAlarmPlugin extends Plugin {
         }
     }
 
+    static synchronized void clearWorkoutRest(Context context, long expected) {
+        if (expected <= 0 || state(context).getLong("deadline", 0) != expected) return;
+        replace(context, 0);
+        context.getSystemService(NotificationManager.class).cancel(ID);
+    }
+
     private static synchronized boolean replace(Context context, long deadline) {
         AlarmManager alarms = context.getSystemService(AlarmManager.class);
         Intent intent = new Intent(context, Receiver.class).putExtra("deadline", deadline);

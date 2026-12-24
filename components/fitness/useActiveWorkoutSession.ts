@@ -1,7 +1,16 @@
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import { App } from '@capacitor/app';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { type ActiveSession, activeSessionKey, saveWorkoutEntry, workoutEntry } from './activeWorkout';
+import { type ActiveSession, autoFinish, expireSession, recordSetEdit, workoutLimit, activeSessionKey, saveWorkoutEntry, workoutEntry } from './activeWorkout';
 import type { FitnessStore, WorkoutEntry } from './data';
 import { useWorkoutDraft } from './workoutDraft';
+
+const android = Capacitor.getPlatform() === 'android';
+const deadline = registerPlugin<{
+  track(options: { scope: string; id: string; due: number; rest?: number; snapshot: string }): Promise<void>;
+  pending(options: { scope: string }): Promise<{ snapshot?: string }>;
+  clear(options: { scope: string; id: string }): Promise<void>;
+}>('WorkoutDeadline');
 
 export function useActiveWorkoutSession(scope: string, store: FitnessStore) {
   const [stored, writeSession] = useWorkoutDraft<ActiveSession>(activeSessionKey(scope));
@@ -10,12 +19,93 @@ export function useActiveWorkoutSession(scope: string, store: FitnessStore) {
     const exercises = value.exercises.map(e => ({...e, id: e.id ?? e.rows[0].id}));
     return {...value, exercises, activeId: exercises[value.index].id};
   }
-  const session = restore(stored);
+  const restored = restore(stored);
+  const session = restored?.automatic || (restored && !restored.finish && Date.now() >= restored.start + workoutLimit)
+    ? undefined : restored;
+  const [outbox, writeOutbox] = useWorkoutDraft<{ date: string; entry: WorkoutEntry }[]>(scope + ':expired');
+  const queued = outbox?.[0];
+  const syncing = useRef<string | undefined>(undefined);
   const updateSession = useCallback((change: Parameters<typeof writeSession>[0]) =>
-    writeSession(previous => change(restore(previous))), [writeSession]);
+    writeSession(value => {
+      const previous = restore(value);
+      const now = Date.now();
+      const current = expireSession(previous, now);
+      if (current?.automatic) return current;
+      return recordSetEdit(previous, change(previous), now);
+    }), [writeSession]);
   const [receipt, setReceipt] = useState<{ entry: WorkoutEntry; date: string }>();
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (!android) return;
+    let active = true;
+    void deadline.pending({ scope }).then(({ snapshot }) => {
+      if (!active || !snapshot) return;
+      const recovered = JSON.parse(snapshot) as ActiveSession;
+      writeSession(current => current ?? recovered);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [scope, writeSession]);
+
+  // Move completed snapshots out of the active slot so offline users can start another workout.
+  useEffect(() => {
+    if (!stored?.automatic) return;
+    const entry = workoutEntry(stored);
+    writeOutbox(items => items?.some(item => item.entry.id === entry.id)
+      ? items : [...(items ?? []), { date: stored.date, entry }]);
+    writeSession(value => value?.id === entry.id ? undefined : value);
+  }, [stored, writeOutbox, writeSession]);
+
+  useEffect(() => {
+    if (!queued || store.status !== 'ready' || syncing.current === queued.entry.id) return;
+    const { date, entry } = queued;
+    syncing.current = entry.id;
+    void store.updateDay(date, day => saveWorkoutEntry(day, entry), { enqueue: true }).then(saved => {
+      if (!saved) {
+        setFailed(true);
+        return;
+      }
+      if (android) void deadline.clear({ scope, id: entry.id }).catch(() => {});
+      writeOutbox(items => items?.filter(item => item.entry.id !== entry.id));
+      syncing.current = undefined;
+      setFailed(false);
+    });
+  }, [queued, retry, scope, store.status, store.updateDay, writeOutbox]);
+
+  const due = stored && !stored.finish ? stored.start + workoutLimit : undefined;
+  useEffect(() => {
+    if (!due) return;
+    let timer: number;
+    const check = () => {
+      window.clearTimeout(timer);
+      const left = due - Date.now();
+      if (left > 0) timer = window.setTimeout(check, left);
+      else writeSession(value => expireSession(restore(value), Date.now()));
+    };
+    check();
+    document.addEventListener('visibilitychange', check);
+    const listener = android && App.addListener('resume', check);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', check);
+      if (listener) void listener.then(handle => handle.remove());
+    };
+  }, [due, writeSession]);
+
+  useEffect(() => {
+    if (!android || !stored) return;
+    if (stored.finish && !stored.automatic) {
+      void deadline.clear({ scope, id: stored.id }).catch(() => {});
+    } else if (due && due > Date.now()) {
+      void deadline.track({ scope, id: stored.id, due, rest: stored.restUntil, snapshot: JSON.stringify(autoFinish(stored)) }).catch(() => {});
+    }
+  }, [stored, scope, due]);
+
+  useEffect(() => {
+    const reconnect = () => { syncing.current = undefined; attempt.current = undefined; setRetry(n => n + 1); };
+    window.addEventListener('online', reconnect);
+    return () => window.removeEventListener('online', reconnect);
+  }, []);
   const attempt = useRef<{ id: string; payload: string } | undefined>(undefined);
   const date = session?.date;
   const entry = session && workoutEntry(session);
@@ -24,6 +114,7 @@ export function useActiveWorkoutSession(scope: string, store: FitnessStore) {
 
   useEffect(() => {
     if (store.status !== 'ready') {
+      syncing.current = undefined;
       attempt.current = undefined;
       return;
     }
@@ -39,15 +130,17 @@ export function useActiveWorkoutSession(scope: string, store: FitnessStore) {
         return;
       }
       if (snapshot.completed) {
-        setReceipt({ entry: snapshot, date });
-        updateSession(previous => previous?.id === snapshot.id ? undefined : previous);
+        if (android) void deadline.clear({ scope, id: snapshot.id }).catch(() => {});
+        if (snapshot.lifts?.length) setReceipt({ entry: snapshot, date });
+        writeSession(previous => previous?.id === snapshot.id ? undefined : previous);
       }
     });
-  }, [date, payload, retry, store.status, store.updateDay, updateSession]);
+  }, [date, payload, retry, store.status, store.updateDay, scope, writeSession]);
 
   return {
     session, updateSession, receipt, failed,
     retrySave() {
+      syncing.current = undefined;
       attempt.current = undefined;
       setRetry(value => value + 1);
     },

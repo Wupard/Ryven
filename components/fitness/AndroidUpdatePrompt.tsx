@@ -153,7 +153,7 @@ export function AndroidUpdatePrompt({ ready }: { ready: boolean }) {
     {(problem || job?.error) && <p role="alert">{problem || job?.error}</p>}
     {notes && <details key={`notes-${state}`} open={state === 'available'}>
       <summary><Sparkles size={19} aria-hidden/>Yenilikler<ChevronDown size={20} aria-hidden/></summary>
-      <ReleaseNotes notes={notes}/>
+      <ReleaseNotes version={info?.version} notes={notes}/>
     </details>}
     <footer>
       {problem && <button onClick={() => void check(true)}>Tekrar dene</button>}

@@ -325,3 +325,9 @@ test('startup reserves about 70% for the logo, with a short minimum and a bounde
   assert.equal(introDuration(NaN), 7000);
   assert.equal(introDuration(0), 7000);
 });
+
+test('posture alarm plan uses Android weekdays and preserves the evening time', () => {
+  const list = reminderPlan({ ...legacy, postureReminders: { morning: '25:06', evening: '21:30' } }, monday);
+  assert.deepEqual(list.map(item => item.schedule.on.weekday), [2,3,4,5,6,7,1]);
+  assert.ok(list.every(item => item.schedule.on.hour === 21 && item.schedule.on.minute === 30));
+});

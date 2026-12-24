@@ -13,6 +13,9 @@ export type ActiveSession = {
   date: string;
   start: number;
   finish?: number;
+  lastSetAt?: number;
+  lastSetElapsed?: number;
+  automatic?: boolean;
   elapsed?: { milliseconds: number; resumedAt?: number };
   restDisabled?: boolean;
   restSeconds?: number;
@@ -132,4 +135,31 @@ export function sessionOrder(exercises: ActiveExercise[]) {
 export function selectExercise(session: ActiveSession, id?: string) {
   const index = session.exercises.findIndex(e => e.id === id);
   return index < 0 ? session : {...session, index, activeId: id};
+}
+
+export const workoutLimit = 5 * 60 * 60 * 1000;
+
+export function recordSetEdit(previous: ActiveSession | undefined, next: ActiveSession | undefined, now: number) {
+  if (!previous || !next || next.finish || previous.exercises === next.exercises) return next;
+  const changed = next.exercises.some((exercise, i) => exercise.rows.some((row, j) => {
+    const old = previous.exercises[i]?.rows[j];
+    return (row.count !== old?.count || row.kg !== old?.kg || row.done !== old?.done || row.rir !== old?.rir)
+      && readActiveSet(row, j + 1, exercise.name === exercise.timedOption);
+  }));
+  return changed ? { ...next, lastSetAt: now, lastSetElapsed: elapsedMilliseconds(next, now) } : next;
+}
+
+export function autoFinish(session: ActiveSession): ActiveSession {
+  const finish = Math.min(session.start + workoutLimit, session.lastSetAt ?? session.start);
+  return {
+    ...session, finish, automatic: true, restUntil: undefined, restSetId: undefined, restStartedAt: undefined,
+    elapsed: { milliseconds: session.lastSetElapsed ?? elapsedMilliseconds(session, finish) },
+    exercises: session.exercises.map(exercise => ({
+      ...exercise, rows: exercise.rows.map(row => ({ ...row, done: true })),
+    })),
+  };
+}
+
+export function expireSession(session: ActiveSession | undefined, now: number) {
+  return session && !session.finish && now >= session.start + workoutLimit ? autoFinish(session) : session;
 }

@@ -142,3 +142,10 @@ html .wfit-design .expressive-progress .ep-choose small { display: block; font-s
 .ep-report summary { padding: 10px 0; font-weight: 650; cursor: pointer; }
 .ep-report .intel-panel { color: var(--text); }
 .wfit-design .ep-report h2 { font-size: 17px; }
+
+.wfit-design .expressive-progress .ep-plot:focus:not(:focus-visible) { outline: none; }
+.wfit-design .expressive-progress .ep-plot { -webkit-tap-highlight-color: transparent; }
+@media (max-width: 390px) {
+  .ep-controls { flex-wrap: wrap; }
+  .ep-controls .ep-switch { min-width: min(100%, 210px); }
+}

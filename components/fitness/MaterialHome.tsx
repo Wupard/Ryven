@@ -20,7 +20,7 @@ import { Personalize, PeriodSummary } from './DashboardCards';
 import { MealEntryDialog } from './Nutrition';
 import { periods, postureStats } from './postureModel';
 import { readWorkoutDraft, workoutDraftScope } from './workoutDraft';
-import { PeriodIcon, RoutineList, Ring } from './RoutineUI';
+import { PeriodIcon, RoutineList } from './RoutineUI';
 import { percentLabel } from './PostureRoutines';
 import { shiftDate } from './trainingMetrics';
 
@@ -62,11 +62,10 @@ function HomePosture({
   return (
     <section className="card home-posture">
       <div className="row between">
-        <div>
-          <small>Günlük rutin</small>
-          <h2>Postür</h2>
-        </div>
-        <Ring fraction={percent/100}><b>{scheduled ? completedRoutines + '/' + scheduled : '—'}</b></Ring>
+        <h2>Postür {scheduled > 0 && <small>{completedRoutines}/{scheduled}</small>}</h2>
+        <button className="home-link" onClick={() => start()}>
+          Postür merkezi <Icon name="chevron" size={15} />
+        </button>
       </div>
       <div className="home-routine-actions">
         {routines.map(({ period: item, done, total }) => (
@@ -86,14 +85,10 @@ function HomePosture({
           </button>
         ))}
       </div>
-      <progress max={100} value={percent} aria-label="Günlük postür ilerlemesi" />
       <small>
         {total ? 'Bugün %' + percent : 'Dinlenme'} · Hafta {percentLabel(stats.weekly)}
       </small>
       <small>{next ? 'Sıradaki · ' + next : 'Plan yok'}</small>
-      <button className="secondary" onClick={() => start()}>
-        Postür merkezi
-      </button>
       <DismissibleDialog
         className="dialog home-routine-dialog"
         aria-labelledby="home-routine-title"
@@ -256,10 +251,10 @@ export function Home({
           <button type="button" className="home-link" onClick={() => onNavigate('nutrition')}>
             Diyet <Icon name="chevron" size={15} />
           </button>
+          <button className="secondary" disabled={store.status !== 'ready'} onClick={() => setMeal(true)}>
+            Öğün ekle
+          </button>
         </div>
-        <button className="secondary" disabled={store.status !== 'ready'} onClick={() => setMeal(true)}>
-          Öğün ekle
-        </button>
         <div className="home-nutrients">
           {(
             [

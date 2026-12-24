@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 
-const version = process.env.RYVEN_ANDROID_VERSION ?? '1.0.4';
+const version = process.env.RYVEN_ANDROID_VERSION ?? '1.0.5';
 const match = /^(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})$/.exec(version);
 if (!match) throw new Error('RYVEN_ANDROID_VERSION must be major.minor.patch (each 0–999).');
 const [, major, minor, patch] = match.map(Number);
@@ -31,7 +31,7 @@ writeFileSync(buildPath, build
   .replace(/^    implementation "(?:androidx\.work:work-runtime|com\.google\.firebase:firebase-messaging):[^"]+"\n/gm, '')
   .replace(/^dependencies \{\n/m, `dependencies {\n${notificationDependencies}\n`));
 
-for (const source of ['RestAlarmPlugin.java', 'UpdateWorker.java', 'UpdateTransfer.java', 'UpdatePlugin.java', 'MainActivity.java', 'DynamicColorPlugin.java', 'AnnouncementNotificationsPlugin.java', 'AnnouncementWorker.java', 'AnnouncementMessagingService.java']) {
+for (const source of ['PosturePlugin.java', 'WorkoutDeadlinePlugin.java', 'RestAlarmPlugin.java', 'UpdateWorker.java', 'UpdateTransfer.java', 'UpdatePlugin.java', 'MainActivity.java', 'DynamicColorPlugin.java', 'AnnouncementNotificationsPlugin.java', 'AnnouncementWorker.java', 'AnnouncementMessagingService.java']) {
   copyFileSync(`native/android/${source}`, `android/app/src/main/java/xyz/wupard/ryven/${source}`);
 }
 
@@ -62,6 +62,20 @@ if (!manifest.includes('android.permission.SCHEDULE_EXACT_ALARM')) {
 }
 if (!manifest.includes('.RestAlarmPlugin$Receiver')) {
   manifest = manifest.replace('    </application>', '        <receiver android:name=".RestAlarmPlugin$Receiver" android:exported="false" />\n    </application>');
+  writeFileSync(manifestPath, manifest);
+}
+if (!manifest.includes('.PosturePlugin$Receiver')) {
+  manifest = manifest.replace('    </application>', `
+        <receiver android:name=".PosturePlugin$Receiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+    </application>`);
   writeFileSync(manifestPath, manifest);
 }
 if (!manifest.includes('.AnnouncementMessagingService')) {
@@ -140,6 +154,8 @@ const plugins = JSON.parse(readFileSync(pluginPath, 'utf8'));
 const availablePlugins = existsSync(firebaseConfigPath) ? plugins
   : plugins.filter(plugin => plugin.pkg !== '@capacitor-firebase/authentication');
 availablePlugins.push(
+  { pkg: 'ryven', classpath: 'xyz.wupard.ryven.PosturePlugin' },
+  { pkg: 'ryven', classpath: 'xyz.wupard.ryven.WorkoutDeadlinePlugin' },
   { pkg: 'ryven', classpath: 'xyz.wupard.ryven.RestAlarmPlugin' },
   { pkg: 'ryven', classpath: 'xyz.wupard.ryven.UpdatePlugin' },
   { pkg: 'ryven', classpath: 'xyz.wupard.ryven.AnnouncementNotificationsPlugin' },

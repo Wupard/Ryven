@@ -1,3 +1,4 @@
+import { openReminderSettings } from './postureReminders';
 import type { PostureStore } from './postureSync';
 import { Bell, CalendarDays, Check, ChevronDown, Clock3, Flame, History, Pencil, Play } from 'lucide-react';
 import { PeriodIcon, Ring, RoutineList } from './RoutineUI';
@@ -214,6 +215,11 @@ export function Posture({
             </div>
           ))}
           <Feedback message={permission || reminderError} />
+          {(permission || reminderError) && Capacitor.getPlatform() === 'android' &&
+            <button type="button" className="secondary" onClick={() => void openReminderSettings(permission || reminderError)
+              .catch(() => notice('Ayarlar açılamadı. Android ayarlarından Ryven izinlerini kontrol et.'))}>
+              İzin ayarlarını aç
+            </button>}
         </details>
       </div>
       {editor && (

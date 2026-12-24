@@ -224,3 +224,35 @@ test('startup restores only appearance values and keeps account preferences sepa
   storage.set('ryven:appearance', '{"theme":"dark","palette":"invalid"}');
   assert.equal(readAppearance(), undefined);
 });
+
+test('forgotten workouts finish once after five hours, retaining unmarked sets and original date', async () => {
+  const { startSession, expireSession, recordSetEdit, workoutEntry, saveWorkoutEntry } =
+    await vite.ssrLoadModule('/components/fitness/activeWorkout.ts');
+  const original = startSession({ day: 'Cuma', name: 'Kuvvet', exercises: [
+    { group: 'Sırt', options: ['Row'], sets: 2 },
+    { group: 'Karın', options: ['Plank'], sets: 1, timedOption: 'Plank' },
+  ] }, day, 4);
+  original.start = Date.parse('2026-12-24T23:00:00Z');
+  const due = original.start + 18_000_000;
+  const edit = structuredClone(original);
+  Object.assign(edit.exercises[0].rows[0], { kg: '42.5', count: '8' });
+  edit.exercises[0].rows[1].kg = '42.5';
+  edit.exercises[1].rows[0].count = '35';
+  edit.restUntil = due + 30000;
+  const session = recordSetEdit(original, edit, original.start + 120000);
+  assert.equal(expireSession(session, due - 1), session);
+  const result = expireSession(session, due);
+  assert.equal(result.restUntil, undefined);
+  assert.equal(result.date, day);
+  assert.equal(expireSession(result, due + 60000), result);
+  const entry = workoutEntry(result);
+  assert.equal(entry.durationSeconds, 120);
+  assert.deepEqual(entry.lifts.map(lift => lift.sets), [[{number:1, kg:42.5, reps:8}], [{number:1, seconds:35}]]);
+  const saved = saveWorkoutEntry({}, entry);
+  assert.equal(saveWorkoutEntry(saved, entry), saved);
+  const empty = workoutEntry(expireSession(original, due + 86400000));
+  assert.deepEqual(saveWorkoutEntry({}, empty), {});
+  assert.deepEqual(saveWorkoutEntry({workouts:[{id: original.id, inProgress:true}]}, empty).workouts, []);
+  const manual = { ...original, finish: original.start + 1000 };
+  assert.equal(expireSession(manual, due), manual);
+});

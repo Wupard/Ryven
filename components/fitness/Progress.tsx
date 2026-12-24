@@ -57,7 +57,7 @@ export function Progress({ store, date, session, showHistory, movementRequest }:
       </button>)}
     </div>
     {tab === 'lift' && (selected ?
-      <MovementView {...period} selected={selected} movements={movements} choose={choose}/> :
+      <MovementView key={selected.key} {...period} selected={selected} movements={movements} choose={choose}/> :
       <div className="ep-hero ep-welcome">
         <Contours/><Dumbbell size={36}/><h2>İlk setinle başla</h2>
         <p>Program’da bir set kaydettiğinde ağırlık, tekrar veya süre grafiğini burada göreceksin.</p>
@@ -73,7 +73,7 @@ export function Progress({ store, date, session, showHistory, movementRequest }:
 function MovementView({ selected, movements, choose, ...period }: Period & {
   selected: Movement; movements: Movement[]; choose: (key: string) => void;
 }) {
-  const [bySet, setBySet] = useState(false);
+  const [bySet, setBySet] = useState(true);
   const [preferred, setPreferred] = useState<Metric>();
   const [group, setGroup] = useState('');
   const [query, search] = useState('');
@@ -100,8 +100,8 @@ function MovementView({ selected, movements, choose, ...period }: Period & {
       </button>
       <div className="ep-controls">
         <div className="ep-switch" role="group" aria-label="Kayıt türü">
-          <button type="button" aria-pressed={!bySet} onClick={() => setBySet(false)}>Seanslar</button>
           <button type="button" aria-pressed={bySet} onClick={() => setBySet(true)}>Set geçmişi</button>
+          <button type="button" aria-pressed={!bySet} onClick={() => setBySet(false)}>Seans geçmişi</button>
         </div>
         <label className="ep-range">
           {period.range ? period.range + ' gün' : 'Tümü'}<ChevronDown size={16}/>
@@ -128,7 +128,7 @@ function MovementView({ selected, movements, choose, ...period }: Period & {
         {groups.map(g => <option key={g}>{g}</option>)}
       </select>
       <div className="ep-list">{results.map(m => <button type="button" key={m.key} aria-pressed={selected.key === m.key}
-        onClick={() => { choose(m.key); picker.current?.close(); }}>
+        onClick={() => { setBySet(true); choose(m.key); picker.current?.close(); }}>
         <span>{m.name}<small>{m.group} · {m.sessions.length} seans</small></span><ChevronRight size={18}/>
       </button>)}
         {!results.length && <p role="status">Bu aramaya uygun hareket bulunamadı.</p>}
