@@ -319,7 +319,9 @@ export function Notes({ store }: { store: FitnessStore }) {
 
   function edit(id: string) {
     const note = notes.find(note => note.id === id);
-    setTone(note?.tone ?? '0');
+    const last = Number(notes[0]?.tone ?? -1);
+    const choices = [0,1,2,3,4,5].filter(n=>n!==last);
+    setTone(note ? note.tone ?? '0' : String(choices[Math.floor(Math.random()*choices.length)]));
     setKind(note?.kind ?? 'text');
     setBody(note?.kind === 'checklist' ? (note.items ?? []).map(item => item.text).join('\n') : note?.text ?? '');
     setEditing(id);
@@ -359,7 +361,7 @@ export function Notes({ store }: { store: FitnessStore }) {
           return index >= 0 ? existing.splice(index, 1)[0] : { id: crypto.randomUUID(), text: line, done: false };
         }) : [];
         if (kind === 'checklist' && !items.length) return Promise.resolve(false);
-        const colors = ['#a4e3cb', '#ffd9e6', '#dce5ff', '#ffdfa6', '#ded0ff', '#cbe8c5'];
+        const colors = ['#d9f0e9', '#f9e1e9', '#e1ebfa', '#fff0ce', '#eae4fa', '#e4efda'];
         const contents = { title, text, tone, kind, items, color: colors[Number(tone)] ?? colors[0] };
         const note = { ...contents, id: crypto.randomUUID(), createdAt: new Date().toISOString(), pinned: false };
         return store.updateAccount(previous => ({

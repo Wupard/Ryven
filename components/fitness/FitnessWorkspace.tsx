@@ -67,7 +67,7 @@ const sidebarTools = [
 const adminSidebarTools = [...sidebarTools, announcementTool];
 
 type Props = {
-  initialized?: boolean; user: User; view: ViewState; onNavigate: (view: ViewState) => void;
+  backwards?: boolean; initialized?: boolean; user: User; view: ViewState; onNavigate: (view: ViewState) => void;
 };
 
 function NavItems({ items, view, onNavigate }: { items: readonly Destination[]; view: ViewState; onNavigate: Props['onNavigate'] }) {
@@ -89,8 +89,15 @@ export function FitnessWorkspace({ user, initialized, onStartup }: {
     if (store.status !== 'loading') onStartup?.(store.status === 'ready');
   }, [store.status, onStartup]);
   const [view, setView] = useState(viewFromLocation);
+  const [backwards, setBackwards] = useState(false);
+  const depth = useRef(window.history.state?.ryvenDepth ?? 0);
   useEffect(() => {
-    const handlePopState = () => setView(viewFromLocation());
+    const handlePopState = () => {
+      const next = window.history.state?.ryvenDepth ?? 0;
+      if (next !== depth.current) setBackwards(next < depth.current);
+      depth.current = next;
+      setView(viewFromLocation());
+    };
     window.addEventListener('popstate', handlePopState);
     window.addEventListener('hashchange', handlePopState);
     return () => {
@@ -100,17 +107,18 @@ export function FitnessWorkspace({ user, initialized, onStartup }: {
   }, []);
 
   function onNavigate(destination: ViewState) {
+    setBackwards(false);
     const path = import.meta.env.BASE_URL + (destination === 'dashboard' ? '' : destination);
     if (Capacitor.isNativePlatform()) {
-      if (destination !== view) window.history.pushState(null, '', `#${destination}`);
-    } else if (window.location.pathname !== path) window.history.pushState(null, '', path);
+      if (destination !== view) window.history.pushState({ryvenDepth: ++depth.current}, '', `#${destination}`);
+    } else if (window.location.pathname !== path) window.history.pushState({ryvenDepth: ++depth.current}, '', path);
     setView(destination);
   }
 
-  return <FitnessShell initialized={initialized} key={workoutDraftScope(user.id, store.account.resetId)} user={user} view={view} onNavigate={onNavigate} store={store} />;
+  return <FitnessShell backwards={backwards} initialized={initialized} key={workoutDraftScope(user.id, store.account.resetId)} user={user} view={view} onNavigate={onNavigate} store={store} />;
 }
 
-export function FitnessShell({ initialized, user, view: requestedView, onNavigate, store }: Props & { store: FitnessStore }) {
+export function FitnessShell({ backwards, initialized, user, view: requestedView, onNavigate, store }: Props & { store: FitnessStore }) {
   const admin = isAnnouncementAdmin(user);
   const view = requestedView === 'duyuru' && !admin ? 'dashboard' : requestedView;
   const tools = admin ? adminSidebarTools : sidebarTools;
@@ -188,6 +196,18 @@ export function FitnessShell({ initialized, user, view: requestedView, onNavigat
   const settings = { ...defaultSettings, ...store.account.settings };
   const appearance = useAccountAppearance(user.id, store.account.settings, ready);
   const workspace = useRef<HTMLDivElement>(null);
+  const previousView = useRef(view);
+  React.useLayoutEffect(() => {
+    if (previousView.current === view) return;
+    previousView.current = view;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const screen = workspace.current?.querySelector<HTMLElement>('.main > .page, .main > .expressive-workout');
+    const animation = screen?.animate?.([
+      { opacity: .45, transform: 'translateX(' + (backwards ? -18 : 18) + 'px)' },
+      { opacity: 1, transform: 'translateX(0)' },
+    ], { duration: backwards ? 200 : 220, easing: 'cubic-bezier(.2,0,0,1)' });
+    return () => animation?.cancel();
+  }, [view, backwards]);
   React.useLayoutEffect(() => {
     if (!ready || !workspace.current) return;
     const background = getComputedStyle(workspace.current).backgroundColor;
@@ -242,7 +262,7 @@ export function FitnessShell({ initialized, user, view: requestedView, onNavigat
           <img className="avatar" src={profile.photoUrl || `${import.meta.env.BASE_URL}fitness/avatar.webp`} alt="" />
         </button>
       </header>
-      {view === 'dashboard' && store.status !== 'loading' && <Home onRoutine={period=>{ navigate('posture');setRoutine(period); }} store={posture} date={keyDate} name={profile.name} hasActiveSession={Boolean(activeSession)} onNavigate={navigate} onStart={() => {
+      {view === 'dashboard' && store.status !== 'loading' && <Home onMovement={key=>{navigate('progress');setMovementRequest({key});}} onRoutine={period=>{ navigate('posture');setRoutine(period); }} store={posture} date={keyDate} name={profile.name} hasActiveSession={Boolean(activeSession)} onNavigate={navigate} onStart={() => {
         navigate('workout');
         setStartDay(planDayIndex(keyDate));
       }} />}

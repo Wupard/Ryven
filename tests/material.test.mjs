@@ -7,6 +7,8 @@ after(() => vite.close());
 const metrics = await vite.ssrLoadModule('/components/fitness/trainingMetrics.ts');
 const { accountPlan, planDayIndex } = await vite.ssrLoadModule('/components/fitness/workoutPlan.ts');
 const { materialColors } = await vite.ssrLoadModule('/components/fitness/materialAppearance.ts');
+const { sessionChoices, filterDays, strengthOverview, greeting, routineTime } = await vite.ssrLoadModule('/components/fitness/insights.ts');
+const { calculateExtra } = await vite.ssrLoadModule('/components/fitness/calculations.ts');
 
 const day = '2026-12-04';
 const set = (number, kg, reps) => ({ number, kg, reps });
@@ -255,4 +257,43 @@ test('forgotten workouts finish once after five hours, retaining unmarked sets a
   assert.deepEqual(saveWorkoutEntry({workouts:[{id: original.id, inProgress:true}]}, empty).workouts, []);
   const manual = { ...original, finish: original.start + 1000 };
   assert.equal(expireSession(manual, due), manual);
+});
+
+test('session filter includes both endpoints and isolates same-day workouts and working sets', () => {
+  const row=lift('Row',[set(1,40,8),{...set(2,60,10),warmup:true}]);
+  const days = {'2026-12-01':saved(row),[day]:{workouts:[
+    {id:'a',lifts:[row]}, {id:'b',lifts:[lift('Curl',[set(1,10,6)])]},
+  ]}};
+  const choices=sessionChoices(days,'2026-12-01',day);
+  assert.deepEqual(choices.map(c=>c.count), [1,1,1]);
+  assert.equal(filterDays(choices,choices[0].key)[day].workouts[0].id,'b');
+  assert.deepEqual(filterDays(choices,'')[day].workouts.map(w=>w.id),['a','b']);
+  assert.deepEqual(sessionChoices(days,day,'2026-12-01'),[]);
+});
+test('30 days rank gains by movement using comparable endpoints and excluding live workouts',()=>{
+  const sample=(kg,reps)=>saved(lift('Row',[set(1,kg,8)]),lift('Curl',[set(1,12,reps)]));
+  const days={'2026-11-04':sample(1,1),'2026-11-05':sample(40,8),'2026-12-01':sample(42,9),[day]:sample(44,10)};
+  days[day].workouts.push({...sample(100,15).workouts[0],inProgress:true});
+  const result=strengthOverview(days,day);
+  assert.deepEqual(result.rows.map(r=>r.name),['Curl','Row']);
+  assert.equal(result.rows[0].change,25);
+  assert.equal(result.rows[1].start.date,'2026-11-05');
+  assert.ok(Math.abs(result.mean-17.5)<0.001);
+  assert.equal(strengthOverview({[day]:sample(42,10)},day).pending.length,2);
+});
+test('local greeting and posture periods change at their boundaries',()=>{
+  assert.deepEqual([0,1,7,8,12,14,18,21].map(greeting),['İyi geceler','İyi akşamlar, gece kuşu','İyi akşamlar, gece kuşu','Günaydın','İyi öğlenler','İyi günler','İyi akşamlar','İyi geceler']);
+  assert.deepEqual([7,8,17,18].map(routineTime),['evening','morning','morning','evening']);
+});
+test('training, pace and body calculators validate inputs and display consistent units',()=>{
+  assert.deepEqual(calculateExtra(0,[100,20]),['1 × 25 kg','1 × 15 kg']);
+  assert.deepEqual(calculateExtra(0,[20,20]),['Yalnızca bar']);
+  assert.deepEqual(calculateExtra(1,[50,8,4]),['1.600 kg']);
+  assert.equal(calculateExtra(2,[100]).at(-1),'%95 · 95 kg');
+  assert.equal(calculateExtra(3,[100])[1],'%60 · 60 kg × 6');
+  assert.deepEqual(calculateExtra(4,[120,80]),['1,5 × vücut ağırlığı']);
+  assert.deepEqual(calculateExtra(5,[5,26,15]),['5:15 dk/km']);
+  assert.deepEqual(calculateExtra(6,[80,15]),['68 kg']);
+  assert.deepEqual(calculateExtra(7,[90,180]),['0,5']);
+  for(const [index,args] of [[0,[19,20]],[0,[51,20]],[1,[10,1.1,3]],[2,[NaN]],[4,[100,0]],[5,[5,0,60]],[6,[85,100]],[7,[0,0]]]) assert.throws(()=>calculateExtra(index,args));
 });

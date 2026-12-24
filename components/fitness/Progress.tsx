@@ -5,7 +5,9 @@ import { type ActiveSession, saveWorkoutEntry, workoutEntry } from './activeWork
 import { matchesMuscleGroup, muscleVolume } from './intelligence';
 import { ranges, savedRange } from './progressPreferences';
 import { dateLabel } from './progressSeries';
-import { planDayIndex } from './workoutPlan';
+import { filterDays, sessionChoices } from './insights';
+import { shiftDate } from './trainingMetrics';
+import './refresh.css';
 import { metric, setLabel } from './trainingMetrics';
 import { DialogClose, DismissibleDialog, Feedback, FormDialog } from './ui';
 import { WorkoutHistory } from './WorkoutHistory';
@@ -63,8 +65,7 @@ export function Progress({ store, date, session, showHistory, movementRequest }:
         <p>Program’da bir set kaydettiğinde ağırlık, tekrar veya süre grafiğini burada göreceksin.</p>
         <button type="button" onClick={() => setTab('body')}>Vücut ölçülerine git <ChevronRight size={17}/></button>
       </div>)}
-    {tab === 'map' && <Muscles rows={muscleVolume(days, date, store.account.workoutPlan, planDayIndex(date) + 1)}
-      movements={movements} group={group} selectGroup={selectGroup} openMovement={openMovement}/>}
+    {tab === 'map' && <Muscles days={days} date={date} plan={store.account.workoutPlan} group={group} selectGroup={selectGroup} openMovement={openMovement}/>}
     {tab === 'body' && <Measurements {...period} store={store} measure={measure} select={setMeasure}/>}
     {tab === 'history' && <WorkoutHistory store={store} date={date} showReport/>}
   </section>;
@@ -188,42 +189,74 @@ function Measurements({ store, measure, select, ...period }: Period & {
   </section>;
 }
 
-function Muscles({ rows, movements, group, selectGroup, openMovement }: {
-  rows: ReturnType<typeof muscleVolume>; movements: Movement[]; group: string;
+function Muscles({ days, date, plan, group, selectGroup, openMovement }: {
+  days: FitnessStore['data']['days']; date: string; plan: FitnessStore['account']['workoutPlan']; group: string;
   selectGroup: (name: string) => void; openMovement: (key: string) => void;
 }) {
+  const [period, setPeriod] = useState(7);
+  const [start, setStart] = useState(shiftDate(date,-6));
+  const [end, setEnd] = useState(date);
+  const [selected, setSelected] = useState('');
+  const from = period === -1 ? start : period === 0 ? '' : shiftDate(date,1-period);
+  const through = period === -1 ? end : date;
+  const invalid = period === -1 && (!start || !end || start > end || end > date);
+  const choices = useMemo(()=>invalid ? [] : sessionChoices(days ?? {},from,through),[days,from,through,invalid]);
+  const session = choices.find(item=>item.key === selected);
+  const scoped = useMemo(()=>filterDays(choices,session?.key ?? ''),[choices,session]);
+  const movements = useMemo(()=>progressMovements(scoped,through),[scoped,through]);
+  const weekly = period === 7 && !session;
+  const rows = useMemo(()=>muscleVolume(scoped,through,plan,0).filter(row=>weekly || row.done),[scoped,through,plan,weekly]);
+  const peak = Math.max(1,...rows.map(row=>row.done));
+  const step = session ? 1 : Math.max(3,Math.ceil(peak/5));
+  function reset(){setSelected(''); selectGroup('');}
   const map = useRef<HTMLElement>(null);
   const select = (name: string) => selectGroup(name === group ? '' : name);
   const matching = movements.filter(m => matchesMuscleGroup(m.group, group));
   const total = rows.reduce((sum, row) => sum + row.done, 0);
   const volume = rows.filter(row => matchesMuscleGroup(row.group, group)).reduce((sum, row) => sum + row.done, 0);
   return <div className="ep-muscles">
+    <div className="rv-filters card">
+      <div className="rv-choices">{[7,30,0,-1].map((n,i)=><button type="button" key={n} aria-pressed={period===n}
+        onClick={()=>{setPeriod(n);reset();}}>{['1 hafta','1 ay','Tümü','Özel'][i]}</button>)}</div>
+      {period === -1 && <div className="rv-dates">
+        <label>Başlangıç<input type="date" max={date} value={start} onChange={e=>{setStart(e.target.value);reset();}}/></label>
+        <label>Bitiş<input type="date" min={start} max={date} value={end} onChange={e=>{setEnd(e.target.value);reset();}}/></label>
+      </div>}
+      {invalid ? <p role="alert">Bugünü aşmayan geçerli bir tarih aralığı seç.</p> : <>
+        <small>{from ? dateLabel(from) : 'İlk kayıt'} – {dateLabel(through)}</small>
+        <select aria-label="Seans seç" disabled={!choices.length} value={session?.key ?? ''} onChange={e=>{setSelected(e.target.value);selectGroup('');}}>
+          <option value="">Tüm seanslar ({choices.length})</option>
+          {choices.map(c=><option key={c.key} value={c.key}>{dateLabel(c.date)} · {c.workout.name} #{c.index+1} · {c.moves} hareket · {c.count} set{c.workout.inProgress?' · Sürüyor':''}</option>)}
+        </select>
+        {!choices.length && <p>Bu dönemde kaydedilmiş çalışma seti yok.</p>}
+      </>}
+    </div>
     <section className="ep-map" ref={map}>
-      <div className="row between"><h2>Kas haritası</h2><span>Bu hafta · {total} set</span></div>
+      <div className="row between"><h2>Kas haritası</h2><span>{session ? 'Bu seans' : 'Toplam'} · {total} set</span></div>
       <div className="ep-figures">{(['front','back'] as const).map(side =>
-        <BodyMap key={side} side={side} rows={rows} selected={group} onSelect={select}/>
+        <BodyMap step={step} key={side} side={side} rows={rows} selected={group} onSelect={select}/>
       )}</div>
       <div className="ep-scale" aria-label="Tahmini kas yükü, set sayısı">
-        {heat.map(([name,color],i) => <span key={name} title={name}><i style={{ background: color }}/>{['0','1–3','4–6','7–9','10–12','13+'][i]}</span>)}
+        {heat.map(([name,color],i) => <span key={name} title={name}><i style={{ background: color }}/>{i===0 ? '0' : i===5 ? (4*step+1)+'+' : step===1 ? i : ((i-1)*step+1)+'–'+(i*step)}</span>)}
       </div>
       {!group ? <p>Hareketlerini görmek için bir kas seç.</p> : <div className="ep-filter">
         <div className="row between"><b>{group} · {volume} set</b><button type="button" onClick={() => selectGroup('')}>Temizle</button></div>
         <div className="ep-list">{matching.map(m => <button type="button" key={m.key} onClick={() => openMovement(m.key)}>
-          <span>{m.name}<small>Son seans · {dateLabel(m.sessions.at(-1).date)}</small></span><ChevronRight size={19}/>
+          <span>{m.name}<small>{session ? m.sessions.flatMap(s=>s.sets.map(setLabel)).join(' · ') : 'Son seans · '+dateLabel(m.sessions.at(-1).date)}</small></span><ChevronRight size={19}/>
         </button>)}</div>
         {!matching.length && <p>Henüz bu grupta hareket kaydı yok.</p>}
       </div>}
     </section>
     <section className="ep-muscle-list">
-      <h2>Haftalık setler</h2><p>Kaydedilen / planlanan</p>
+      <h2>{weekly ? 'Son 7 gün' : 'Çalışma setleri'}</h2><p>{weekly ? 'Kaydedilen / haftalık hedef' : 'Kas grubuna göre dağılım'}</p>
       {rows.map(row => <button type="button" key={row.group} aria-pressed={row.group === group}
         onClick={() => {
           select(row.group);
           if (row.group !== group) map.current?.scrollIntoView({ block: 'start' });
         }}>
-        <span>{row.group}</span><span><b>{row.done}</b>{row.planned ? ' / ' + row.planned : ' · Plansız'}</span>
-        <i><i style={{ width: row.done ? Math.min(100, 100 * row.done / (row.planned || row.done)) + '%' : 0,
-          background: heat[loadLevel(row.done)][1] }}/></i>
+        <span>{row.group}</span><span><b>{row.done}</b>{weekly ? (row.planned ? ' / ' + row.planned : ' · Plansız') : ' set'}</span>
+        <i><i style={{ width: row.done ? Math.min(100, 100 * row.done / (weekly ? row.planned || row.done : peak)) + '%' : 0,
+          background: heat[loadLevel(row.done * 3 / step)][1] }}/></i>
       </button>)}
       <p>Harita, çalışma setlerini ana kas grubuna göre gösterir. İkincil kasların yükü hesaba katılmaz.</p>
     </section>

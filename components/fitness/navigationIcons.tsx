@@ -1,3 +1,5 @@
+import { Sun, MoonStar } from 'lucide-react';
+import { routineTime } from './insights';
 import React from 'react';
 import type { ViewState } from '../../types';
 
@@ -20,5 +22,10 @@ const artwork: Partial<Record<ViewState | 'other', React.ReactNode>> = {
 };
 
 export function NavigationIcon({ id }: { id: ViewState | 'other' }) {
+  if (id === 'posture') {
+    const period = routineTime(new Date().getHours());
+    const Symbol = period === 'morning' ? Sun : MoonStar;
+    return <Symbol aria-hidden className="rv-posture-icon" data-sky={period}/>;
+  }
   return <svg viewBox="0 0 24 24" aria-hidden="true">{artwork[id]}</svg>;
 }

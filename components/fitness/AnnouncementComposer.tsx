@@ -1,13 +1,40 @@
+import { Ellipsis, Pencil, Send, Trash2, Megaphone, Radio } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { auth } from '../../services/firebase';
 import { isAnnouncementAdmin, loadAnnouncements, type Announcement } from '../../services/announcements';
 import {
   deleteAnnouncement, editAnnouncement, listAnnouncementIssues, publishAnnouncement, type AnnouncementIssue,
 } from '../../services/announcementAdmin';
-import { Feedback, FormDialog, Icon, Title } from './ui';
+import { DismissibleDialog, DialogClose, Feedback, FormDialog, Icon, Title } from './ui';
 import './expressiveFinal.css';
 
 const dateLabel = new Intl.DateTimeFormat('tr', { dateStyle: 'medium', timeStyle: 'short' });
+
+function NoticeCard({issue,busy,open}: {issue:AnnouncementIssue;busy:boolean;open:()=>void}) {
+  const press=useRef<{x:number;y:number;timer:number}>(undefined);
+  function cancel(){
+    if (press.current) window.clearTimeout(press.current.timer);
+    press.current=undefined;
+  }
+  useEffect(()=>cancel,[]);
+  return <li className="rv-notice" onPointerDown={e=>{
+    if (busy || !e.isPrimary || e.button!==0 || (e.target as Element).closest('button')) return;
+    cancel();
+    press.current={x:e.clientX,y:e.clientY,timer:window.setTimeout(()=>{cancel();open();},500)};
+  }} onPointerMove={e=>{
+    const p=press.current;
+    if(p && Math.hypot(e.clientX-p.x,e.clientY-p.y)>10) cancel();
+  }} onPointerUp={cancel} onPointerLeave={cancel} onPointerCancel={cancel}
+  onContextMenu={e=>{e.preventDefault();cancel();if(!busy)open();}}>
+    <div className="row between"><strong>{issue.title}</strong>
+      <button type="button" disabled={busy} aria-haspopup="dialog" aria-label={issue.title+' seçenekleri'} onClick={open}><Ellipsis/></button>
+    </div>
+    <p>{issue.body}</p>
+    <div className="ry-notice-meta"><small>{dateLabel.format(new Date(issue.created_at))}</small>
+      <span data-open={issue.state==='open'}>{issue.state==='open'?'Yayında':'Kapalı'}</span>
+    </div>
+  </li>;
+}
 
 export function AnnouncementComposer({ accountId }: { accountId: string }) {
   const [token, setToken] = useState('');
@@ -15,6 +42,23 @@ export function AnnouncementComposer({ accountId }: { accountId: string }) {
   const [publicNotices, setPublicNotices] = useState<Announcement[] | null>();
   const titleField = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState<AnnouncementIssue>();
+  const [copy,setCopy] = useState(false);
+  const [subject,setSubject] = useState('');
+  const [text,setText] = useState('');
+  const [action,setAction] = useState<AnnouncementIssue>();
+  const sheet = useRef<HTMLDialogElement>(null);
+  function draft(issue?: AnnouncementIssue, resend=false) {
+    setEditing(issue);
+    setCopy(resend);
+    setSubject(issue?.title ?? '');
+    setText(issue?.body ?? '');
+    setMessage('');
+    setError('');
+  }
+  function openActions(issue:AnnouncementIssue) {
+    setAction(issue);
+    if (!sheet.current?.open) sheet.current?.showModal();
+  }
   const [deleting, setDeleting] = useState<AnnouncementIssue>();
   const [error, setError] = useState('');
   const [deleteError, setDeleteError] = useState('');
@@ -31,7 +75,7 @@ export function AnnouncementComposer({ accountId }: { accountId: string }) {
 
   useEffect(() => {
     if (editing) titleField.current?.focus();
-  }, [editing]);
+  }, [editing,copy]);
 
   function requireAdmin() {
     const current = auth.currentUser;
@@ -84,17 +128,18 @@ export function AnnouncementComposer({ accountId }: { accountId: string }) {
         return;
       }
 
-      if (editing) {
+      if (editing && !copy) {
         const revised = await editAnnouncement(token, editing.number, title, body);
         setIssues(previous => previous.map(issue => issue.number === revised.number ? revised : issue));
-        setEditing(undefined);
+        draft();
         setMessage('Duyuru güncellendi.');
       } else {
         const published = await publishAnnouncement(token, title, body);
         setIssues(previous => [published, ...previous]);
+        draft();
         setMessage('Duyuru yayımlandı.');
       }
-      element.reset();
+
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Duyuru kaydedilemedi.');
     } finally {
@@ -110,7 +155,7 @@ export function AnnouncementComposer({ accountId }: { accountId: string }) {
       requireAdmin();
       await deleteAnnouncement(token, deleting.number);
       setIssues(previous => previous.filter(issue => issue.number !== deleting.number));
-      if (editing?.number === deleting.number) setEditing(undefined);
+      if (editing?.number === deleting.number) draft();
       setMessage('Duyuru silindi.');
       return true;
     } catch (failure) {
@@ -135,19 +180,21 @@ export function AnnouncementComposer({ accountId }: { accountId: string }) {
   }
 
   return <section className="page stack ry-announcements">
-    <header className="ry-admin-hero"><Icon name="bell" size={30}/><div><small>RYVEN / YÖNETİM</small><h1>Duyuru merkezi</h1><p>Yeni duyurular oluştur ve yayımlanan mesajları yönet.</p></div></header>
+    <header className="ry-admin-hero"><Megaphone size={36}/><div><small>RYVEN · YÖNETİM</small><h1>Duyuru merkezi</h1><p>Mesajları hazırla, önizle ve yönet.</p></div></header>
     <Feedback message={error} />
     {message && <p className="muted" role="status">{message}</p>}
     <form className="card stack announcement-composer" key={editing?.number ?? 'new'} onSubmit={compose}>
-      <Title icon="bell">{editing ? 'Duyuruyu düzenle' : 'Yeni duyuru'}</Title>
-      <p className="muted">Ryven kullanıcılarına iletilecek mesajı hazırla.</p>
-      <label className="account-field">Başlık<input ref={titleField} name="title" defaultValue={editing?.title} maxLength={120} placeholder="Kısa ve açıklayıcı bir başlık" required /></label>
-      <label className="account-field">Mesaj<textarea name="body" defaultValue={editing?.body ?? ''} rows={5} maxLength={2000} placeholder="Duyurunun içeriğini yaz…" required /></label>
+      <Title icon="bell">{copy ? 'Tekrar gönder' : editing ? 'Duyuruyu düzenle' : 'Yeni duyuru'}</Title>
+      <p className="muted">{copy ? 'Yeni bir duyuru oluşturulacak. Önceki duyuru korunacak.' : 'Ryven kullanıcılarına iletilecek mesajı hazırla.'}</p>
+      <label className="account-field">Başlık · {subject.length}/120<input ref={titleField} name="title" value={subject} onChange={e=>setSubject(e.target.value)} maxLength={120} placeholder="Kısa ve açıklayıcı bir başlık" required /></label>
+      <label className="account-field">Mesaj · {text.length}/2000<textarea name="body" value={text} onChange={e=>setText(e.target.value)} rows={5} maxLength={2000} placeholder="Duyurunun içeriğini yaz…" required /></label>
+      {(subject || text) && <div className="rv-preview"><small><Radio size={15}/> Önizleme</small>
+        <strong>{subject}</strong><p>{text}</p></div>}
       <div className="tool-actions">
-        <button className="primary" disabled={busy} type="submit"><Icon name="bell" size={19} />
-          {editing ? 'Değişiklikleri kaydet' : token ? 'Duyuruyu yayımla' : 'GitHub’da yayımla'}
+        <button className="primary" disabled={busy || subject.length>120 || text.length>2000} type="submit"><Send size={18}/>
+          {copy ? 'Yeni duyuru olarak gönder' : editing ? 'Değişiklikleri kaydet' : token ? 'Duyuruyu yayımla' : 'GitHub’da yayımla'}
         </button>
-        {editing && <button type="button" className="secondary" disabled={busy} onClick={() => setEditing(undefined)}>Vazgeç</button>}
+        {editing && <button type="button" className="secondary" disabled={busy} onClick={() => draft()}>Vazgeç</button>}
       </div>
     </form>
     <article className="card stack announcement-composer">
@@ -156,23 +203,14 @@ export function AnnouncementComposer({ accountId }: { accountId: string }) {
       </div>
       {token ? <>
         {issues.length === 0 && <p className="muted">Duyuru bulunamadı.</p>}
-        <ul className="notification-list">
-          {issues.map(issue => <li key={issue.number} className="stack announcement-issue">
-            <strong>{issue.title}</strong><p>{issue.body}</p>
-            <div className="ry-notice-meta"><small>{dateLabel.format(new Date(issue.created_at))}</small><span data-open={issue.state === 'open'}>{issue.state === 'open' ? 'Yayında' : 'Kapalı'}</span></div>
-            <div className="tool-actions">
-              <button type="button" className="secondary" disabled={busy} onClick={() => setEditing(issue)}>Düzenle</button>
-              <button type="button" className="secondary danger-action" disabled={busy} onClick={() => {
-                setDeleteError('');
-                setDeleting(issue);
-              }}>Sil</button>
-            </div>
-          </li>)}
+        {issues.length>0 && <small>İşlemler için duyuruya basılı tut veya üç noktaya dokun.</small>}
+        <ul className="rv-notices">
+          {issues.map(issue=><NoticeCard key={issue.number} issue={issue} busy={busy} open={()=>openActions(issue)}/>)}
         </ul>
         <div><button type="button" className="secondary" disabled={busy} onClick={() => {
           setToken('');
           setIssues([]);
-          setEditing(undefined);
+          draft();
         }}>GitHub bağlantısını kapat</button></div>
       </> : <>
         {publicNotices?.length ? <ul className="notification-list">
@@ -190,6 +228,14 @@ export function AnnouncementComposer({ accountId }: { accountId: string }) {
         </form>
       </>}
     </article>
+    <DismissibleDialog className="dialog rv-actions" ref={sheet} aria-label="Duyuru işlemleri" onClose={()=>setAction(undefined)}>
+      {action && <>
+        <div className="row between"><h2>{action.title}</h2><DialogClose onClick={()=>sheet.current?.close()}/></div>
+        <button type="button" onClick={()=>{sheet.current?.close();draft(action);}}><Pencil/> Düzenle</button>
+        <button type="button" onClick={()=>{sheet.current?.close();draft(action,true);}}><Send/> Tekrar gönder</button>
+        <button type="button" className="danger-action" onClick={()=>{sheet.current?.close();setDeleteError('');setDeleting(action);}}><Trash2/> Sil</button>
+      </>}
+    </DismissibleDialog>
     {deleting && <FormDialog open title="Duyuruyu sil?" saving={busy} submitLabel="Kalıcı olarak sil"
       onClose={() => setDeleting(undefined)} onSave={remove}>
       <p>“{deleting.title}” GitHub’dan ve Ryven’in duyuru listesinden kaldırılacak.</p>

@@ -1,16 +1,14 @@
+import { Welcome, StrengthPanel } from './HomeInsights';
+import { routineTime } from './insights';
 import {performanceHistory} from './performance';
 import {WeeklyCard} from './PerformanceChart';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import type { ViewState } from '../../types';
-import { dateLabel, totals, type FitnessStore, type RoutinePeriod } from './data';
+import { totals, type FitnessStore, type RoutinePeriod } from './data';
 import { postureProgress } from './PostureRoutines';
 import {
   isWorkoutComplete,
   metric,
-  signedPercent,
-  strengthChange,
-  strengthDirection,
-  strengthLabel,
 } from './trainingMetrics';
 import { accountPlan, planDayIndex } from './workoutPlan';
 import { DismissibleDialog, DialogClose, Feedback, Icon } from './ui';
@@ -71,6 +69,7 @@ function HomePosture({
         {routines.map(({ period: item, done, total }) => (
           <button
             key={item}
+            data-sky={item} data-now={item === routineTime(new Date().getHours())}
             type="button"
             aria-haspopup="dialog"
             data-complete={total > 0 && done === total}
@@ -80,7 +79,7 @@ function HomePosture({
             }}
           >
             <PeriodIcon period={item} />
-            <b>{periods[item]}</b>
+            <b>{periods[item]}{total > 0 && done === total && " ✓"}</b>
             <small>{total ? done + '/' + total + ' hareket' : 'Dinlenme'}</small>
           </button>
         ))}
@@ -129,7 +128,9 @@ export function Home({
   onNavigate,
   onStart,
   onRoutine,
+  onMovement,
 }: {
+  onMovement: (key:string)=>void;
   onRoutine: (period?: RoutinePeriod) => void;
   store: FitnessStore;
   date: string;
@@ -146,18 +147,14 @@ export function Home({
   const hasProgram = program.exercises.length > 0;
   const setCount = program.exercises.reduce((sum, exercise) => sum + exercise.sets, 0);
   const history = React.useMemo(()=>performanceHistory(store.data.days,date),[store.data.days,date]);
-  const strength = strengthChange(days, date);
-  const strengthEnd = 16 - Math.max(-13, Math.min(13, (strength.change ?? 0) / 2));
   const { kcal, protein, carbs, fat } = totals(today?.meals);
   const goals = store.data.goals;
   const hasMeals = !!today?.meals?.length;
-  const signed = strength.change === undefined ? '—' : signedPercent(strength.change);
 
   const summary = daily(store.account, date);
   const [customize, setCustomize] = useState(false),
     [meal, setMeal] = useState(false);
   const config = layout(store.account.dashboard);
-  const hour = new Date().getHours();
   const cards: Record<CardId, React.ReactElement> = {
     progress: <PeriodSummary history={history} store={store} date={date} onOpen={() => onNavigate('progress')} />,
     workout: (
@@ -205,43 +202,7 @@ export function Home({
     ),
 
     record: <WeeklyCard history={history} store={store} date={date}/>,
-    strength: (
-      <article
-        className="card home-strength"
-        data-direction={strength.change === undefined ? undefined : strengthDirection(strength.change)}
-      >
-        <h2>Güç gelişimi</h2>
-        <strong className="home-reading">{signed}</strong>
-        {strength.change !== undefined && (
-          <svg
-            className="home-trend"
-            viewBox="0 0 100 32"
-            preserveAspectRatio="none"
-            role="img"
-            aria-label={`Son 14 günde değişim ${signed}`}
-          >
-            <path d={`M3 16 L97 ${strengthEnd}`} />
-          </svg>
-        )}
-        <small>
-          {strength.change === undefined
-            ? 'Son 14 gün · Karşılaştırmaya yetecek kayıt yok'
-            : `${strengthLabel(strength.change)} · Son 14 gün · ${strength.movements} hareket`}
-        </small>
-        <button type="button" className="ryven-chart-link" onClick={() => onNavigate('progress')}>
-          Grafikleri incele <Icon name="chevron" size={14} />
-        </button>
-        <details>
-          <summary>Hesaplama yöntemi</summary>
-          <p>
-            Son 14 günde, her hareketin ilk ve son geçerli seansındaki en yüksek tahmini 1RM karşılaştırılır.
-            Hareketlerin yüzde değişimlerinin ortalaması gösterilir. Tek tekrarda kayıtlı ağırlık, 2–10
-            tekrarda Epley (kg × (1 + tekrar / 30)) kullanılır.
-          </p>
-        </details>
-      </article>
-    ),
-
+    strength: <StrengthPanel store={store} date={date} open={onMovement}/>,
     posture: <HomePosture store={store} date={date} start={onRoutine} />,
 
     nutrition: (
@@ -291,36 +252,7 @@ export function Home({
   };
   return (
     <section className="page material-home" id="home" aria-label="Ana sayfa">
-      <header className="home-greeting">
-        <div className="row between">
-          <div>
-            <time dateTime={date}>{dateLabel(new Date(date + 'T12:00:00'))}</time>
-            <h2>
-              {hour < 12 ? 'Günaydın' : hour < 18 ? 'İyi günler' : 'İyi akşamlar'}
-              {name && name !== 'Ryven' ? ', ' + name : ''}
-            </h2>
-          </div>
-          <button type="button" className="home-customize" aria-haspopup="dialog"
-            aria-label="Ana sayfayı düzenle" disabled={store.status !== 'ready'} onClick={() => setCustomize(true)}>
-            <Icon name="edit" size={18} /> Düzenle
-          </button>
-        </div>
-        <ol className="home-week" aria-label="Bu haftanın antrenmanları">
-          {['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'].map((label, i) => {
-            const key = shiftDate(date, i - weekday);
-            const done = key <= date && isWorkoutComplete(days[key], plan[i]);
-            const planned = !!plan[i].exercises.length;
-            return (
-              <li key={key} aria-current={key === date ? 'date' : undefined}
-                aria-label={dateLabel(new Date(key + 'T12:00:00')) + (done ? ', tamamlandı' : planned ? ', antrenman' : ', dinlenme')}>
-                {label}
-                <b>{Number(key.slice(-2))}</b>
-                {done ? <Icon name="check" size={14} /> : <span data-planned={planned} />}
-              </li>
-            );
-          })}
-        </ol>
-      </header>
+      <Welcome store={store} date={date} name={name} customize={()=>setCustomize(true)}/>
       {config.order
         .filter((id) => !config.hidden.includes(id))
         .map((id) => (

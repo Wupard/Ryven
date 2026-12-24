@@ -1,6 +1,7 @@
+import { routineTime } from './insights';
 import { openReminderSettings } from './postureReminders';
 import type { PostureStore } from './postureSync';
-import { Bell, CalendarDays, Check, ChevronDown, Clock3, Flame, History, Pencil, Play } from 'lucide-react';
+import { Bell, CalendarDays, Check, ChevronDown, Clock3, Flame, History, Pencil } from 'lucide-react';
 import { PeriodIcon, Ring, RoutineList } from './RoutineUI';
 import React, { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
@@ -115,7 +116,7 @@ export function Posture({
         const partial = readWorkoutDraft(scope + ':posture:' + date + ':' + period);
         const minutes = Math.ceil(steps.reduce((n, step) => n + estimate(step), 0) / 60);
         return (
-          <article className="routine-card" key={period} data-next={period === next?.period}>
+          <article className="routine-card" key={period} data-sky={period} data-now={period === routineTime(new Date().getHours())} data-next={period === next?.period}>
             <div className="routine-heading">
               <PeriodIcon period={period}/>
               <div>
@@ -128,7 +129,7 @@ export function Posture({
             {!!total && <>
               {complete ? <div className="routine-complete"><Check size={18}/>Tamamlandı</div> :
                 <button className="primary" onClick={() => start(period)}>
-                  <Play size={17} fill="currentColor"/>{done || partial ? 'Devam et' : 'Rutini başlat'}
+                  <PeriodIcon period={period}/>{done || partial ? 'Devam et' : 'Rutini başlat'}
                 </button>}
               <details className="routine-preview">
                 <summary>Hareketleri incele <ChevronDown size={18}/></summary>

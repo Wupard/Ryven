@@ -54,7 +54,7 @@ export function muscleVolume(days: Record<string, Day> | undefined, date: string
   const groups = new Map<string,{group:string;done:number;planned:number}>();
   const get = (group:string) => { const row=groups.get(group) ?? {group,done:0,planned:0};groups.set(group,row);return row; };
   for (const day of accountPlan(plan)) for (const e of day.exercises) get(e.group).planned += e.sets;
-  for (const { lift } of liftSessions(days, date, shiftDate(date, 1 - period))) get(lift.group).done += validWorkingSets(lift).length;
+  for (const { lift } of liftSessions(days, date, period ? shiftDate(date, 1 - period) : '')) get(lift.group).done += validWorkingSets(lift).length;
   return [...groups.values()].sort((a,b)=>b.done-a.done || a.group.localeCompare(b.group,'tr'));
 }
 export function workoutReport(workout: WorkoutEntry, days: Record<string, Day> | undefined, date: string) {

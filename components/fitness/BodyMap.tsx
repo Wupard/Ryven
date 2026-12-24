@@ -28,6 +28,7 @@ export type BodySide = keyof typeof views;
 
 type VolumeRow = { group: string; done: number; planned: number };
 type BodyMapProps = {
+  step?: number;
   side: BodySide;
   onSideChange?: (side: BodySide) => void;
   rows: readonly VolumeRow[];
@@ -47,7 +48,7 @@ export function sideForMuscleGroup(side: BodySide, group: string): BodySide {
   return visibleCount(other) > visibleCount(side) ? other : side;
 }
 
-export function BodyMap({ side, onSideChange, rows, selected, onSelect }: BodyMapProps) {
+export function BodyMap({ step = 3, side, onSideChange, rows, selected, onSelect }: BodyMapProps) {
   const { viewBox, paths } = views[side];
 
   return <div className="intel-body-map">
@@ -73,7 +74,7 @@ export function BodyMap({ side, onSideChange, rows, selected, onSelect }: BodyMa
           d={d}
           data-muscle={muscle}
           data-selected={highlighted || undefined}
-          style={{fill:heat[loadLevel(done)][1]}}
+          style={{fill:heat[loadLevel(done * 3 / step)][1]}}
           {...(group ? {
             role: 'button',
             tabIndex: 0,
