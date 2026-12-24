@@ -1001,3 +1001,38 @@
 .session-queue span { white-space:nowrap; }
 .wfit-design .session-queue [aria-current=true] { background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
 .rear-guide summary { cursor:pointer; }
+
+.wfit-design .program-screen .workout-exercise:nth-child(n) .workout-exercise-symbol {
+  position: relative;
+  display: grid;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  overflow: hidden;
+  transform: none;
+  border-radius: 15px;
+  background: #342922;
+  box-shadow: inset 0 0 0 1px #5a493b;
+}
+.wfit-design .program-screen .workout-exercise-symbol > svg { width: 56px; height: 56px; }
+.wfit-design .program-screen .workout-exercise[data-complete="true"] .workout-exercise-symbol::after {
+  content: '✓' / '';
+  position: absolute;
+  inset: auto 2px 2px auto;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border: 2px solid #342922;
+  border-radius: 50%;
+  background: #fac493;
+  color: #443024;
+  font: bold 12px/1 sans-serif;
+}
+.wfit-design .program-screen .workout-exercise-description { text-align: start; }
+.wfit-design .program-screen .workout-exercise-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}

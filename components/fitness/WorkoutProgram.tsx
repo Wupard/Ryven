@@ -1,6 +1,7 @@
 import {sessionOrder} from './activeWorkout';
 import { RearGuide } from './rearDelts';
-import { Activity, ArrowDownToLine, ArrowLeftRight, ArrowUpToLine, BicepsFlexed, Footprints, Hand, MoveUp, MoveVertical, Pencil, Plus, Zap } from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
+import { MuscleIcon } from './MuscleIcon';
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { dateLabel, Day, FitnessStore, Lift, LiftSet, WorkoutEntry } from './data';
 import { DismissibleDialog, DialogClose, Feedback, Icon } from './ui';
@@ -19,21 +20,6 @@ type SetDraft = { kg: string; count: string };
 type DraftField = { value: string; override?: true };
 type DraftRows = Record<number, Partial<Record<keyof SetDraft, DraftField>>>;
 type ExerciseDraft = { name: string; sets: Record<string, DraftRows> };
-
-const exerciseGroupIcons = new Map<string, typeof Activity>([
-  ['göğüs', ArrowUpToLine],
-  ['sırt', ArrowDownToLine],
-  ['omuz', MoveUp],
-  ['arka omuz', ArrowLeftRight],
-  ['biceps', BicepsFlexed],
-  ['triceps', Zap],
-  ['bilek', Hand],
-  ['ön bacak', MoveVertical],
-  ['arka bacak', Footprints],
-  ['arka bacak / kalça', Footprints],
-  ['kalf', Footprints],
-  ['karın', Activity],
-]);
 
 function setDraft(set?: LiftSet): SetDraft {
   const count = set && ('seconds' in set ? set.seconds : set.reps);
@@ -163,12 +149,10 @@ function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly
     });
   }
 
-  const GroupIcon = exerciseGroupIcons.get(exercise.group.trim().toLocaleLowerCase('tr'));
   return <li className="workout-exercise" data-complete={completed}>
     {!alwaysOpen && <button className="workout-exercise-open" type="button" aria-expanded={expanded} aria-controls={panelId}
       aria-label={`${name} set kaydı${completed ? ' · Tamamlandı' : ''}`} onClick={() => {markVisited(true); setOpen(value => !value);}}>
-      <span className="workout-exercise-symbol">{GroupIcon
-        ? <GroupIcon size={23} aria-hidden="true" /> : <Icon name="dumbbell" size={23} />}</span>
+      <span className="workout-exercise-symbol"><MuscleIcon muscle={exercise.group} /></span>
       <span className="workout-exercise-description">
         <strong className="workout-exercise-name">{title}</strong>
         <small>{exercise.group} · {completed ? exercise.sets : savedRows.filter(Boolean).length}/{exercise.sets} set
@@ -289,11 +273,9 @@ function ActiveProgramExercise({ exercise, restSeconds, onOpen, onEdit }: {
   const timed = exercise.name === exercise.timedOption;
   const completed = exercise.rows.filter((row, index) => row.done && readActiveSet(row, index + 1, timed)).length;
   const complete = completed > 0 && completed === exercise.rows.length;
-  const GroupIcon = exerciseGroupIcons.get(exercise.group.trim().toLocaleLowerCase('tr'));
   return <li className="workout-exercise" data-complete={complete}>
     <button className="workout-exercise-open" type="button" onClick={onOpen}>
-      <span className="workout-exercise-symbol">{GroupIcon
-        ? <GroupIcon size={23} aria-hidden="true" /> : <Icon name="dumbbell" size={23} />}</span>
+      <span className="workout-exercise-symbol"><MuscleIcon muscle={exercise.group} /></span>
       <span className="workout-exercise-description">
         <strong className="workout-exercise-name">{exercise.name}</strong>
         {complete && <span className="sr-only">Tamamlandı</span>}
