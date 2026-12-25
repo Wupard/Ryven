@@ -232,10 +232,6 @@ export function FitnessShell({ backwards, initialized, user, view: requestedView
       <nav className="nav sidebar-tools" aria-label="Diğer araçlar"><NavItems items={expanded ? tools : tools.slice(0, 2)} view={view} onNavigate={navigate} /></nav>
     </aside>
     <main className="main">
-      <PullToRefresh view={view} refresh={async () => {
-        const results = await Promise.allSettled([store.refreshAccount(), refreshAnnouncements()]);
-        if (results.some(result => result.status === 'rejected')) throw new Error('Yenileme başarısız');
-      }} />
       <header className="top workspace-header">
         <button ref={menuButton} className="round section-menu" type="button" aria-label="Diğer bölümler"
           aria-haspopup="dialog" aria-expanded={mobileTools} onClick={e=>openMobileTools(e.currentTarget)}><Menu size={22}/></button>
@@ -262,6 +258,10 @@ export function FitnessShell({ backwards, initialized, user, view: requestedView
           <img className="avatar" src={profile.photoUrl || `${import.meta.env.BASE_URL}fitness/avatar.webp`} alt="" />
         </button>
       </header>
+      <PullToRefresh view={view} refresh={async () => {
+        const results = await Promise.allSettled([store.refreshAccount(), refreshAnnouncements()]);
+        if (results.some(result => result.status === 'rejected')) throw new Error('Yenileme başarısız');
+      }} />
       {view === 'dashboard' && store.status !== 'loading' && <Home onMovement={key=>{navigate('progress');setMovementRequest({key});}} onRoutine={period=>{ navigate('posture');setRoutine(period); }} store={posture} date={keyDate} name={profile.name} hasActiveSession={Boolean(activeSession)} onNavigate={navigate} onStart={() => {
         navigate('workout');
         setStartDay(planDayIndex(keyDate));

@@ -1,15 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { LoadingSkeleton } from './LoadingSkeleton';
 import './pullToRefresh.css';
 
 const threshold = 72;
+const skeletonMs = 1500;
 export function PullToRefresh({ view, refresh }: { view: string; refresh: () => Promise<void> }) {
   const anchor = useRef<HTMLDivElement>(null);
   const latest = useRef(refresh);
   latest.current = refresh;
   const busy = useRef(false);
   const [distance, setDistance] = useState(0);
-  const [state, setState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
+  const [state, setState] = useState<'idle' | 'skeleton' | 'loading' | 'done' | 'error'>('idle');
   useEffect(() => {
     const main = anchor.current?.parentElement;
     if (!main) return;
@@ -49,10 +51,19 @@ export function PullToRefresh({ view, refresh }: { view: string; refresh: () => 
       if (!fire) return;
       busy.current = true;
       setDistance(threshold);
-      setState('loading');
-      void latest.current().then(() => { if (alive) setState('done'); }, () => { if (alive) setState('error'); }).finally(() => {
+      setState('skeleton');
+      // Restore the page after the animation even when the network is slow.
+      const animation = new Promise<void>(resolve => {
+        timeout = window.setTimeout(() => {
+          if (alive) setState('loading');
+          resolve();
+        }, skeletonMs);
+      });
+      void Promise.allSettled([latest.current(), animation]).then(([result]) => {
+        if (!alive) return;
         busy.current = false;
-        if (alive) timeout = window.setTimeout(() => { setDistance(0); setState('idle'); }, 850);
+        setState(result.status === 'fulfilled' ? 'done' : 'error');
+        timeout = window.setTimeout(() => { setDistance(0); setState('idle'); }, 850);
       });
     };
     main.addEventListener('touchstart', begin, { passive: true });
@@ -63,10 +74,15 @@ export function PullToRefresh({ view, refresh }: { view: string; refresh: () => 
       main.removeEventListener('touchstart', begin); main.removeEventListener('touchmove', move);
       main.removeEventListener('touchend', end); main.removeEventListener('touchcancel', reset); };
   }, [view]);
-  return <div ref={anchor} className="ryven-pull-anchor">
-    {distance > 0 && <div className="ryven-pull-indicator" data-state={state} role="status" aria-live="polite" style={{ transform: `translate(-50%, ${distance - 58}px)`, opacity: Math.min(1, distance / 38) }}>
-      <span className="ryven-pull-icon" style={state === 'idle' ? { transform: `rotate(${distance * 4}deg)` } : undefined}><RefreshCw size={23} strokeWidth={2.5}/></span>
-      <span>{state === 'loading' ? 'Yenileniyor' : state === 'done' ? 'Güncellendi' : state === 'error' ? 'Tekrar dene' : distance >= threshold ? 'Bırak ve yenile' : 'Yenilemek için çek'}</span>
+  return <>
+    <div ref={anchor} className="ryven-pull-anchor">
+      {state !== 'skeleton' && distance > 0 && <div className="ryven-pull-indicator" data-state={state} role="status" aria-live="polite" style={{ transform: `translate(-50%, ${distance - 58}px)`, opacity: Math.min(1, distance / 38) }}>
+        <span className="ryven-pull-icon" style={state === 'idle' ? { transform: `rotate(${distance * 4}deg)` } : undefined}><RefreshCw size={23} strokeWidth={2.5}/></span>
+        <span>{state === 'loading' ? 'Yenileniyor' : state === 'done' ? 'Güncellendi' : state === 'error' ? 'Tekrar dene' : distance >= threshold ? 'Bırak ve yenile' : 'Yenilemek için çek'}</span>
+      </div>}
+    </div>
+    {state === 'skeleton' && <div className="ryven-refresh-placeholder">
+      <LoadingSkeleton screen={view} />
     </div>}
-  </div>;
+  </>;
 }
