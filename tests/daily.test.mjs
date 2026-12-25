@@ -149,7 +149,9 @@ test('dashboard restores missing cards and protects essential controls', () => {
     pinned: ['record'],
   });
   assert.deepEqual(saved.hidden, ['strength']);
-  assert.equal(saved.order[0], 'record');
+  assert.equal(saved.order[0], 'progress');
+  assert.ok(!saved.order.includes('record'));
+  assert.deepEqual(saved.pinned, []);
   assert.deepEqual(dashboard.layout(JSON.parse(JSON.stringify(saved))), saved);
 });
 test('period progress filters dates and in-progress workouts', () => {

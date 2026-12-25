@@ -45,13 +45,19 @@ export function filterDays(choices: ReturnType<typeof sessionChoices>, selected:
   return days;
 }
 
+export function welcomePeriod(hour: number) {
+  if (hour < 6 || hour >= 22) return 'night';
+  if (hour < 12) return 'morning';
+  if (hour < 14) return 'noon';
+  if (hour < 18) return 'afternoon';
+  return 'evening';
+}
+
 export function greeting(hour: number) {
-  if (hour >= 1 && hour < 8) return 'İyi akşamlar, gece kuşu';
-  if (hour >= 8 && hour < 12) return 'Günaydın';
-  if (hour >= 12 && hour < 14) return 'İyi öğlenler';
-  if (hour >= 14 && hour < 18) return 'İyi günler';
-  if (hour >= 18 && hour < 21) return 'İyi akşamlar';
-  return 'İyi geceler';
+  return {
+    morning: 'Günaydın', noon: 'İyi öğlenler', afternoon: 'İyi günler',
+    evening: 'İyi akşamlar', night: 'İyi geceler',
+  }[welcomePeriod(hour)];
 }
 export const routineTime = (hour: number) => hour >= 8 && hour < 18 ? 'morning' : 'evening';
 
@@ -85,16 +91,16 @@ function compare({samples,name}: Series) {
   }
 }
 
-export function strengthOverview(days:Record<string,Day>, today:string) {
+export function strengthHistory(days:Record<string,Day>, today:string, from='') {
   const movements = new Map<string,Series>();
-  for (const {date,workout} of sessionChoices(days,shiftDate(today,-29),today).reverse()) {
+  for (const {date,workout} of sessionChoices(days,from,today).reverse()) {
     if (workout.inProgress || workout.completed === false) continue;
     const session = new Map<string,Sample>();
     for (const lift of recordedLifts(workout)) {
       const sets = validWorkingSets(lift).filter(s => 'reps' in s);
       if (!sets.length) continue;
       const key = movementKey(lift);
-      if (!movements.has(key)) movements.set(key,{name:lift.name, group:lift.group,samples:[]});
+      if (!movements.has(key)) movements.set(key,{name:lift.name, group:lift.group || 'Diğer',samples:[]});
       if (!session.has(key)) {
         const sample = {date, sets:[]};
         movements.get(key)!.samples.push(sample);
@@ -103,6 +109,20 @@ export function strengthOverview(days:Record<string,Day>, today:string) {
       session.get(key)!.sets.push(...sets);
     }
   }
+  return movements;
+}
+
+export function strengthComparison(item: Series, weekly: boolean) {
+  const last = item.samples.at(-1)!;
+  if (!weekly) return { first:item.samples[0], last, result:compare(item) };
+  const monday = shiftDate(last.date, -((new Date(last.date+'T12:00:00').getDay()+6)%7));
+  const from = shiftDate(monday,-7);
+  const first = item.samples.filter(s=>s.date>=from && s.date<monday).at(-1);
+  return { first, last, result:first ? compare({...item,samples:[first,last]}) : undefined };
+}
+
+export function strengthOverview(days:Record<string,Day>, today:string) {
+  const movements = strengthHistory(days,today,shiftDate(today,-29));
   const pending:string[] = [];
   const rows = [...movements].flatMap(([key,item])=>{
     const comparison = compare(item);

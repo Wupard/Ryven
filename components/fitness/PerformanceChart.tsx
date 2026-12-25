@@ -276,7 +276,7 @@ function WeeklyAnalytics({
   );
 }
 
-export function WeeklyCard({
+export function WeeklyRecord({
   history,
   date,
   store,
@@ -291,14 +291,14 @@ export function WeeklyCard({
   const record = history.weekly;
   if (!record)
     return (
-      <article className="card home-record">
+      <div className="home-record">
         <Icon name="dumbbell" />
         <span>
           Haftanın rekoru
           <br />
           <small>Bu hafta henüz kişisel rekor yok.</small>
         </span>
-      </article>
+      </div>
     );
   const { kind, set, prior } = record;
   const movement = history.movements.get(record.key)!;
@@ -306,7 +306,7 @@ export function WeeklyCard({
     <>
       <button
         type="button"
-        className="card home-record"
+        className="home-record"
         aria-haspopup="dialog"
         onClick={() => {
           show(true);

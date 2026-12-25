@@ -5,7 +5,7 @@ import { ArrowUp, ArrowDown, Eye, EyeOff, Pin, RotateCcw } from 'lucide-react';
 import { FormDialog, Feedback, Icon } from './ui';
 
 const icons = {
-  workout: 'dumbbell', posture: 'person', nutrition: 'food', progress: 'chart', record: 'flame', strength: 'muscle',
+  workout: 'dumbbell', posture: 'person', nutrition: 'food', progress: 'chart', strength: 'muscle',
 } as const;
 
 export function Personalize({ store, close }: { store: FitnessStore; close: () => void }) {

@@ -82,7 +82,13 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  border-radius: 28px;
+  width: 100%;
+  padding: 14px 0 2px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
   text-align: start;
 }
 
@@ -167,7 +173,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  border-radius: 32px 32px 14px 32px;
+  border-radius: 26px;
   padding: 8px 12px 12px;
 }
 
@@ -186,22 +192,34 @@
   gap: 7px;
 }
 
-.wfit-design .material-home .home-routine-actions button {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 1px 7px;
+.wfit-design .material-home .home-routine-actions button[data-sky] {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 3px;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  min-height: 112px;
+  max-height: 190px;
+  padding: clamp(10px, 3vw, 16px);
+  border: 0;
+  border-radius: 19px;
   text-align: start;
-  padding: 8px 10px;
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--card) 93%, var(--md-primary));
+  background: linear-gradient(125deg, #fff2dcad, transparent 58%),
+    url('./morning.webp') 72% 42% / cover #ffddc4;
+  color: #55331e;
 }
-
-.wfit-design .material-home .home-routine-actions button[data-complete='true'] {
-  background-color: var(--md-primary-container);
-  color: var(--md-on-primary-container);
+.wfit-design .material-home .home-routine-actions button[data-sky=evening] {
+  background: linear-gradient(125deg, #272b60bb, transparent 65%),
+    url('./evening.webp') 72% 42% / cover #505889;
+  color: #fff;
 }
-
+.wfit-design .material-home .home-routine-actions button[data-now=true] {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 45%, transparent);
+}
+.home-routine-actions b { font-size: 1.06rem; }
+.home-routine-actions small { font-size: .78rem; font-weight: 600; }
 
 .wfit-design .material-home progress {
   width: 100%;
@@ -386,5 +404,4 @@
 .wfit-design .home-routine-dialog .routine-list { margin-block: 12px; }
 .wfit-design .home-routine-dialog > button { width: 100%; min-height: 48px; }
 
-.wfit-design .home-routine-actions button > :first-child { grid-row: span 2; width: 20px; }
 .wfit-design .material-home .home-nutrients progress { height: 4px; margin: 2px 0; }

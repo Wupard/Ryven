@@ -1,7 +1,7 @@
 import { routineTime } from './insights';
 import { openReminderSettings } from './postureReminders';
 import type { PostureStore } from './postureSync';
-import { Bell, CalendarDays, Check, ChevronDown, Clock3, Flame, History, Pencil } from 'lucide-react';
+import { Bell, CalendarDays, Check, ChevronDown, Clock3, Flame, History, Pencil, Play } from 'lucide-react';
 import { PeriodIcon, Ring, RoutineList } from './RoutineUI';
 import React, { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
@@ -127,9 +127,12 @@ export function Posture({
                 onClick={() => edit({ period, index: planDayIndex(date) })}><Pencil size={18}/></button>
             </div>
             {!!total && <>
-              {complete ? <div className="routine-complete"><Check size={18}/>Tamamlandı</div> :
-                <button className="primary" onClick={() => start(period)}>
-                  <PeriodIcon period={period}/>{done || partial ? 'Devam et' : 'Rutini başlat'}
+              {complete ? <div className="routine-complete routine-landscape">
+                <span><Check size={18} aria-hidden="true"/></span>Tamamlandı
+              </div> :
+                <button type="button" className="primary routine-landscape" onClick={() => start(period)}>
+                  <span><Play size={16} fill="currentColor" aria-hidden="true"/></span>
+                  {done || partial ? 'Devam et' : 'Rutini başlat'}
                 </button>}
               <details className="routine-preview">
                 <summary>Hareketleri incele <ChevronDown size={18}/></summary>

@@ -7,8 +7,7 @@ export const labels = {
   posture: 'Postür',
   nutrition: 'Beslenme',
   progress: 'Gelişim',
-  record: 'Rekor',
-  strength: 'Güç',
+  strength: 'Güç gelişimi',
 };
 export type CardId = keyof typeof labels;
 export type Layout = { order: CardId[]; hidden: CardId[]; pinned: CardId[] };

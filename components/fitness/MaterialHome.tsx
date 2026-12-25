@@ -1,7 +1,7 @@
 import { Welcome, StrengthPanel } from './HomeInsights';
 import { routineTime } from './insights';
 import {performanceHistory} from './performance';
-import {WeeklyCard} from './PerformanceChart';
+import {WeeklyRecord} from './PerformanceChart';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import type { ViewState } from '../../types';
 import { totals, type FitnessStore, type RoutinePeriod } from './data';
@@ -18,7 +18,7 @@ import { Personalize, PeriodSummary } from './DashboardCards';
 import { MealEntryDialog } from './Nutrition';
 import { periods, postureStats } from './postureModel';
 import { readWorkoutDraft, workoutDraftScope } from './workoutDraft';
-import { PeriodIcon, RoutineList } from './RoutineUI';
+import { RoutineList } from './RoutineUI';
 import { percentLabel } from './PostureRoutines';
 import { shiftDate } from './trainingMetrics';
 
@@ -78,7 +78,6 @@ function HomePosture({
               setPeriod(item);
             }}
           >
-            <PeriodIcon period={item} />
             <b>{periods[item]}{total > 0 && done === total && " ✓"}</b>
             <small>{total ? done + '/' + total + ' hareket' : 'Dinlenme'}</small>
           </button>
@@ -201,8 +200,9 @@ export function Home({
       </article>
     ),
 
-    record: <WeeklyCard history={history} store={store} date={date}/>,
-    strength: <StrengthPanel store={store} date={date} open={onMovement}/>,
+    strength: <StrengthPanel store={store} date={date} open={onMovement}>
+      <WeeklyRecord history={history} store={store} date={date}/>
+    </StrengthPanel>,
     posture: <HomePosture store={store} date={date} start={onRoutine} />,
 
     nutrition: (

@@ -157,9 +157,58 @@
   .routine-focus { animation: routine-enter .22s ease-out; }
   @keyframes routine-enter { from { opacity: .25; transform: translateY(5px); } }
 }
-.wfit-design .routine-card[data-next=false] .primary {
-  background-color: var(--md-secondary-container);
-  color: var(--md-on-secondary-container);
+.routine-card[data-sky=morning] {
+  --landscape: url('./morning.webp');
+  --haze: #ffe4ce;
+  --caption: #60351e;
+}
+.routine-card[data-sky=evening] {
+  --landscape: url('./evening.webp');
+  --haze: #414977;
+  --caption: #fff;
+}
+.wfit-design .posture-hub .routine-card .routine-landscape {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  justify-content: flex-start;
+  min-height: 80px;
+  padding: 12px clamp(12px, 4vw, 20px);
+  border: 0;
+  border-radius: 20px;
+  background: var(--haze);
+  color: var(--caption);
+  gap: 10px;
+}
+.routine-landscape::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 70%;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--landscape) center 46% / cover;
+  mask-image: linear-gradient(90deg, transparent, #0002 26%, black 63%);
+}
+.routine-landscape > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #ffffff52;
+}
+.routine-card[data-next=true] .routine-landscape > span {
+  color: var(--haze);
+  background: var(--caption);
+}
+.routine-card[data-now=true] .routine-landscape {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--sky-focus) 55%, transparent);
+}
+.wfit-design .posture-hub .routine-landscape:focus-visible {
+  outline: 3px solid var(--md-primary);
+  outline-offset: 3px;
 }
 .routine-editor .routine-fields {
   display: grid;

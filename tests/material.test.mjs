@@ -7,7 +7,7 @@ after(() => vite.close());
 const metrics = await vite.ssrLoadModule('/components/fitness/trainingMetrics.ts');
 const { accountPlan, planDayIndex } = await vite.ssrLoadModule('/components/fitness/workoutPlan.ts');
 const { materialColors } = await vite.ssrLoadModule('/components/fitness/materialAppearance.ts');
-const { sessionChoices, filterDays, strengthOverview, greeting, routineTime } = await vite.ssrLoadModule('/components/fitness/insights.ts');
+const { sessionChoices, filterDays, strengthHistory, strengthComparison, strengthOverview, welcomePeriod, greeting, routineTime } = await vite.ssrLoadModule('/components/fitness/insights.ts');
 const { calculateExtra } = await vite.ssrLoadModule('/components/fitness/calculations.ts');
 
 const day = '2026-12-04';
@@ -282,7 +282,10 @@ test('30 days rank gains by movement using comparable endpoints and excluding li
   assert.equal(strengthOverview({[day]:sample(42,10)},day).pending.length,2);
 });
 test('local greeting and posture periods change at their boundaries',()=>{
-  assert.deepEqual([0,1,7,8,12,14,18,21].map(greeting),['İyi geceler','İyi akşamlar, gece kuşu','İyi akşamlar, gece kuşu','Günaydın','İyi öğlenler','İyi günler','İyi akşamlar','İyi geceler']);
+  const hours = [0,5,6,11,12,13,14,17,18,21,22,23];
+  assert.deepEqual(hours.map(welcomePeriod), ['night','night','morning','morning','noon','noon',
+    'afternoon','afternoon','evening','evening','night','night']);
+  assert.deepEqual([6,12,14,18,22].map(greeting),['Günaydın','İyi öğlenler','İyi günler','İyi akşamlar','İyi geceler']);
   assert.deepEqual([7,8,17,18].map(routineTime),['evening','morning','morning','evening']);
 });
 test('training, pace and body calculators validate inputs and display consistent units',()=>{
@@ -296,4 +299,16 @@ test('training, pace and body calculators validate inputs and display consistent
   assert.deepEqual(calculateExtra(6,[80,15]),['68 kg']);
   assert.deepEqual(calculateExtra(7,[90,180]),['0,5']);
   for(const [index,args] of [[0,[19,20]],[0,[51,20]],[1,[10,1.1,3]],[2,[NaN]],[4,[100,0]],[5,[5,0,60]],[6,[85,100]],[7,[0,0]]]) assert.throws(()=>calculateExtra(index,args));
+});
+
+test('home strength tracks full history and the final session of the previous calendar week',()=>{
+  const sample=kg=>saved(lift('Row',[set(1,kg,8)]));
+  const days={'2025-01-01':sample(20),'2026-11-23':sample(30),'2026-11-29':sample(40),
+    '2026-11-30':sample(45),[day]:sample(50)};
+  const row=[...strengthHistory(days,day).values()][0];
+  assert.equal(strengthComparison(row,false).first.date,'2025-01-01');
+  const weekly=strengthComparison(row,true);
+  assert.equal(weekly.first.date,'2026-11-29');
+  assert.ok(Math.abs(weekly.result.change-25)<0.001);
+  assert.equal(strengthComparison({...row,samples:[row.samples[0],weekly.last]},true).result,undefined);
 });
