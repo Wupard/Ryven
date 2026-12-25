@@ -1,3 +1,4 @@
+import { SkyPattern } from './SkyPattern';
 import { routineTime } from './insights';
 import { openReminderSettings } from './postureReminders';
 import type { PostureStore } from './postureSync';
@@ -127,10 +128,12 @@ export function Posture({
                 onClick={() => edit({ period, index: planDayIndex(date) })}><Pencil size={18}/></button>
             </div>
             {!!total && <>
-              {complete ? <div className="routine-complete routine-landscape">
+              {complete ? <div className="routine-complete routine-action">
+                <SkyPattern evening={period === 'evening'} />
                 <span><Check size={18} aria-hidden="true"/></span>Tamamlandı
               </div> :
-                <button type="button" className="primary routine-landscape" onClick={() => start(period)}>
+                <button type="button" className="primary routine-action" onClick={() => start(period)}>
+                  <SkyPattern evening={period === 'evening'} />
                   <span><Play size={16} fill="currentColor" aria-hidden="true"/></span>
                   {done || partial ? 'Devam et' : 'Rutini başlat'}
                 </button>}

@@ -1,3 +1,4 @@
+import { SkyPattern } from './SkyPattern';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, Check, CloudSun, Dumbbell, Moon, MoonStar, Sun, Sparkle, TrendingDown, TrendingUp, Minus } from 'lucide-react';
 import type { FitnessStore } from './data';
@@ -41,6 +42,7 @@ export function Welcome({date,name,store,customize}:{name:string;customize:()=>v
   const formatted = new Date(date+'T12:00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'});
   return <header className="home-greeting">
     <div className="rv-welcome" data-period={period}>
+      <SkyPattern evening={period === 'evening' || period === 'night'} />
       <span className="rv-orbit" aria-hidden="true">
         <Symbol size={26} strokeWidth={1.8}/>
         {(period==='night' || period==='evening') && <Sparkle size={11} fill="currentColor"/>}

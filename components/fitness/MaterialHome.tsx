@@ -1,3 +1,4 @@
+import { SkyPattern } from './SkyPattern';
 import { Welcome, StrengthPanel } from './HomeInsights';
 import { routineTime } from './insights';
 import {performanceHistory} from './performance';
@@ -78,6 +79,7 @@ function HomePosture({
               setPeriod(item);
             }}
           >
+            <SkyPattern evening={item === 'evening'} />
             <b>{periods[item]}{total > 0 && done === total && " ✓"}</b>
             <small>{total ? done + '/' + total + ' hareket' : 'Dinlenme'}</small>
           </button>
