@@ -100,6 +100,9 @@ test('reminders have unique IDs, skip unscheduled days and disable independently
   };
   const list = reminderPlan(account, monday);
   assert.equal(new Set(list.map((x) => x.id)).size, 13);
+  assert.equal(list.filter(item => item.period === 'morning').length, 7);
+  assert.equal(list.filter(item => item.period === 'evening').length, 6);
+  for (const item of list) assert.equal(item.period, item.id >= 717 ? 'evening' : 'morning');
   assert.equal(reminderPlan({ ...account, postureReminders: { morning: '08:00' } }, monday).length, 7);
 });
 test('holds, sides and set progression survive serialization and skip never marks completion', () => {

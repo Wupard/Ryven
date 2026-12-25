@@ -114,8 +114,11 @@ public class PosturePlugin extends Plugin {
                             PendingIntent open = PendingIntent.getActivity(c, id,
                                 new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                                 PendingIntent.FLAG_IMMUTABLE);
+                            // Existing alarms use IDs 710–716 for morning and 717–723 for evening.
+                            boolean evening = "evening".equals(row.optString("period", id >= 717 ? "evening" : "morning"));
+                            int icon = evening ? R.drawable.ic_posture_evening : R.drawable.ic_posture_morning;
                             Notification notification = new NotificationCompat.Builder(c, CHANNEL)
-                                .setSmallIcon(c.getApplicationInfo().icon).setContentTitle("Ryven")
+                                .setSmallIcon(icon).setContentTitle("Ryven")
                                 .setContentText(row.getString("body")).setContentIntent(open)
                                 .setAutoCancel(true).build();
                             try { c.getSystemService(NotificationManager.class).notify(id, notification); }

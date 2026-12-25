@@ -29,6 +29,7 @@ export function reminderPlan(account: FitnessStore['account'], date: string) {
       )
       .map((i) => ({
         id: 710 + p * 7 + i,
+        period,
         title: 'Ryven',
         body: periods[period] + ' postür rutinin hazır.',
         channelId: 'ryven-posture',

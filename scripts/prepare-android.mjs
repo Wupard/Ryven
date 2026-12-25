@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 
-const version = process.env.RYVEN_ANDROID_VERSION ?? '1.3.0';
+const version = process.env.RYVEN_ANDROID_VERSION ?? '1.3.1';
 const match = /^(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})$/.exec(version);
 if (!match) throw new Error('RYVEN_ANDROID_VERSION must be major.minor.patch (each 0–999).');
 const [, major, minor, patch] = match.map(Number);
@@ -33,6 +33,12 @@ writeFileSync(buildPath, build
 
 for (const source of ['PosturePlugin.java', 'WorkoutDeadlinePlugin.java', 'RestAlarmPlugin.java', 'UpdateWorker.java', 'UpdateTransfer.java', 'UpdatePlugin.java', 'MainActivity.java', 'DynamicColorPlugin.java', 'AnnouncementNotificationsPlugin.java', 'AnnouncementWorker.java', 'AnnouncementMessagingService.java']) {
   copyFileSync(`native/android/${source}`, `android/app/src/main/java/xyz/wupard/ryven/${source}`);
+}
+
+const drawableDir = 'android/app/src/main/res/drawable';
+mkdirSync(drawableDir, { recursive: true });
+for (const icon of ['ic_posture_morning.xml', 'ic_posture_evening.xml']) {
+  copyFileSync(`native/android/${icon}`, `${drawableDir}/${icon}`);
 }
 
 const manifestPath = 'android/app/src/main/AndroidManifest.xml';
