@@ -334,3 +334,30 @@ test('active set edits stay in the session and only completed copies count', asy
   assert.equal(exercise.rows.length,0);
   assert.equal(startSession(plan,'2026-12-11',0).exercises[0].rows.length,2);
 });
+
+test('program icons target the selected movement without changing saved groups', async () => {
+  const { exerciseFocus } = await vite.ssrLoadModule('/components/fitness/exerciseFocus.ts');
+  const { MuscleIcon } = await vite.ssrLoadModule('/components/fitness/MuscleIcon.tsx');
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const targets = new Map();
+  for (const day of accountPlan()) for (const { group, options } of day.exercises) {
+    for (const name of options) {
+      const label = exerciseFocus(group, name);
+      const icon = renderToStaticMarkup(createElement(MuscleIcon, { muscle: label }));
+      assert.match(icon, /<path d="M[^"]+" fill="url\(#[^"]+-active\)"/, name);
+      targets.set(name, label);
+    }
+  }
+  for (const [name, label] of Object.entries({
+    'Machine Shoulder Press': 'Ön omuz', 'Cable Lateral Raise': 'Yan omuz',
+    'Head-Supported Dumbbell Rear Delt Fly': 'Arka omuz',
+    'Incline DB Chest Press': 'Üst göğüs', 'DB Chest Press': 'Orta göğüs',
+    'High to Low Cable Fly': 'Alt göğüs', Dips: 'Alt göğüs',
+    'Lat Pulldown': 'Kanat', 'Wide Grip Machine Row': 'Orta sırt',
+    'Hip Thrust': 'Kalça', 'DB Romanian Deadlift': 'Arka bacak ve kalça',
+    'Cable Crunch': 'Üst karın', 'Hanging Leg Raise': 'Alt karın ve kalça fleksörleri',
+  })) assert.equal(targets.get(name), label, name);
+  assert.equal(exerciseFocus('Göğüs', 'Özel hareket'), 'Göğüs');
+  assert.equal(exerciseFocus('Omuz', 'YAN OMUZ AÇIŞ'), 'Yan omuz');
+});

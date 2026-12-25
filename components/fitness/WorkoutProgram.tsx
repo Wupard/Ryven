@@ -1,3 +1,4 @@
+import { exerciseFocus } from './exerciseFocus';
 import {sessionOrder} from './activeWorkout';
 import { RearGuide } from './rearDelts';
 import { Pencil, Plus } from 'lucide-react';
@@ -58,7 +59,9 @@ function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly
     return { kg: draftRows?.[index]?.kg?.value ?? saved.kg, count: draftRows?.[index]?.count?.value ?? saved.count };
   });
   const countLabel = timed ? 'Süre (sn)' : 'Tekrar';
-  const title = name !== exercise.options[0] || draftRows || savedSets.length ? name : exercise.options.join(' veya ');
+  const focus = exerciseFocus(exercise.group, name);
+  const sameFocus = exercise.options.every(option => exerciseFocus(exercise.group, option) === focus);
+  const title = name !== exercise.options[0] || draftRows || savedSets.length || !sameFocus ? name : exercise.options.join(' veya ');
 
   function updateSet(index: number, field: keyof SetDraft, value: string) {
     setError('');
@@ -151,11 +154,11 @@ function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly
 
   return <li className="workout-exercise" data-complete={completed}>
     {!alwaysOpen && <button className="workout-exercise-open" type="button" aria-expanded={expanded} aria-controls={panelId}
-      aria-label={`${name} set kaydı${completed ? ' · Tamamlandı' : ''}`} onClick={() => {markVisited(true); setOpen(value => !value);}}>
-      <span className="workout-exercise-symbol"><MuscleIcon muscle={exercise.group} /></span>
+      aria-label={`${name} set kaydı · ${focus}${completed ? ' · Tamamlandı' : ''}`} onClick={() => {markVisited(true); setOpen(value => !value);}}>
+      <span className="workout-exercise-symbol"><MuscleIcon muscle={focus} /></span>
       <span className="workout-exercise-description">
         <strong className="workout-exercise-name">{title}</strong>
-        <small>{exercise.group} · {completed ? exercise.sets : savedRows.filter(Boolean).length}/{exercise.sets} set
+        <small>{focus} · {completed ? exercise.sets : savedRows.filter(Boolean).length}/{exercise.sets} set
           {exercise.target ? ` · ${exercise.target} tekrar` : timed ? ' · Süreli' : ''}
           {restSeconds !== undefined && (restSeconds ? ` · ${restLabel(restSeconds)}` : ' · Dinlenme kapalı')}
         </small>
@@ -172,7 +175,7 @@ function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly
           updateDraft(previous => ({ name, sets: previous?.sets ?? {} }));
           setError('');
         }}>
-          {exercise.options.map(option => <option key={option}>{option}</option>)}
+          {exercise.options.map(option => <option key={option} value={option}>{option} · {exerciseFocus(exercise.group, option)}</option>)}
         </select>
       </label>}
       {!timed && exercise.group !== 'Arka omuz' && <WeightSuggestion key={JSON.stringify([name, previousSet, suggestion?.kg])}
@@ -271,15 +274,16 @@ function ActiveProgramExercise({ exercise, restSeconds, onOpen, onEdit }: {
   exercise: ActiveExercise; restSeconds?: number; onOpen: () => void; onEdit?: () => void;
 }) {
   const timed = exercise.name === exercise.timedOption;
+  const focus = exerciseFocus(exercise.group, exercise.name);
   const completed = exercise.rows.filter((row, index) => row.done && readActiveSet(row, index + 1, timed)).length;
   const complete = completed > 0 && completed === exercise.rows.length;
   return <li className="workout-exercise" data-complete={complete}>
     <button className="workout-exercise-open" type="button" onClick={onOpen}>
-      <span className="workout-exercise-symbol"><MuscleIcon muscle={exercise.group} /></span>
+      <span className="workout-exercise-symbol"><MuscleIcon muscle={focus} /></span>
       <span className="workout-exercise-description">
         <strong className="workout-exercise-name">{exercise.name}</strong>
         {complete && <span className="sr-only">Tamamlandı</span>}
-        <small>{exercise.group} · {completed}/{exercise.rows.length} set
+        <small>{focus} · {completed}/{exercise.rows.length} set
           {timed ? ' · Süreli' : exercise.target ? ` · ${exercise.target} tekrar` : ''}
           {restSeconds ? ` · ${restLabel(restSeconds)}` : ' · Dinlenme kapalı'}
         </small>

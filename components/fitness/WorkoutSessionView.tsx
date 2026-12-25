@@ -1,3 +1,4 @@
+import { exerciseFocus } from './exerciseFocus';
 import { exerciseOptions } from './workoutPlan';
 import {sessionOrder, completeExercise, selectExercise} from './activeWorkout';
 import { RearGuide } from './rearDelts';
@@ -174,7 +175,7 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
     <section className="workout-hero">
       <div className="workout-session-label"><span><Icon name="dumbbell" size={17} /> Aktif oturum</span><small>{session.index + 1} / {session.exercises.length} hareket</small></div>
       <h2 ref={exerciseHeading} tabIndex={-1}>{exercise.name}</h2>
-      <p className="workout-exercise-target">{exercise.rows.length} set
+      <p className="workout-exercise-target">{exerciseFocus(exercise.group, exercise.name)} · {exercise.rows.length} set
         {timed ? ' · Süreli' : ` · Hedef ${exercise.target ?? weightTargetReps} tekrar`}
       </p>
       <div className="workout-session-progress">
