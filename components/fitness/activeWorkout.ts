@@ -33,6 +33,16 @@ export function emptySet(): ActiveSet {
   return { id: crypto.randomUUID(), kg: '', count: '', done: false };
 }
 
+export function editSessionSet(rows: ActiveSet[], id: string, action: 'delete' | 'duplicate'): ActiveSet[] {
+  const index = rows.findIndex(row => row.id === id);
+  if (index < 0) return rows;
+  if (action === 'delete') return rows.filter(row => row.id !== id);
+  if (rows.length >= 30) return rows;
+  const { kg, count } = rows[index];
+  const copy = { ...emptySet(), kg, count, kgOverride: Boolean(kg) };
+  return [...rows.slice(0, index + 1), copy, ...rows.slice(index + 1)];
+}
+
 export function setActiveWeight(rows: ActiveSet[], index: number, kg: string, timed: boolean, copyToRemaining = true): ActiveSet[] {
   return rows.map((row, rowIndex) => {
     if (rowIndex === index) {

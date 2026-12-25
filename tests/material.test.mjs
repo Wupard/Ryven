@@ -312,3 +312,25 @@ test('home strength tracks full history and the final session of the previous ca
   assert.ok(Math.abs(weekly.result.change-25)<0.001);
   assert.equal(strengthComparison({...row,samples:[row.samples[0],weekly.last]},true).result,undefined);
 });
+
+test('active set edits stay in the session and only completed copies count', async () => {
+  const {startSession, editSessionSet, workoutEntry} = await vite.ssrLoadModule('/components/fitness/activeWorkout.ts');
+  const plan = {day:'Pazartesi',name:'Test',exercises:[{options:['Row'],group:'Sırt',sets:2}]};
+  const session = startSession(plan, day, 0);
+  const exercise = session.exercises[0];
+  const [first,second] = exercise.rows;
+  Object.assign(first,{kg:'42.5',count:'8',done:true});
+  exercise.rows = editSessionSet(exercise.rows,first.id,'duplicate');
+  const copy = exercise.rows[1];
+  assert.notEqual(copy.id,first.id);
+  assert.deepEqual([copy.kg, copy.count, copy.done],['42.5','8',false]);
+  assert.equal(exercise.rows[2],second);
+  assert.equal(workoutEntry(session).lifts[0].sets.length,1);
+  exercise.rows = editSessionSet(exercise.rows,first.id,'delete');
+  assert.equal(workoutEntry(session).lifts.length,0);
+  assert.equal(exercise.rows[0],copy);
+  exercise.rows = editSessionSet(exercise.rows,second.id,'delete');
+  exercise.rows = editSessionSet(exercise.rows,copy.id,'delete');
+  assert.equal(exercise.rows.length,0);
+  assert.equal(startSession(plan,'2026-12-11',0).exercises[0].rows.length,2);
+});

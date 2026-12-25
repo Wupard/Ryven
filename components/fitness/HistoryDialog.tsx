@@ -100,7 +100,7 @@ export function HistoryDialog({ record, store, date, onClose, children }: React.
       </div>
     </section>}
     <div hidden={!!confirm} inert={store.saving}>
-      {editing ? <HistoryEditor record={record} date={date} onDirty={() => { dirty.current = true; }}
+      {editing ? <HistoryEditor plan={store.account.workoutPlan} record={record} date={date} onDirty={() => { dirty.current = true; }}
         save={save} busy={busy} cancel={() => switchMode(false)}/> : <>
         <header className="history-detail">
           <time dateTime={record.date}>{new Date(record.date + 'T12:00:00').toLocaleDateString('tr-TR',

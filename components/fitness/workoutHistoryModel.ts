@@ -1,3 +1,4 @@
+import { planDayIndex, workoutMatchesPlan, type PlanDay } from './workoutPlan';
 import equal from 'fast-deep-equal';
 import type { Day, FitnessStore, Lift, WorkoutEntry } from './data';
 import { recordedLifts, recordedSets, recordedWorkouts } from './trainingMetrics';
@@ -38,7 +39,31 @@ export function sessionStats(record: HistoryRecord) {
   return { lifts, sets, minutes: workout?.minutes || 0 };
 }
 
-export type HistoryEdit = { date: string; title: string; minutes?: number; lifts?: Lift[]; details?: string };
+type EditorLift = { lift: Lift; planKey?: string; plannedSets?: number; timed?: boolean };
+
+export function editorLifts(record: HistoryRecord, plan: readonly PlanDay[]): EditorLift[] {
+  if (record.source !== 'workouts') return [];
+  const workout = record.original;
+  const remaining = recordedLifts(workout);
+  const day = plan[planDayIndex(record.date)];
+  const program = day && workoutMatchesPlan(workout, day) ? day
+    : plan.find(item => workoutMatchesPlan(workout, item)) ?? day;
+  const result: EditorLift[] = [];
+  for (const exercise of program?.exercises ?? []) {
+    const { group, options, sets, timedOption } = exercise;
+    const name = options[0];
+    const planKey = JSON.stringify([group, name]);
+    const index = remaining.findIndex(lift => lift.group === group && options.includes(lift.name));
+    if (index >= 0) {
+      result.push({ lift: remaining.splice(index, 1)[0], planKey });
+    } else if (!workout.excludedExercises?.includes(planKey)) {
+      result.push({ lift: { group, name, sets: [] }, planKey, plannedSets: sets, timed: name === timedOption });
+    }
+  }
+  return [...result, ...remaining.map(lift => ({ lift }))];
+}
+
+export type HistoryEdit = { excludedExercises?: string[]; date: string; title: string; minutes?: number; lifts?: Lift[]; details?: string };
 
 // The transaction may retry with a newer account snapshot. Never resurrect or overwrite a changed session.
 function checkOriginal(current: unknown, expected: unknown) {
@@ -76,6 +101,7 @@ export function changeHistory(account: Account, record: HistoryRecord, edit?: Hi
     if (edit) {
       const updated = { ...workout, name: edit.title };
       if (edit.lifts) updated.lifts = edit.lifts;
+      if (edit.excludedExercises) updated.excludedExercises = edit.excludedExercises;
       if (edit.minutes !== workout.minutes) {
         if (edit.minutes) {
           updated.minutes = edit.minutes;

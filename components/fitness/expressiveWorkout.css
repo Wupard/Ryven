@@ -1036,3 +1036,16 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
+
+.wfit-design .workout-set-row { -webkit-touch-callout: none; user-select: none; }
+.wfit-design .workout-set-row input { user-select: text; }
+.wfit-design .workout-set-menu > .secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+}
+.wfit-design .workout-set-menu > .secondary:last-child { color: var(--md-error, var(--text)); }

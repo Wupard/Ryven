@@ -1,9 +1,13 @@
-.wfit-design {
-  --sky-peach: #FFB787;
-  --sky-brown: #703B0F;
+.wfit-design [data-sky=morning],
+.wfit-design[data-theme=light] [data-sky=evening] {
+  --sky-a: var(--md-primary);
+  --sky-ink: var(--md-on-primary);
 }
-.wfit-design [data-sky=morning] { --sky-a: var(--sky-peach); --sky-ink: var(--sky-brown); }
-.wfit-design [data-sky=evening] { --sky-a: var(--sky-brown); --sky-ink: var(--sky-peach); }
+.wfit-design [data-sky=evening],
+.wfit-design[data-theme=light] [data-sky=morning] {
+  --sky-a: var(--md-primary-container);
+  --sky-ink: var(--md-on-primary-container);
+}
 .wfit-design svg.sky-pattern {
   position: absolute;
   z-index: -1;
@@ -16,10 +20,11 @@
   mask-image: linear-gradient(90deg, transparent 8%, black 38%);
 }
 .wfit-design .home-routine-actions svg.sky-pattern {
-  width: clamp(98px, 70%, 150px);
+  width: clamp(80px, 62%, 104px);
   height: auto;
-  top: -12%;
-  right: max(-32px, -12%);
+  top: 50%;
+  transform: translateY(-50%);
+  right: -18px;
 }
 .wfit-design .rv-welcome svg.sky-pattern {
   top: calc(50% - 68px);
@@ -150,8 +155,8 @@
 .rv-sessions b { color:var(--text) }
 
 .wfit-design .rv-welcome {
-  --mist: #482609;
-  --ink: var(--sky-peach);
+  --mist: var(--md-primary-container);
+  --ink: var(--md-on-primary-container);
   overflow: hidden;
   position: relative;
   isolation: isolate;

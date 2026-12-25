@@ -85,10 +85,10 @@ function HomePosture({
           </button>
         ))}
       </div>
-      <small>
-        {total ? 'Bugün %' + percent : 'Dinlenme'} · Hafta {percentLabel(stats.weekly)}
-      </small>
-      <small>{next ? 'Sıradaki · ' + next : 'Plan yok'}</small>
+      <div className="home-posture-summary">
+        <small>{total ? 'Bugün %' + percent : 'Dinlenme'} · Hafta {percentLabel(stats.weekly)}</small>
+        <small>{next ? 'Sıradaki · ' + next : 'Plan yok'}</small>
+      </div>
       <DismissibleDialog
         className="dialog home-routine-dialog"
         aria-labelledby="home-routine-title"

@@ -1,9 +1,9 @@
 import { exerciseOptions } from './workoutPlan';
 import {sessionOrder, completeExercise, selectExercise} from './activeWorkout';
 import { RearGuide } from './rearDelts';
-import { ArrowLeft, ArrowRight, History, List, NotebookPen, Pencil, Plus, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Copy, Trash2, History, List, NotebookPen, Pencil, Plus, TriangleAlert } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
-import { type ActiveSession, emptySet, readActiveSet, setActiveWeight } from './activeWorkout';
+import { type ActiveSession, editSessionSet, emptySet, readActiveSet, setActiveWeight } from './activeWorkout';
 import type { FitnessStore } from './data';
 import { weightAdvice, weightTargetReps } from './intelligence';
 import { WarmupPanel, WeightSuggestion } from './IntelligencePanels';
@@ -76,7 +76,13 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
   defaultRest?: number;
 }) {
   const [error, setError] = useState('');
-  const [removing, setRemoving] = useState<string>();
+  const [selectedSet, setSelectedSet] = useState<string>();
+  const setMenu = useRef<HTMLDialogElement>(null);
+  const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
+  function cancelHold() {
+    if (hold.current) window.clearTimeout(hold.current.timer);
+    hold.current = null;
+  }
   const [discarding, setDiscarding] = useState(false);
   const queueDialog = useRef<HTMLDialogElement>(null);
   const exerciseHeading = useRef<HTMLHeadingElement>(null);
@@ -95,6 +101,30 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
   const previousSet = completedSet ?? historySet;
   const advice = timed ? undefined : weightAdvice(previousSet, exercise.weightStepKg ?? 2.5);
 
+
+  const selectedIndex = exercise.rows.findIndex(row => row.id === selectedSet);
+  useEffect(() => {
+    setMenu.current?.close();
+    return cancelHold;
+  }, [exercise.id, exercise.name, locked]);
+
+  function openSetMenu(id: string) {
+    cancelHold();
+    if (locked || setMenu.current?.open) return;
+    setSelectedSet(id);
+    setMenu.current?.showModal();
+  }
+
+  function applySetAction(action: 'delete' | 'duplicate') {
+    if (!selectedSet || selectedIndex < 0 || locked) return;
+    const stopRest = action === 'delete' && session.restSetId === selectedSet;
+    if (stopRest) void updateRestNotification();
+    setError('');
+    editExercise(previous => ({
+      ...previous, rows: editSessionSet(previous.rows, selectedSet, action),
+    }), stopRest ? { restUntil: undefined, restSetId: undefined, restStartedAt: undefined } : undefined);
+    setMenu.current?.close();
+  }
 
   function applySuggestedWeight(kg: string) {
     setError('');
@@ -132,7 +162,7 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
       const exercises = previous.exercises.map(item => item.id === exercise.id ? change(item) : item);
       const next = {...previous, ...rest, exercises};
       if (!completeExercise(exercise) && completeExercise(exercises[previous.index])) {
-        const pending = exercises.find(e=>!completeExercise(e));
+        const pending = exercises.find(e=>e.rows.length && !completeExercise(e));
         if (pending) return selectExercise(next, pending.id);
       }
       return next;
@@ -144,13 +174,13 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
     <section className="workout-hero">
       <div className="workout-session-label"><span><Icon name="dumbbell" size={17} /> Aktif oturum</span><small>{session.index + 1} / {session.exercises.length} hareket</small></div>
       <h2 ref={exerciseHeading} tabIndex={-1}>{exercise.name}</h2>
-      <p className="workout-exercise-target">{exercise.sets} set
+      <p className="workout-exercise-target">{exercise.rows.length} set
         {timed ? ' · Süreli' : ` · Hedef ${exercise.target ?? weightTargetReps} tekrar`}
       </p>
       <div className="workout-session-progress">
         <div><small>{done} / {rows.length} set tamamlandı</small>
-          <div className="workout-progress" role="progressbar" aria-label="Antrenman ilerlemesi" aria-valuenow={done} aria-valuemax={rows.length}>
-            <span style={{ width: `${100 * done / rows.length}%` }} />
+          <div className="workout-progress" role="progressbar" aria-label="Antrenman ilerlemesi" aria-valuenow={done} aria-valuemax={rows.length || 1}>
+            <span style={{ width: `${100 * done / (rows.length || 1)}%` }} />
           </div>
         </div>
         <button type="button" className="workout-queue-trigger" aria-haspopup="dialog"
@@ -190,7 +220,7 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
       <div><h2>Setler</h2><small className="workout-set-counter" aria-live="polite">{exerciseDone} / {exercise.rows.length} set tamamlandı</small></div>
       <button type="button" className="workout-round workout-add-set" disabled={locked || exercise.rows.length >= 30}
         onClick={() => editExercise(previous => ({
-          ...previous, rows: [...previous.rows, { ...emptySet(), kg: advice ? '' : previous.rows[0].kg, kgOverride: false }],
+          ...previous, rows: [...previous.rows, { ...emptySet(), kg: advice ? '' : previous.rows[0]?.kg ?? '', kgOverride: false }],
         }))}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <path d="M12 5v14M5 12h14" />
@@ -205,9 +235,31 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
           setError('');
           editExercise(previous => ({ ...previous, rows: previous.rows.map(item => item.id === row.id ? { ...item, ...patch } : item) }), rest);
         }
-        return <div className="workout-set-row" key={row.id} data-state={row.done ? 'complete' : index === current ? 'current' : undefined}>
-          <button className="workout-set-index" type="button" disabled={locked || exercise.rows.length <= 1} aria-label={`${index + 1}. seti kaldır`}
-            title="Seti kaldır" aria-haspopup="dialog" onClick={() => setRemoving(row.id)}>{number}</button>
+        return <div className="workout-set-row" key={row.id} data-state={row.done ? 'complete' : index === current ? 'current' : undefined}
+          onPointerDown={event => {
+            cancelHold();
+            if (locked || !event.isPrimary || event.button !== 0) return;
+            const timer = window.setTimeout(() => openSetMenu(row.id), 500);
+            hold.current = { timer, x: event.clientX, y: event.clientY };
+          }}
+          onPointerMove={event => {
+            const start = hold.current;
+            if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) cancelHold();
+          }}
+          onPointerUp={cancelHold} onPointerCancel={cancelHold} onPointerLeave={cancelHold}
+          onContextMenu={event => {
+            if (locked) return;
+            event.preventDefault();
+            openSetMenu(row.id);
+          }}
+          onClickCapture={event => {
+            if (setMenu.current?.open) {
+              event.preventDefault();
+              event.stopPropagation();
+            }
+          }}>
+          <button className="workout-set-index" type="button" disabled={locked} aria-label={`${index + 1}. set işlemleri`}
+            title="Set işlemleri" aria-haspopup="dialog" onClick={() => openSetMenu(row.id)}>{number}</button>
           <label className="workout-set-field">
             <input aria-label={`Set ${index + 1} kilogram`} type="number" inputMode="decimal" min={0} step="any"
               value={row.kg} readOnly={locked} placeholder="—" onChange={event => {
@@ -275,13 +327,18 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
         selectMovement(id);
       }} />
     </DismissibleDialog>
-    <FormDialog saving={false} open={removing !== undefined} title="Set kaldırılsın mı?" submitLabel="Kaldır" onClose={() => setRemoving(undefined)}
-      onSave={async () => {
-        const rest = removing !== undefined && session.restSetId === removing
-          ? { restUntil: undefined, restSetId: undefined } : undefined;
-        editExercise(previous => ({ ...previous, rows: previous.rows.filter(row => row.id !== removing) }), rest);
-        return true;
-      }}><p>Bu set oturumdan kaldırılacak.</p></FormDialog>
+    <DismissibleDialog ref={setMenu} className="dialog workout-set-menu" aria-label="Set işlemleri"
+      onClose={() => setSelectedSet(undefined)}>
+      <div className="row between">
+        <h2>{selectedIndex + 1}. set</h2>
+        <DialogClose onClick={() => setMenu.current?.close()} />
+      </div>
+      <p>Değişiklikler yalnızca bu antrenman için geçerli.</p>
+      <button type="button" className="secondary" disabled={locked || exercise.rows.length >= 30}
+        onClick={() => applySetAction('duplicate')}><Copy size={18}/>Seti çoğalt</button>
+      <button type="button" className="secondary" disabled={locked}
+        onClick={() => applySetAction('delete')}><Trash2 size={18}/>Seti sil</button>
+    </DismissibleDialog>
     <FormDialog saving={false} open={discarding} title="Oturum iptal edilsin mi?" submitLabel="Oturumu iptal et" onClose={() => setDiscarding(false)}
       onSave={async () => { onDiscard(); return true; }}><p>Tamamlanan setler geçmişte kalır. Açık setler kaldırılır.</p></FormDialog>
   </div>;

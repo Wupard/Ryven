@@ -3,11 +3,11 @@ import { Plus, Trash2, MinusCircle } from 'lucide-react';
 import type { Lift, LiftSet } from './data';
 import { emptySet, readActiveSet, type ActiveSet } from './activeWorkout';
 import { recordedSets } from './trainingMetrics';
-import { sessionStats, type HistoryRecord, type HistoryEdit } from './workoutHistoryModel';
-import { planGroups } from './workoutPlan';
+import { editorLifts, sessionStats, type HistoryRecord, type HistoryEdit } from './workoutHistoryModel';
+import { accountPlan, type PlanDay, planGroups } from './workoutPlan';
 
 type Row = ActiveSet & { number: number; original?: LiftSet; timed: boolean };
-type Exercise = { id: string; original: Lift; rows: Row[] };
+type Exercise = { planKey?: string; planned?: boolean; id: string; original: Lift; rows: Row[] };
 
 function exerciseDraft(lift: Lift): Exercise {
   return {
@@ -26,12 +26,18 @@ function readSet(row: Row) {
   return { ...rest, ...set };
 }
 
-export function HistoryEditor({ record, date, onDirty, save, busy, cancel }: {
-  record: HistoryRecord; date: string; onDirty: () => void; save: (edit: HistoryEdit) => void;
+export function HistoryEditor({ plan, record, date, onDirty, save, busy, cancel }: {
+  plan?: readonly PlanDay[]; record: HistoryRecord; date: string; onDirty: () => void; save: (edit: HistoryEdit) => void;
   busy: boolean; cancel: () => void;
 }) {
-  const { minutes, lifts } = sessionStats(record);
-  const [exercises, setExercises] = useState(() => lifts.map(exerciseDraft));
+  const { minutes } = sessionStats(record);
+  const [initial] = useState(() => editorLifts(record, accountPlan(plan)).map(({ lift, planKey, plannedSets, timed }) => {
+    const draft: Exercise = { ...exerciseDraft(lift), planKey, planned: !!plannedSets };
+    if (plannedSets) draft.rows = Array.from({ length: plannedSets }, (_, i) =>
+      ({ ...emptySet(), number: i + 1, timed: !!timed }));
+    return draft;
+  }));
+  const [exercises, setExercises] = useState(initial);
   const [error, setError] = useState('');
 
   function updateRows(exercise: Exercise, rows: Row[]) {
@@ -54,11 +60,18 @@ export function HistoryEditor({ record, date, onDirty, save, busy, cancel }: {
     if (record.source === 'workouts') {
       edit.minutes = Number(value('minutes')) || undefined;
       try {
-        edit.lifts = exercises.map(({ original, rows, id }) => {
+        const excluded = new Set(record.original.excludedExercises);
+        for (const item of initial) {
+          if (item.planKey && !exercises.some(e => e.id === item.id)) excluded.add(item.planKey);
+        }
+        edit.excludedExercises = [...excluded];
+        edit.lifts = exercises.flatMap(({ original, rows, id, planned }) => {
+          const filled = planned ? rows.filter(row => row.count || row.kg || row.rir !== undefined) : rows;
+          if (planned && !filled.length) return [];
           const name = value(id);
           const group = value(id + '-group');
           if (!name || !group) throw new Error('Hareket adını ve kas grubunu gir.');
-          return { ...original, name, group, sets: rows.map(readSet) };
+          return { ...original, name, group, sets: filled.map(readSet) };
         });
       } catch (err) {
         return invalid((err as Error).message);
@@ -77,13 +90,14 @@ export function HistoryEditor({ record, date, onDirty, save, busy, cancel }: {
         inputMode="numeric" placeholder="—" defaultValue={minutes || ''} /></label>}
     </div>
     {record.source === 'historyLog' && <label>Detay<input name="details" defaultValue={record.original.details} /></label>}
+    {exercises.some(item => item.planned) && <p>Programdan gelen boş setler kaydedilmez. Hareketi çıkarmak için çöp kutusuna dokun. Haftalık programın değişmez.</p>}
     {exercises.map((exercise, i) => {
       const { id, original, rows } = exercise;
       const patch = (row: Row, change: Partial<Row>) =>
         updateRows(exercise, rows.map(item => item === row ? { ...item, ...change } : item));
       return <section className="history-exercise" key={id}>
         <div className="history-heading">
-          <h3>{i + 1}. hareket</h3>
+          <h3>{i + 1}. hareket{exercise.planned && ' · Programdan'}</h3>
           <button type="button" aria-label={`${i + 1}. hareketi sil`} className="danger-action" onClick={() => {
             onDirty();
             setExercises(items => items.filter(item => item !== exercise));
@@ -97,7 +111,7 @@ export function HistoryEditor({ record, date, onDirty, save, busy, cancel }: {
             <b>{number}.</b>
             <label>kg<input aria-label={number + '. set ağırlık'} type="number" inputMode="decimal" min={0} step="any"
               placeholder="—" value={row.kg} onChange={e => patch(row, { kg: e.target.value })}/></label>
-            <label>{row.timed ? 'Saniye' : 'Tekrar'}<input type="number" inputMode="numeric" min={1} required
+            <label>{row.timed ? 'Saniye' : 'Tekrar'}<input type="number" inputMode="numeric" min={1} required={!exercise.planned || !!row.kg || row.rir !== undefined}
               value={row.count} onChange={e => patch(row, { count: e.target.value })}/></label>
             {!row.timed && <label>RIR<input type="number" inputMode="numeric" min={0} max={5} placeholder="—"
               value={row.rir ?? ''} onChange={e => patch(row, { rir: e.target.value === '' ? undefined : Number(e.target.value) })}/></label>}

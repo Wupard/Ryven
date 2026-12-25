@@ -79,3 +79,23 @@ test('deletion and edits ignore Firestore field order but reject changed set dat
   assert.throws(() => changeHistory(snapshot, push), /Stale workout/);
   assert.throws(() => changeHistory(snapshot, push, edit), /Stale workout/);
 });
+
+test('editor merges missing plan slots, keeps alternatives and extras, and remembers removals only for this entry', async () => {
+  const {editorLifts} = await vite.ssrLoadModule('/components/fitness/workoutHistoryModel.ts');
+  const plan = [{id:'p', exercises:[
+    {group:'Karın',options:['Plank'],timedOption:'Plank',sets:3},
+    {group:'Göğüs',options:['Press','Bench Press'],sets:4}
+  ]}];
+  const extra={name:'Curl',group:'Kol',sets:[{number:1,reps:8}]};
+  const entry={...workout,lifts:[...workout.lifts,extra]};
+  const account={fitness:{days:{[date]:{workouts:[entry]}}}};
+  const record=historyRecords(account.fitness.days)[0];
+  const items=editorLifts(record,plan);
+  assert.deepEqual(items.map(x=>x.lift.name),['Plank','Bench Press','Curl']);
+  assert.equal(items[0].timed,true);
+  assert.equal(items[0].plannedSets,3);
+  assert.equal(items[1].lift.sets[0].kg,50);
+  const saved=changeHistory(account,record,{date,title:entry.name,lifts:entry.lifts,excludedExercises:[items[0].planKey]});
+  assert.equal(editorLifts(historyRecords(saved.fitness.days)[0],plan).length,2);
+  assert.equal(editorLifts(record,plan).length,3);
+});
