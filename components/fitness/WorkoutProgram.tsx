@@ -214,7 +214,7 @@ function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly
           {previousSet && <small className="program-set-reference">Bir hafta önce · {setLabel(previousSet)}</small>}
         </form>;
       })}
-      <PreviousSetButton key={name} onLoad={loadPreviousSet} disabled={readOnly || savingSet !== undefined} />
+      <PreviousSetButton key={name} reference={previousSet ? (completedSet ? 'Bu seans' : 'Son antrenman') + ' · ' + setLabel(previousSet) : undefined} onLoad={loadPreviousSet} disabled={readOnly || savingSet !== undefined} />
       <Feedback className="program-set-error" message={error} />
     </div>}</div></div>
   </li>;

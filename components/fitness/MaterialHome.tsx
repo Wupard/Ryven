@@ -1,3 +1,5 @@
+import { HistoryDialog } from './HistoryDialog';
+import { latestCompletedRecord, sessionStats, type HistoryRecord } from './workoutHistoryModel';
 import { SkyPattern } from './SkyPattern';
 import { Welcome, StrengthPanel } from './HomeInsights';
 import { routineTime } from './insights';
@@ -8,7 +10,7 @@ import type { ViewState } from '../../types';
 import { totals, type FitnessStore, type RoutinePeriod } from './data';
 import { postureProgress } from './PostureRoutines';
 import {
-  isWorkoutComplete,
+
   metric,
 } from './trainingMetrics';
 import { accountPlan, planDayIndex } from './workoutPlan';
@@ -145,6 +147,9 @@ export function Home({
   const plan = accountPlan(store.account.workoutPlan);
   const weekday = planDayIndex(date);
   const program = plan[weekday];
+  const [selected, setSelected] = useState<HistoryRecord>();
+  const completed = latestCompletedRecord(today, date, program);
+  const finishedStats = !hasActiveSession && completed ? sessionStats(completed) : undefined;
   const hasProgram = program.exercises.length > 0;
   const setCount = program.exercises.reduce((sum, exercise) => sum + exercise.sets, 0);
   const history = React.useMemo(()=>performanceHistory(store.data.days,date),[store.data.days,date]);
@@ -165,19 +170,24 @@ export function Home({
           <span className="home-chip">
             {hasActiveSession
               ? 'Sürüyor'
-              : isWorkoutComplete(today, program)
+              : completed
                 ? 'Tamamlandı'
                 : hasProgram
                   ? 'Hazır'
                   : 'Dinlenme'}
           </span>
         </div>
-        <h2>{program.name}</h2>
+        <h2>{!hasActiveSession && completed ? completed.title : program.name}</h2>
         <small>
           {program.day}
           {summary.previous ? ' · Son seans ' + summary.previous : ''}
         </small>
-        {hasProgram ? (
+        {finishedStats ? (
+          <div className="home-chips">{finishedStats.lifts.length > 0 && <>
+            <span className="home-chip">{finishedStats.lifts.length} hareket</span>
+            <span className="home-chip">{finishedStats.sets} set</span>
+          </>}</div>
+        ) : hasProgram ? (
           <div className="home-chips">
             <span className="home-chip">{program.exercises.length} hareket</span>
             <span className="home-chip">{setCount} set</span>
@@ -188,12 +198,17 @@ export function Home({
         <button
           type="button"
           className="primary home-launch"
-          onClick={hasProgram || hasActiveSession ? onStart : () => onNavigate('workout')}
+          onClick={() => {
+            if (hasActiveSession) onStart();
+            else if (completed) setSelected(completed);
+            else if (hasProgram) onStart();
+            else onNavigate('workout');
+          }}
         >
-          <Icon name={hasProgram || hasActiveSession ? 'play' : 'calendar'} size={19} />
+          <Icon name={completed && !hasActiveSession ? 'chart' : hasProgram || hasActiveSession ? 'play' : 'calendar'} size={19} />
           {hasActiveSession
             ? 'Antrenmana devam et'
-            : hasProgram
+            : completed ? 'Seans özetini gör' : hasProgram
               ? 'Antrenmana başla'
               : summary.hasPlan
                 ? 'Programı aç'
@@ -260,6 +275,9 @@ export function Home({
         .map((id) => (
           <React.Fragment key={id}>{cards[id]}</React.Fragment>
         ))}
+      {selected && <HistoryDialog record={selected} store={store} date={date} onClose={() => setSelected(undefined)}>
+        {hasProgram && <button type="button" className="secondary" onClick={() => { setSelected(undefined); onStart(); }}>Yeni seans başlat</button>}
+      </HistoryDialog>}
       {customize && <Personalize store={store} close={() => setCustomize(false)} />}
       {meal && <MealEntryDialog quick store={store} date={date} onClose={() => setMeal(false)} />}
     </section>

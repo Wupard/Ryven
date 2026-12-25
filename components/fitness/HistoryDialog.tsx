@@ -5,9 +5,11 @@ import { Trash2 } from 'lucide-react';
 import type { FitnessStore } from './data';
 import { SetBreakdown } from './TrainingInsights';
 import { DialogClose, DismissibleDialog, Icon } from './ui';
-import { recordedSets } from './trainingMetrics';
+import { recordedSets, setLabel } from './trainingMetrics';
 import { HistoryEditor } from './HistoryEditor';
-import { changeHistory, sessionStats, type HistoryEdit, type HistoryRecord } from './workoutHistoryModel';
+import { changeHistory, comparisonRows, previousComparableSession, sessionStats, type HistoryEdit, type HistoryRecord } from './workoutHistoryModel';
+
+const shortDate = (date: string) => new Date(date + 'T12:00:00').toLocaleDateString('tr-TR');
 
 export function HistoryDialog({ record, store, date, onClose, children }: React.PropsWithChildren<{
   record: HistoryRecord; store: FitnessStore; date: string; onClose: () => void;
@@ -78,6 +80,8 @@ export function HistoryDialog({ record, store, date, onClose, children }: React.
     ref.current?.scrollTo(0, 0);
   }
 
+  const [compare, setCompare] = useState(false);
+  const previous = React.useMemo(() => previousComparableSession(store.data.days, record), [store.data.days, record]);
   const { lifts } = sessionStats(record);
   return <DismissibleDialog ref={ref} className="dialog history-dialog" aria-labelledby={title}
     onDismiss={dismiss} onCancel={event => { event.preventDefault(); dismiss(); }}>
@@ -108,6 +112,21 @@ export function HistoryDialog({ record, store, date, onClose, children }: React.
           <h2>{record.title}</h2>
           {children}
         </header>
+        {previous && record.source === 'workouts' && <section className="session-compare">
+          <button type="button" className="secondary" aria-expanded={compare} onClick={() => setCompare(!compare)}>
+            {compare ? 'Karşılaştırmayı kapat' : 'Önceki seansla karşılaştır'}
+          </button>
+          {compare && <>
+            <h3>{record.title} · Seans karşılaştırması</h3>
+            <div className="compare-columns"><strong>Önceki · {shortDate(previous.date)}</strong><strong>Seçili · {shortDate(record.date)}</strong></div>
+            {comparisonRows(previous.original, record.original).map(row => <section key={JSON.stringify([row.group, row.name])}>
+              <h4>{row.name}</h4>
+              <div className="compare-columns">{[row.before, row.after].map((sets, i) => <div key={i}>
+                {sets.length ? sets.map((set, index) => <div key={index}>{set.number}. set · {setLabel(set)}</div>) : 'Bu seansta yok'}
+              </div>)}</div>
+            </section>)}
+          </>}
+        </section>}
         {lifts.map((lift, i) => <section className="history-exercise" key={i}>
           <small>{lift.group}</small>
           <h3>{lift.name}</h3>

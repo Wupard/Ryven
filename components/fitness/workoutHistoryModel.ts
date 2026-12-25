@@ -1,7 +1,7 @@
 import { planDayIndex, workoutMatchesPlan, type PlanDay } from './workoutPlan';
 import equal from 'fast-deep-equal';
-import type { Day, FitnessStore, Lift, WorkoutEntry } from './data';
-import { recordedLifts, recordedSets, recordedWorkouts } from './trainingMetrics';
+import type { Day, FitnessStore, Lift, LiftSet, WorkoutEntry } from './data';
+import { isWorkoutComplete, movementKey, recordedLifts, recordedSets, recordedWorkouts } from './trainingMetrics';
 
 type Account = FitnessStore['account'];
 type Log = NonNullable<Account['historyLog']>[number];
@@ -120,4 +120,44 @@ export function changeHistory(account: Account, record: HistoryRecord, edit?: Hi
     }
   }
   return { fitness: { ...account.fitness, days } };
+}
+
+type SessionRecord = Extract<HistoryRecord, { source: 'workouts' }>;
+
+export function latestCompletedRecord(day: Day | undefined, date: string, program: PlanDay) {
+  const records = historyRecords({ [date]: day ?? {} }).reverse();
+  const completed = records.filter(record => record.source === 'workouts' &&
+    isWorkoutComplete({ workouts: [record.original] }, program));
+  return completed.find(record => record.source === 'workouts' && workoutMatchesPlan(record.original, program))
+    ?? completed[0] ?? records.find(record => record.source === 'workout');
+}
+
+export function previousComparableSession(days: Account['fitness']['days'], record: HistoryRecord): SessionRecord | undefined {
+  if (record.source !== 'workouts' || record.original.completed === false) return;
+  const current = record.original;
+  for (const date of Object.keys(days ?? {}).filter(day => day <= record.date).sort().reverse()) {
+    const workouts = recordedWorkouts(days?.[date]);
+    const end = date === record.date ? workouts.findIndex(item => item.id === record.id) : workouts.length;
+    for (let i = end - 1; i >= 0; i--) {
+      const item = workouts[i];
+      if (item.inProgress || item.completed === false || !recordedLifts(item).some(lift => recordedSets(lift).length)) continue;
+      const matches = current.programId && item.programId ? current.programId === item.programId
+        : current.name && current.name === item.name;
+      if (matches) return { id: item.id, date, source: 'workouts', title: item.name, original: item };
+    }
+  }
+}
+
+export function comparisonRows(previous: WorkoutEntry, current: WorkoutEntry) {
+  type Row = { name: string; group: string; before: LiftSet[]; after: LiftSet[] };
+  const rows = new Map<string, Row>();
+  for (const [side, workout] of [['after', current], ['before', previous]] as const) {
+    for (const lift of recordedLifts(workout)) {
+      const key = movementKey(lift);
+      const row = rows.get(key) ?? { name: lift.name, group: lift.group, before: [], after: [] } as Row;
+      row[side].push(...recordedSets(lift));
+      rows.set(key, row);
+    }
+  }
+  return [...rows.values()].filter(row => row.before.length || row.after.length);
 }

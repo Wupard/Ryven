@@ -8,13 +8,13 @@ import { type ActiveSession, editSessionSet, emptySet, readActiveSet, setActiveW
 import type { FitnessStore } from './data';
 import { weightAdvice, weightTargetReps } from './intelligence';
 import { WarmupPanel, WeightSuggestion } from './IntelligencePanels';
-import { previousExerciseSet, recordedNumber } from './trainingMetrics';
+import { previousExerciseSet, recordedNumber, setLabel } from './trainingMetrics';
 import { armRestSound, restSecondsSetting, updateRestNotification } from './restNotification';
 import { RestCountdown, RestPermissionNotice } from './RestAlert';
 import { DialogClose, DismissibleDialog, Feedback, FormDialog, Icon } from './ui';
 
-export function PreviousSetButton({ disabled, onLoad }: {
-  disabled?: boolean; onLoad: () => string | undefined;
+export function PreviousSetButton({ disabled, reference, onLoad }: {
+  disabled?: boolean; reference?: string; onLoad: () => string | undefined;
 }) {
   const [message, setMessage] = useState('');
   const reset = useRef<number | undefined>(undefined);
@@ -28,7 +28,7 @@ export function PreviousSetButton({ disabled, onLoad }: {
       if (warning) reset.current = window.setTimeout(() => setMessage(''), 2500);
     }}>
       {message ? <TriangleAlert size={20} aria-hidden="true" /> : <History size={20} aria-hidden="true" />}
-      <span>{message || 'Bir önceki seti yükle'}</span>
+      <span>{message || (reference ? reference + ' · Yükle' : 'Bir önceki seti yükle')}</span>
     </button>
     <span className="sr-only" role="status">{message}</span>
   </div>;
@@ -297,7 +297,7 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
       })}
     </div>
     <PreviousSetButton key={JSON.stringify([exercise.id, exercise.name])}
-      disabled={locked || busy} onLoad={loadPreviousSet} />
+      disabled={locked || busy} reference={previousSet ? (completedSet ? 'Bu seans' : 'Son antrenman') + ' · ' + setLabel(previousSet) : undefined} onLoad={loadPreviousSet} />
     <div className="workout-set-footer">
       <nav className="workout-stepper" aria-label="Hareketler arasında gezin">
         <button type="button" aria-label="Önceki hareket" disabled={!session.index} onClick={() => selectMovement(session.exercises[session.index - 1]?.id)}>

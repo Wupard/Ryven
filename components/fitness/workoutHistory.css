@@ -199,3 +199,10 @@ html:has(.history-dialog[open]) { overflow: hidden; }
 .history-confirm { padding: 12px 0; }
 .wfit-design .history-confirm p { color: var(--muted); margin: 12px 0; }
 .wfit-design .history-dialog p[role=alert] { color: var(--md-error); margin: 8px 0; }
+
+.session-compare { margin-block: 16px; }
+.session-compare > button { width: 100%; }
+.session-compare h3 { margin-block: 16px 10px; }
+.session-compare section { padding-block: 10px; border-bottom: 1px solid var(--border); }
+.session-compare h4 { margin: 0 0 6px; }
+.compare-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: 14px; overflow-wrap: anywhere; }

@@ -99,3 +99,28 @@ test('editor merges missing plan slots, keeps alternatives and extras, and remem
   assert.equal(editorLifts(historyRecords(saved.fitness.days)[0],plan).length,2);
   assert.equal(editorLifts(record,plan).length,3);
 });
+
+test('session comparison skips drafts and separates exercise variants', async () => {
+  const { latestCompletedRecord, previousComparableSession, comparisonRows } =
+    await vite.ssrLoadModule('/components/fitness/workoutHistoryModel.ts');
+  const old = { ...workout, id: 'old' };
+  const current = { ...workout, id: 'current', lifts: [
+    { ...workout.lifts[0], sets: [{ number: 1, kg: 50, reps: 9 }] },
+    { name: 'Plank', group: 'Karın', sets: [{ number: 1, seconds: 30 }] }
+  ] };
+  const history = { [prior]: { workouts: [old] }, [date]: { workouts: [
+    { ...old, id: 'partial', completed: false }, { ...old, id: 'different', programId: 'b' }, current,
+    { ...old, id: 'later', inProgress: true }
+  ] } };
+  const selected = latestCompletedRecord(history[date], date, { id: 'p', name: 'Push', exercises: [] });
+  assert.equal(selected.id, 'current');
+  assert.equal(previousComparableSession(history, selected).id, 'old');
+  const rows = comparisonRows(old, current);
+  assert.equal(rows[0].before[0].reps, 8);
+  assert.equal(rows[0].after[0].reps, 9);
+  assert.deepEqual(rows[1].before, []);
+  assert.equal(rows[1].after[0].seconds, 30);
+  assert.equal(previousComparableSession({ [date]: { workouts: [current] } }, selected), undefined);
+  assert.equal(previousComparableSession({ [date]: { workouts: [old, current] } }, selected).id, 'old');
+  assert.equal(latestCompletedRecord({ workout: legacy }, date, { exercises: [] }).source, 'workout');
+});

@@ -12,6 +12,7 @@ on:
       - 'package*.json'
       - '.github/workflows/android.yml'
   push:
+    branches: [release/android-1.5.0]
     tags:
       - 'android-v*'
 
@@ -44,31 +45,32 @@ jobs:
       - run: npm run build
       - name: Prepare Android sources
         env:
-          RYVEN_GOOGLE_SERVICES_JSON: ${{ github.ref_type == 'tag' && secrets.RYVEN_GOOGLE_SERVICES_JSON || '' }}
+          RYVEN_GOOGLE_SERVICES_JSON: ${{ github.event_name == 'push' && secrets.RYVEN_GOOGLE_SERVICES_JSON || '' }}
         shell: bash
         run: |
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             test -n "$RYVEN_GOOGLE_SERVICES_JSON"
-            export RYVEN_ANDROID_VERSION="${GITHUB_REF_NAME#android-v}"
+            version="${GITHUB_REF_NAME#release/android-}"
+            export RYVEN_ANDROID_VERSION="${version#android-v}"
           fi
           npm run android:prepare
       - name: Build test APK
-        if: github.ref_type != 'tag'
+        if: github.event_name == 'pull_request'
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
       - name: Save test APK
-        if: github.ref_type != 'tag'
+        if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: ryven-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Build release APK
-        if: github.ref_type == 'tag'
+        if: github.event_name == 'push'
         working-directory: android
         run: ./gradlew --no-daemon assembleRelease
       - name: Sign and verify release APK
-        if: github.ref_type == 'tag'
+        if: github.event_name == 'push'
         env:
           KEYSTORE_BASE64: ${{ secrets.RYVEN_ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.RYVEN_ANDROID_KEYSTORE_PASSWORD }}
@@ -88,14 +90,15 @@ jobs:
           grep -F 'f9984fc297ecf9f39ee0536167fbdd149bd67af45df90c7ac2900e0dd3a32a47' signer.txt
           "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 Ryven.apk
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging Ryven.apk | tee badging.txt
-          version="${GITHUB_REF_NAME#android-v}"
+          version="${GITHUB_REF_NAME#release/android-}"
+          version="${version#android-v}"
           IFS=. read -r major minor patch <<< "$version"
           code=$((major*1000000+minor*1000+patch))
           grep -F "package: name='xyz.wupard.ryven' versionCode='$code' versionName='$version'" badging.txt
           unzip -tq Ryven.apk
           sha256sum Ryven.apk > Ryven.apk.sha256
       - name: Save signed APK
-        if: github.ref_type == 'tag'
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
           name: ryven-android-release
@@ -105,7 +108,7 @@ jobs:
           if-no-files-found: error
 
   install-test:
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'push'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -140,7 +143,7 @@ jobs:
           script: bash scripts/verify-android-upgrade.sh Ryven.apk previous/Ryven.apk
 
   release:
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'push'
     needs: install-test
     runs-on: ubuntu-latest
     permissions:
@@ -151,9 +154,28 @@ jobs:
         with:
           name: ryven-android-release
       - name: Create draft GitHub release
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" Ryven.apk Ryven.apk.sha256 \
             --repo "$GITHUB_REPOSITORY" --verify-tag --notes-file "releases/$GITHUB_REF_NAME.md" --draft \
             --title "Ryven Android ${GITHUB_REF_NAME#android-v}"
+
+      - name: Publish tested Android 1.5.0
+        if: github.ref == 'refs/heads/release/android-1.5.0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=android-v1.5.0
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = android-v1.4.1
+          sha256sum -c Ryven.apk.sha256
+          gh release create "$tag" Ryven.apk Ryven.apk.sha256 --target "$GITHUB_SHA" --draft \
+            --notes-file "releases/$tag.md" --title "Ryven Android 1.5.0"
+          gh release download "$tag" --pattern Ryven.apk --pattern Ryven.apk.sha256 --dir verified-release
+          (cd verified-release && sha256sum -c Ryven.apk.sha256)
+          cmp Ryven.apk verified-release/Ryven.apk
+          gh release edit "$tag" --draft=false --latest
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$tag"
