@@ -157,11 +157,20 @@ export function postureProgress(account: Account, day: Day, date = dayKey()) {
   return slots.map((period) => {
     const steps = postureRoutine(account, period, date);
     const counts = steps.map(x => completedSets(day, period, x));
+    const secondsLeft = steps.reduce((seconds, step, i) => {
+      const left = Math.max(0, step.sets - counts[i]);
+      return seconds + (left ? estimate({ ...step, sets: left }) : 0);
+    }, 0);
     const done = steps.filter((x, i) => counts[i] === x.sets).length;
     const sets = counts.reduce((n, count) => n + count, 0);
     const target = steps.reduce((n, x) => n + x.sets, 0);
-    return { period, steps, done, sets, target, total: steps.length, complete: steps.length > 0 && done === steps.length };
+    return { period, steps, done, sets, target, secondsLeft, total: steps.length, complete: steps.length > 0 && done === steps.length };
   });
+}
+export function nextRoutine(rows: ReturnType<typeof postureProgress>, current: RoutinePeriod, hasDraft: (p: RoutinePeriod) => boolean) {
+  const pending = rows.filter(row => row.total && !row.complete);
+  return pending.find(row => row.sets > 0 || hasDraft(row.period))
+    ?? pending.find(row => row.period === current) ?? pending[0];
 }
 export function percentage(done: number, total: number) {
   return total ? Math.round((done * 100) / total) : undefined;

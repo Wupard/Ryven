@@ -385,3 +385,9 @@ html:has(.expressive-sheet[open]) { overflow: hidden; }
   white-space: normal; overflow-wrap:anywhere; line-height:1.08; text-align:center;
 }
 .wfit-design .expressive-navigation .dockrow button:only-child { flex-basis:128px; width:128px; }
+
+@supports (backdrop-filter: blur(12px)) {
+  .wfit-design .expressive-navigation .expressive-dock { background: color-mix(in srgb, var(--nav-high) 90%, transparent); backdrop-filter: blur(12px); }
+}
+.wfit-design .expressive-navigation .dockrow [aria-current=page] .dock-indicator { background: var(--md-primary); color: var(--md-on-primary); }
+.wfit-design .expressive-navigation .dockrow [aria-current=page] .dock-label { font-weight: 750; }

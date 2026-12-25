@@ -1,6 +1,6 @@
 import { HistoryDialog } from './HistoryDialog';
 import { latestCompletedRecord, sessionStats, type HistoryRecord } from './workoutHistoryModel';
-import { SkyPattern } from './SkyPattern';
+import { Check, ChevronRight, Play } from 'lucide-react';
 import { Welcome, StrengthPanel } from './HomeInsights';
 import { routineTime } from './insights';
 import {performanceHistory} from './performance';
@@ -19,9 +19,9 @@ import './materialHome.css';
 import { daily, layout, nutritionStatus, type CardId } from './dashboardModel';
 import { Personalize, PeriodSummary } from './DashboardCards';
 import { MealEntryDialog } from './Nutrition';
-import { periods, postureStats } from './postureModel';
+import { nextRoutine, periods, postureStats } from './postureModel';
 import { readWorkoutDraft, workoutDraftScope } from './workoutDraft';
-import { RoutineList } from './RoutineUI';
+import { PeriodIcon, RoutineList } from './RoutineUI';
 import { percentLabel } from './PostureRoutines';
 import { shiftDate } from './trainingMetrics';
 
@@ -40,8 +40,11 @@ function HomePosture({
   const routines = postureProgress(store.account, day, date);
   const stats = React.useMemo(() => postureStats(store.account, date), [store.account, date]);
   const scheduled = routines.filter((x) => x.total).length;
-  let next = '';
-  for (let offset = 0; offset <= 7 && !next; offset++) {
+  const scope = workoutDraftScope(store.userId, store.account.resetId);
+  const hasDraft = (item: RoutinePeriod) => Boolean(readWorkoutDraft(scope + ':posture:' + date + ':' + item));
+  const primary = nextRoutine(routines, routineTime(new Date().getHours()), hasDraft);
+  let next = primary ? 'Bugün · ' + periods[primary.period] : '';
+  for (let offset = 1; offset <= 7 && !next; offset++) {
     const key = shiftDate(date, offset);
     const pending = postureProgress(store.account, store.data.days?.[key] ?? {}, key).find(
       (x) => x.total && !x.complete,
@@ -52,7 +55,7 @@ function HomePosture({
   const done = routines.reduce((sum, routine) => sum + routine.sets, 0);
   const total = routines.reduce((sum, routine) => sum + routine.target, 0);
   const percent = total ? Math.round((100 * done) / total) : 0;
-  const partial = period && readWorkoutDraft(workoutDraftScope(store.userId, store.account.resetId) + ':posture:' + date + ':' + period);
+  const partial = period && hasDraft(period);
   const selected = routines.find((routine) => routine.period === period);
   const disabled = store.saving || store.status !== 'ready';
 
@@ -68,24 +71,20 @@ function HomePosture({
           Postür merkezi <Icon name="chevron" size={15} />
         </button>
       </div>
-      <div className="home-routine-actions">
-        {routines.map(({ period: item, done, total }) => (
-          <button
-            key={item}
-            data-sky={item} data-now={item === routineTime(new Date().getHours())}
-            type="button"
-            aria-haspopup="dialog"
-            data-complete={total > 0 && done === total}
-            onClick={(event) => {
-              event.currentTarget.focus({ preventScroll: true });
-              setPeriod(item);
-            }}
-          >
-            <SkyPattern evening={item === 'evening'} />
-            <b>{periods[item]}{total > 0 && done === total && " ✓"}</b>
-            <small>{total ? done + '/' + total + ' hareket' : 'Dinlenme'}</small>
-          </button>
-        ))}
+      <div className="routine-agenda">
+        {routines.map(row => {
+          const preferred = row.period === primary?.period;
+          const started = row.sets > 0 || hasDraft(row.period);
+          const state = row.complete ? 'Tamamlandı' : !row.total ? 'Dinlenme'
+            : (started ? 'Devam et' : 'Başlat') + ' · ≈ ' + Math.ceil(row.secondsLeft / 60) + ' dk';
+          return <button key={row.period} type="button" data-featured={preferred}
+            aria-haspopup={preferred ? undefined : 'dialog'} disabled={preferred && disabled}
+            onClick={() => preferred ? start(row.period) : setPeriod(row.period)}>
+            <PeriodIcon period={row.period}/>
+            <span><b>{periods[row.period]}</b><small>{state}</small></span>
+            {row.complete ? <Check size={18}/> : preferred ? <Play size={18}/> : <ChevronRight size={18}/>}
+          </button>;
+        })}
       </div>
       <div className="home-posture-summary">
         <small>{total ? 'Bugün %' + percent : 'Dinlenme'} · Hafta {percentLabel(stats.weekly)}</small>
@@ -109,7 +108,7 @@ function HomePosture({
             <RoutineList store={store} date={date} period={period} steps={selected.steps} />
             {!!selected.total && selected.done < selected.total && (
               <button className="primary" disabled={disabled} onClick={() => start(period)}>
-                {selected.done || partial ? 'Devam et' : 'Rutini başlat'}
+                {selected.sets || partial ? 'Devam et' : 'Rutini başlat'}
               </button>
             )}
             <Feedback message={store.error} />

@@ -223,6 +223,19 @@ export function AccountSettings({ user, settings, store }: { user: User; setting
 function NoteCard({ note, ready, onEdit, onActions, onToggle }: {
   note: StickyNote; ready: boolean; onEdit: () => void; onActions: () => void; onToggle: (id: string) => void;
 }) {
+  const preview = useRef<HTMLParagraphElement>(null);
+  const [clipped, setClipped] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const items = note.items ?? [];
+  useLayoutEffect(() => {
+    const node = preview.current;
+    if (!node) return;
+    const measure = () => setClipped(node.scrollHeight > node.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [note.text, note.kind]);
   const press = useRef<{ timer: number; x: number; y: number } | undefined>(undefined);
   const longPressed = useRef(false);
 
@@ -256,13 +269,16 @@ function NoteCard({ note, ready, onEdit, onActions, onToggle }: {
         cancelPress();
         if (ready) { longPressed.current = true; onActions(); }
       }}>
-      <h2>{note.title}</h2>{note.kind !== 'checklist' && <p>{note.text}</p>}
+      <h2>{note.title}</h2>{note.kind !== 'checklist' && note.text && <p ref={preview}>{note.text}</p>}
     </button>
+    {note.kind !== 'checklist' && clipped && <button className="note-more" onClick={onEdit}>Devamını oku</button>}
     {note.kind === 'checklist' && <div className="ef-note-items">
-      {(note.items ?? []).map(item => <label key={item.id} className="ef-note-item" data-done={item.done}>
+      {(expanded ? items : items.slice(0, 2)).map(item => <label key={item.id} className="ef-note-item" data-done={item.done}>
         <input type="checkbox" checked={item.done} disabled={!ready} onChange={() => onToggle(item.id)} />
         <span>{item.text}</span>
       </label>)}
+      {items.length > 2 && <button type="button" className="note-more" aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}>{expanded ? 'Daha az göster' : (items.length - 2) + ' madde daha'}</button>}
       <small>{(note.items ?? []).filter(item => item.done).length} / {(note.items ?? []).length} tamamlandı</small>
     </div>}
     <div className="ef-note-foot">

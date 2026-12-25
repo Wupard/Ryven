@@ -12,7 +12,7 @@ on:
       - 'package*.json'
       - '.github/workflows/android.yml'
   push:
-    branches: [release/android-1.5.0]
+    branches: [release/android-1.6.0]
     tags:
       - 'android-v*'
 
@@ -162,18 +162,18 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --verify-tag --notes-file "releases/$GITHUB_REF_NAME.md" --draft \
             --title "Ryven Android ${GITHUB_REF_NAME#android-v}"
 
-      - name: Publish tested Android 1.5.0
-        if: github.ref == 'refs/heads/release/android-1.5.0'
+      - name: Publish tested Android 1.6.0
+        if: github.ref == 'refs/heads/release/android-1.6.0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=android-v1.5.0
+          tag=android-v1.6.0
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$GITHUB_SHA"
-          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = android-v1.4.1
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = android-v1.5.0
           sha256sum -c Ryven.apk.sha256
           gh release create "$tag" Ryven.apk Ryven.apk.sha256 --target "$GITHUB_SHA" --draft \
-            --notes-file "releases/$tag.md" --title "Ryven Android 1.5.0"
+            --notes-file "releases/$tag.md" --title "Ryven Android 1.6.0"
           gh release download "$tag" --pattern Ryven.apk --pattern Ryven.apk.sha256 --dir verified-release
           (cd verified-release && sha256sum -c Ryven.apk.sha256)
           cmp Ryven.apk verified-release/Ryven.apk

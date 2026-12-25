@@ -8,7 +8,7 @@ const artwork: Partial<Record<ViewState | 'other', React.ReactNode>> = {
   progress: <path d="M3 3v18h18M7 15v-5m5 5V5m5 10V8" />,
   nutrition: <path d="M3 3v6a3 3 0 0 0 6 0V3M6 3v18M19 3c-5 3-5 10 0 10v8V3" />,
   dashboard: <path d="m3 10 9-7 9 7v11H3zM9 21v-8h6v8" />,
-  posture: <><circle cx="12" cy="4.5" r="2.25" /><path d="M4 7q8 6 16 0M12 10v4l-4 7m4-7 4 7" /></>,
+  posture: <><circle cx="12" cy="4.5" r="2" /><path d="M4 8.5c2.8 1.2 5.4 1.7 8 1.7s5.2-.5 8-1.7M10.6 10.2l.5 4.8-2.8 6m5.1-10.8-.5 4.8 2.8 6" /></>,
   calculator: <><rect x="5" y="2" width="14" height="20" rx="3" /><path d="M8 6h8m-8 5h1m3 0h1m3 0h1m-9 5h1m3 0h1m3 0h1" /></>,
   notes: <><rect x="4" y="3" width="16" height="18" rx="3" /><path d="M8 8h8m-8 4h8m-8 4h5" /></>,
   notifications: <path d="M6 9a6 6 0 0 1 12 0c0 6 2 6 2 9H4c0-3 2-3 2-9m4 12h4" />,

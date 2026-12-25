@@ -110,3 +110,9 @@
 .wfit-design[data-theme=dark] :is(.ef-note,.ef-tones button)[data-tone='5']{background:#324130;color:#e4efda}
 .ef-note-grid .ef-note { display:flex;width:100%;box-sizing:border-box }
 @media(max-width:340px){.ef-note-grid{columns:1}}
+
+.ef-note-grid { columns: auto; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 160px),1fr)); align-items: start; gap: 10px; }
+.ef-note-grid .ef-note { margin: 0; min-width: 0; height: auto; }
+.wfit-design .ef-note-open p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.wfit-design .ef-note h2 { margin-bottom: 3px; }
+.wfit-design .ef-note .note-more { background: transparent; color: inherit; border: 0; padding: 5px 0; text-align: start; text-decoration: underline; font-size: .85rem; }

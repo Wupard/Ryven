@@ -408,3 +408,12 @@
 .wfit-design .home-routine-dialog > button { width: 100%; min-height: 48px; }
 
 .wfit-design .material-home .home-nutrients progress { height: 4px; margin: 2px 0; }
+
+.routine-agenda { display: grid; gap: 6px; }
+.wfit-design .routine-agenda button {
+  display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center;
+  gap: 12px; min-height: 58px; padding: 8px 14px; width: 100%; text-align: start;
+  color: var(--nav-ink); background: var(--nav-surface); border: 1px solid var(--nav-outline); border-radius: 16px;
+}
+.wfit-design .routine-agenda button[data-featured=true] { background: var(--nav-container); color: var(--nav-oncontainer); border-color: transparent; }
+.routine-agenda small { display: block; font-size: .82rem; margin-top: 2px; }

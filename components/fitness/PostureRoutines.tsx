@@ -9,6 +9,7 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { dateLabel, type RoutinePeriod } from './data';
 import {
+  nextRoutine,
   periods,
   slots,
   weekdays,
@@ -73,8 +74,9 @@ export function Posture({
       notice('Bildirim izni kontrol edilemedi.');
     }
   }
-  const pending = counts.filter(routine => routine.total && !routine.complete);
-  const next = pending.find(routine => routine.done || readWorkoutDraft(scope + ':posture:' + date + ':' + routine.period)) ?? pending[0];
+  const hasDraft = (period: RoutinePeriod) => Boolean(readWorkoutDraft(scope + ':posture:' + date + ':' + period));
+  const next = nextRoutine(counts, routineTime(new Date().getHours()), hasDraft);
+  const ordered = next ? [next, ...counts.filter(row => row !== next)] : counts;
   const remaining = counts.reduce((seconds, routine) => {
     return seconds + routine.steps.reduce((n, step) => {
       const left = step.sets - completedSets(day, routine.period, step);
@@ -113,16 +115,16 @@ export function Posture({
           </div>
         </div>
       </section>
-      {counts.map(({ period, steps, done, total, complete, sets, target }) => {
-        const partial = readWorkoutDraft(scope + ':posture:' + date + ':' + period);
-        const minutes = Math.ceil(steps.reduce((n, step) => n + estimate(step), 0) / 60);
+      {ordered.map(({ period, steps, done, total, complete, sets, target, secondsLeft }) => {
+        const partial = hasDraft(period);
+        const minutes = Math.ceil(secondsLeft / 60);
         return (
           <article className="routine-card" key={period} data-sky={period} data-now={period === routineTime(new Date().getHours())} data-next={period === next?.period}>
             <div className="routine-heading">
               <PeriodIcon period={period}/>
               <div>
                 <h2>{periods[period]} rutini</h2>
-                <small>{total ? minutes + ' dk · ' + done + '/' + total + ' hareket · ' + sets + '/' + target + ' set' : 'Dinlenme'}</small>
+                <small>{total ? (complete ? 'Tamamlandı' : '≈ ' + minutes + ' dk kaldı') + ' · ' + done + '/' + total + ' hareket · ' + sets + '/' + target + ' set' : 'Dinlenme'}</small>
               </div>
               <button className="routine-icon" disabled={disabled} aria-label={periods[period] + ' rutinini düzenle'}
                 onClick={() => edit({ period, index: planDayIndex(date) })}><Pencil size={18}/></button>
@@ -135,7 +137,7 @@ export function Posture({
                 <button type="button" className="primary routine-action" onClick={() => start(period)}>
                   <SkyPattern evening={period === 'evening'} />
                   <span><Play size={16} fill="currentColor" aria-hidden="true"/></span>
-                  {done || partial ? 'Devam et' : 'Rutini başlat'}
+                  {sets || partial ? 'Devam et · ' + periods[period] : 'Rutini başlat'}
                 </button>}
               <details className="routine-preview">
                 <summary>Hareketleri incele <ChevronDown size={18}/></summary>

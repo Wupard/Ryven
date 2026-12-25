@@ -289,3 +289,7 @@
   .routine-focus { margin-top: 10px; }
   .wfit-design .routine-focus h2 { margin-block: 4px; }
 }
+
+.wfit-design .routine-card[data-next=true] { border-inline-start: 3px solid var(--md-primary); }
+.wfit-design .routine-card[data-next=false] .routine-action { box-shadow: none; }
+.wfit-design .routine-focus [role=timer] { font-size: clamp(2.8rem, 12vw, 4.5rem); line-height: 1.05; font-variant-numeric: tabular-nums; }

@@ -193,3 +193,18 @@ for (const target of [date, '2026-06-30']) {
     assert.deepEqual(days[target].postureRoutines.morning,[20]);
   });
 }
+
+test('resume a partly recorded set before the current time slot and skip completed routines', async () => {
+  const { nextRoutine, postureProgress, estimate } = await load('postureModel.ts');
+  const day = { postureSessions: { morning: { steps: templates.morning }, evening: { steps: templates.evening } },
+    postureSets: { evening: { [templates.evening[0].exercise]: 1 } } };
+  const account = { fitness: { days: { [date]: day } } };
+  const rows = postureProgress(account, day, date);
+  assert.equal(nextRoutine(rows, 'morning', () => false).period, 'evening');
+  const evening = rows.find(row => row.period === 'evening');
+  assert.ok(evening.secondsLeft < evening.steps.reduce((sum, step) => sum + estimate(step), 0));
+  assert.equal(nextRoutine(rows.map(row => ({ ...row, complete: true })), 'evening', () => true), undefined);
+  const fresh = rows.map(row => ({ ...row, sets: 0 }));
+  assert.equal(nextRoutine(fresh, 'morning', p => p === 'evening').period, 'evening');
+  assert.equal(nextRoutine(fresh, 'morning', () => false).period, 'morning');
+});
