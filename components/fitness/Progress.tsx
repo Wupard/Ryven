@@ -5,7 +5,7 @@ import { type ActiveSession, saveWorkoutEntry, workoutEntry } from './activeWork
 import { matchesMuscleGroup, muscleVolume } from './intelligence';
 import { ranges, savedRange } from './progressPreferences';
 import { dateLabel } from './progressSeries';
-import { filterDays, sessionChoices } from './insights';
+import { filterDays, sessionChoices, sessionType } from './insights';
 import { shiftDate } from './trainingMetrics';
 import './refresh.css';
 import { metric, setLabel } from './trainingMetrics';
@@ -225,8 +225,10 @@ function Muscles({ days, date, plan, group, selectGroup, openMovement }: {
       {invalid ? <p role="alert">Bugünü aşmayan geçerli bir tarih aralığı seç.</p> : <>
         <small>{from ? dateLabel(from) : 'İlk kayıt'} – {dateLabel(through)}</small>
         <select aria-label="Seans seç" disabled={!choices.length} value={session?.key ?? ''} onChange={e=>{setSelected(e.target.value);selectGroup('');}}>
-          <option value="">Tüm seanslar ({choices.length})</option>
-          {choices.map(c=><option key={c.key} value={c.key}>{dateLabel(c.date)} · {c.workout.name} #{c.index+1} · {c.moves} hareket · {c.count} set{c.workout.inProgress?' · Sürüyor':''}</option>)}
+          <option value="">Tüm seanslar</option>
+          {choices.map(({ key, date, workout }) => (
+            <option key={key} value={key}>{dateLabel(date)} · {sessionType(workout.name)}</option>
+          ))}
         </select>
         {!choices.length && <p>Bu dönemde kaydedilmiş çalışma seti yok.</p>}
       </>}

@@ -6,9 +6,34 @@ export function sessionChoices(days: Record<string,Day>, from: string, through: 
   return Object.keys(days).filter(d => d >= from && d <= through).sort().reverse().flatMap(date =>
     recordedWorkouts(days[date]).map((workout,index) => {
       const sets = recordedLifts(workout).map(validWorkingSets).filter(rows => rows.length);
-      return { date, workout, key: JSON.stringify([date, workout.id ?? index]), index,
-        moves: sets.length, count: sets.reduce((n, rows) => n + rows.length, 0) };
+      return { date, workout, key: JSON.stringify([date, workout.id ?? index]),
+        count: sets.reduce((n, rows) => n + rows.length, 0) };
     }).filter(item => item.count).reverse());
+}
+
+const sessionTypes: Record<string, string> = {
+  upper: 'Upper',
+  'üst vücut': 'Upper',
+  'üst vücut (upper)': 'Upper',
+  lower: 'Lower',
+  'alt vücut': 'Lower',
+  'alt vücut (lower)': 'Lower',
+  push: 'Push',
+  itiş: 'Push',
+  'push (itiş)': 'Push',
+  pull: 'Pull',
+  çekiş: 'Pull',
+  'pull (çekiş)': 'Pull',
+  legs: 'Legs',
+  bacak: 'Legs',
+  'legs (bacak)': 'Legs',
+};
+
+export function sessionType(name?: string) {
+  const title = name?.trim();
+  if (!title) return 'Antrenman';
+  const key = title.toLocaleLowerCase('tr').replace(/ı/g, 'i');
+  return Object.hasOwn(sessionTypes, key) ? sessionTypes[key] : title;
 }
 
 export function filterDays(choices: ReturnType<typeof sessionChoices>, selected: string) {
