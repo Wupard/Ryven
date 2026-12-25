@@ -1,3 +1,4 @@
+import equal from 'fast-deep-equal';
 import React, { useState } from 'react';
 import { FitnessStore } from './data';
 import { Feedback, FormDialog, Icon } from './ui';
@@ -104,7 +105,7 @@ export function ProgramEditor({ store, selected, initialExercise, onClose }: {
       return store.updateAccount(previous => {
         if (!focused) return { workoutPlan: plan };
         const latest = accountPlan(previous.workoutPlan);
-        if (JSON.stringify(latest[selected]) !== JSON.stringify(originalPlan[selected])) {
+        if (!equal(latest[selected], originalPlan[selected])) {
           throw new Error('Program day changed before saving');
         }
         return { workoutPlan: latest.map((day, index) => index === selected ? plan[selected] : day) };

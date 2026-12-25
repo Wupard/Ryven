@@ -111,14 +111,14 @@ export function accountPlan(plan?: readonly PlanDay[]) {
   return withRearDelts(weeklyPlan.map((fallback, index) => {
     const day = plan[index];
     const exercises = saved[index];
-    const id = typeof day?.id === 'string' ? day.id : undefined;
+    const identity = typeof day?.id === 'string' ? { id: day.id } : {};
     if (!exercises) return fallback;
     const restore = fallback.exercises.length > 0 && exercises.length === 0
       && (day.exercises.length > 0 || (sundayOnly && day.restDay !== true));
-    if (restore) return { ...fallback, id };
+    if (restore) return { ...fallback, ...identity };
     const name = typeof day.name === 'string' && day.name.trim()
       ? day.name : exercises.length ? 'Antrenman' : 'Dinlenme';
-    return { id, day: fallback.day, name, exercises, restDay: day.restDay };
+    return { ...identity, day: fallback.day, name, exercises, ...(day.restDay === true ? { restDay: true as const } : {}) };
   }));
 }
 
@@ -136,16 +136,21 @@ function readExercise(exercise: Partial<PlannedExercise> | null): PlannedExercis
   const options = [...new Set(names.filter(name => typeof name === 'string' && name.trim()))];
   if (typeof group !== 'string' || !group.trim() || options.length === 0) return [];
   const sets = typeof exercise.sets === 'string' ? Number(exercise.sets) : exercise.sets;
-  return [{
+  // Single-exercise saves also write the normalized days back to Firestore.
+  // Omit absent settings, preserving explicit zero values.
+  const item: PlannedExercise = {
     group,
     options: exerciseOptions(options),
-    restSeconds: typeof exercise.restSeconds === 'number' && Number.isInteger(exercise.restSeconds) && exercise.restSeconds >= 0 && exercise.restSeconds <= 3600
-      ? exercise.restSeconds : undefined,
-    weightStepKg: validWeightStep(exercise.weightStepKg) ? exercise.weightStepKg : undefined,
     sets: typeof sets === 'number' && Number.isInteger(sets) && sets >= 1 && sets <= 20 ? sets : 3,
-    target: typeof target === 'number' || typeof target === 'string' ? String(target) : undefined,
-    timedOption: typeof timedOption === 'string' && options.includes(timedOption) ? timedOption : undefined,
-  }];
+  };
+  const { restSeconds, weightStepKg } = exercise;
+  if (typeof restSeconds === 'number' && Number.isInteger(restSeconds) && restSeconds >= 0 && restSeconds <= 3600) {
+    item.restSeconds = restSeconds;
+  }
+  if (validWeightStep(weightStepKg)) item.weightStepKg = weightStepKg;
+  if (typeof target === 'number' || typeof target === 'string') item.target = String(target);
+  if (typeof timedOption === 'string' && options.includes(timedOption)) item.timedOption = timedOption;
+  return [item];
 }
 
 export function workoutMatchesPlan(workout: WorkoutEntry, program: PlanDay) {

@@ -361,3 +361,29 @@ test('program icons target the selected movement without changing saved groups',
   assert.equal(exerciseFocus('Göğüs', 'Özel hareket'), 'Göğüs');
   assert.equal(exerciseFocus('Omuz', 'YAN OMUZ AÇIŞ'), 'Yan omuz');
 });
+
+test('editing one exercise produces a valid Firestore plan when optional fields are blank', async () => {
+  const {initializeApp, deleteApp} = await import('firebase/app');
+  const {getFirestore, writeBatch, doc} = await import('firebase/firestore');
+  const app = initializeApp({projectId:'demo-local'}, 'plan-save-test');
+  try {
+    const db = getFirestore(app);
+    const saved = structuredClone(accountPlan());
+    saved[1].exercises[0].restSeconds = 0;
+    saved[1].exercises[0].weightStepKg = 0;
+    const latest = accountPlan(saved);
+    const friday = structuredClone(latest[4]);
+    const pushdown = friday.exercises.find(item => item.options[0].includes('Pushdown'));
+    pushdown.options = ['Triceps Pushdown'];
+    delete pushdown.restSeconds;
+    const workoutPlan = latest.map((day, i) => i === 4 ? friday : day);
+    // The SDK validates the payload synchronously. Never commit this batch.
+    writeBatch(db).set(doc(db, 'users/test'), {workoutPlan}, {mergeFields:['workoutPlan']});
+    const restored = accountPlan(workoutPlan);
+    assert.equal(restored[1].exercises[0].restSeconds, 0);
+    assert.equal(restored[1].exercises[0].weightStepKg, 0);
+    assert.ok(restored[4].exercises.some(item => item.options[0] === 'Triceps Pushdown' && item.restSeconds === undefined));
+  } finally {
+    await deleteApp(app);
+  }
+});
