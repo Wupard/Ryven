@@ -10,9 +10,9 @@ import './catalog.css';
 
 type Pick = CatalogItem & { sets: string; count: string; kg: string; manual?: boolean; completed: boolean };
 type Props = { store: FitnessStore; selected: number; onClose: () => void; initialQuery?: string;
-  initialGroup?: string; replaceId?: string; page?: boolean; planOnly?: boolean; onAdded?: (day:number, entry:CatalogItem)=>void };
+  initialGroup?: string; replaceId?: string; page?: boolean; onSessionSaved?: () => void; planOnly?: boolean; onAdded?: (day:number, entry:CatalogItem)=>void };
 
-export function ExerciseCatalogDialog({ store, selected, onClose, initialQuery = '', initialGroup = '', replaceId, page, planOnly, onAdded }: Props) {
+export function ExerciseCatalogDialog({ store, selected, onClose, initialQuery = '', initialGroup = '', replaceId, page, planOnly, onAdded, onSessionSaved }: Props) {
   const tools = useContext(SessionTools);
   const [sessionId] = useState(() => planOnly ? undefined : tools.session?.id);
   const [query, setQuery] = useState(initialQuery);
@@ -97,7 +97,8 @@ export function ExerciseCatalogDialog({ store, selected, onClose, initialQuery =
       }
       if (sessionId && !tools.apply(sessionId, choices, replaceId)) { setError('Seans değişti. Hareket listesini yeniden aç.'); return; }
       if (!sessionId && !logToday) onAdded?.(day,picks[0]);
-      onClose();
+      if (sessionId) onSessionSaved?.();
+      if (!page || !sessionId) onClose();
     } finally { sending.current = false; setSaving(false); }
   }
   const back = () => { setStep(-1); setError(''); };
