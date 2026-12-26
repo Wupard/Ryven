@@ -67,7 +67,10 @@ export function startSession(program: PlanDay, date: string, planIndex: number, 
     ...(timers?.restSeconds !== undefined ? { restSeconds: timers.restSeconds } : {}),
     program: { day: program.day, id: program.id ?? program.day, name: program.name },
     exercises: program.exercises.map((exercise,i) => ({
-      ...exercise, id: i ? crypto.randomUUID() : activeId, name: exercise.options[0], rows: Array.from({ length: exercise.sets }, emptySet),
+      ...exercise, id: i ? crypto.randomUUID() : activeId, name: exercise.options[0], rows: Array.from({ length: exercise.sets }, () => ({
+        ...emptySet(), kg: exercise.startingKg?.toString() ?? '', kgOverride: false,
+        count: /^\d+$/.test(exercise.target ?? '') ? exercise.target! : '',
+      })),
     })),
   };
 }

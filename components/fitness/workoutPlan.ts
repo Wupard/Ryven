@@ -7,6 +7,7 @@ export type PlannedExercise = {
   sets: number;
   target?: string;
   timedOption?: string;
+  startingKg?: number;
   weightStepKg?: number;
   restSeconds?: number;
 };
@@ -147,6 +148,7 @@ function readExercise(exercise: Partial<PlannedExercise> | null): PlannedExercis
   if (typeof restSeconds === 'number' && Number.isInteger(restSeconds) && restSeconds >= 0 && restSeconds <= 3600) {
     item.restSeconds = restSeconds;
   }
+  if (typeof exercise.startingKg === "number" && Number.isFinite(exercise.startingKg) && exercise.startingKg >= 0) item.startingKg = exercise.startingKg;
   if (validWeightStep(weightStepKg)) item.weightStepKg = weightStepKg;
   if (typeof target === 'number' || typeof target === 'string') item.target = String(target);
   if (typeof timedOption === 'string' && options.includes(timedOption)) item.timedOption = timedOption;

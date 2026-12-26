@@ -9,6 +9,8 @@ import { dateLabel, Day, FitnessStore, Lift, LiftSet, WorkoutEntry } from './dat
 import { DismissibleDialog, DialogClose, Feedback, Icon } from './ui';
 import { accountPlan, completedExercises, dateFilter, isExerciseComplete, planDayIndex, planGroups, PlanDay, PlannedExercise, workoutMatchesPlan } from './workoutPlan';
 
+import { ExerciseCatalogDialog } from './ExerciseCatalogDialog';
+import { searchKey } from './exerciseCatalog';
 import { ProgramEditor } from './ProgramEditor';
 import { weightAdvice } from './intelligence';
 import { WarmupPanel, WeightSuggestion } from './IntelligencePanels';
@@ -57,7 +59,8 @@ function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly
   const draftRows = draft?.sets[name];
   const rows = savedRows.map((set, index) => {
     const saved = setDraft(set);
-    return { kg: draftRows?.[index]?.kg?.value ?? saved.kg, count: draftRows?.[index]?.count?.value ?? saved.count };
+    return { kg: draftRows?.[index]?.kg?.value ?? (set ? saved.kg : exercise.startingKg?.toString() ?? ''),
+      count: draftRows?.[index]?.count?.value ?? (set ? saved.count : /^\d+$/.test(exercise.target ?? '') ? exercise.target! : '') };
   });
   const countLabel = timed ? 'Süre (sn)' : 'Tekrar';
   const focus = exerciseFocus(exercise.group, name);
@@ -303,6 +306,8 @@ export function QuickWorkoutLog({ store, date, draftScope, onClose }: {
   const titleId = useId();
   const [group, setGroup] = useState('');
   const [selection, setSelection] = useState('');
+  const [query, setQuery] = useState('');
+  const [catalogOpen, setCatalogOpen] = useState(false);
   const plan = accountPlan(store.account.workoutPlan);
   const today = planDayIndex(date);
   const groups = [...new Set(plan.flatMap(day => day.exercises.map(exercise => exercise.group)))].sort((a, b) => a.localeCompare(b, 'tr'));
@@ -325,9 +330,12 @@ export function QuickWorkoutLog({ store, date, draftScope, onClose }: {
       <option value="">Kategori seç</option>
       {groups.map(item => <option key={item}>{item}</option>)}
     </select></label>
+    <label>Hareket ara<input type="search" value={query} onChange={event => { setQuery(event.target.value); setSelection(''); }} /></label>
+    <button type="button" className="secondary" onClick={() => setCatalogOpen(true)}>Veritabanından hareket ekle</button>
+    {catalogOpen && <ExerciseCatalogDialog store={store} selected={weekOrder(store.data,date)[today]} initialQuery={query} initialGroup={group} onClose={() => setCatalogOpen(false)} />}
     <label>Hareket<select aria-label="Hareket" value={selection} disabled={!group} onChange={event => setSelection(event.target.value)}>
       <option value="">Hareket seç</option>
-      {[...choices.keys()].sort((a, b) => a.localeCompare(b, 'tr')).map(name => <option key={name}>{name}</option>)}
+      {[...choices.keys()].filter(name => searchKey(name).startsWith(searchKey(query))).sort((a, b) => a.localeCompare(b, 'tr')).map(name => <option key={name}>{name}</option>)}
     </select></label>
     {selected && <ul className="workout-exercises">
       <ProgramExercise key={selection} store={store} date={date} draftScope={draftScope}
@@ -367,8 +375,8 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
         onClick={() => onStart()}><Icon name="play" size={19} />{session ? 'Antrenmana devam et' : 'Antrenmana başla'}</button>
     </section>
     <div className="workout-sectionhead"><h2>Hareketler</h2>
-      <button className="workout-round" type="button" aria-label="Hareket ekle" disabled={!canEdit}
-        aria-haspopup="dialog" onClick={() => setEditing('new')}><Plus size={21} aria-hidden="true" /></button>
+      <button className="secondary" type="button" aria-label="Egzersiz veritabanından hareket ekle"
+        aria-haspopup="dialog" onClick={() => setEditing('new')}><Plus size={18} aria-hidden="true" /> Hareket ekle</button>
     </div>
     {activeProgram ? <ul className="workout-exercises" key={activeProgram.id}>
       {sessionOrder(activeProgram.exercises).map(exercise => {
@@ -389,10 +397,12 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
       <summary><span className="workout-tool-icon"><Icon name="settings" size={24}/></span><span><b>Antrenman araçları</b><small>Program, geçmiş ve istatistik</small></span><Icon name="chevron" size={20}/></summary>
       <div className="workout-secondary-actions">
         {tools}
+        <button type="button" className="secondary" onClick={() => setEditing('new')}><Icon name="dumbbell" /> Egzersiz veritabanı</button>
         <button type="button" className="secondary" disabled={!canEdit} onClick={() => setEditing('all')}>Programı düzenle</button>
       </div>
     </details>
-    {editing !== undefined && <ProgramEditor store={store} selected={weekOrder(store.data,date)[selected]} initialExercise={editing === 'all' ? undefined : editing}
+    {editing === 'new' && <ExerciseCatalogDialog store={store} selected={weekOrder(store.data,date)[selected]} onClose={() => setEditing(undefined)} />}
+    {editing !== undefined && editing !== 'new' && <ProgramEditor store={store} selected={weekOrder(store.data,date)[selected]} initialExercise={editing === 'all' ? undefined : editing}
       onClose={() => setEditing(undefined)} />}
   </div>;
 }
