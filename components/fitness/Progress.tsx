@@ -4,6 +4,9 @@ import type { FitnessStore, Measurement } from './data';
 import { type ActiveSession, saveWorkoutEntry, workoutEntry } from './activeWorkout';
 import { matchesMuscleGroup, muscleVolume } from './intelligence';
 import { ranges, savedRange } from './progressPreferences';
+import { accountPlan, weeklyPlan } from './workoutPlan';
+import { buildCatalog, searchKey } from './exerciseCatalog';
+import { movementKey } from './trainingMetrics';
 import { dateLabel } from './progressSeries';
 import { filterDays, sessionChoices, sessionType } from './insights';
 import { shiftDate } from './trainingMetrics';
@@ -22,7 +25,7 @@ const tabs = [
 ] as const;
 type Tab = typeof tabs[number][0];
 type Props = { store: FitnessStore; date: string; session?: ActiveSession; showHistory?: boolean; movementRequest?: { key: string } };
-const normalize = (value: string) => value.toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ı','i');
+
 
 const movementCache = new WeakMap<object,{date:string; values:ReturnType<typeof progressMovements>}>();
 export function cachedMovements(days: NonNullable<FitnessStore['data']['days']>, date: string) {
@@ -43,7 +46,15 @@ export function Progress({ store, date, session, showHistory, movementRequest }:
     const saved = store.data.days ?? {};
     return session ? { ...saved, [session.date]: saveWorkoutEntry(saved[session.date] ?? {}, workoutEntry(session)) } : saved;
   }, [store.data.days, session]);
-  const movements = useMemo(() => cachedMovements(days,date), [days,date]);
+  const movements = useMemo(() => {
+    const recorded = cachedMovements(days, date);
+    const key = (item: {group: string; name: string}) => JSON.stringify([searchKey(item.group), searchKey(item.name)]);
+    const seen = new Set(recorded.map(key));
+    const catalog = buildCatalog([...weeklyPlan, ...accountPlan(store.account.workoutPlan)], store.account.exerciseCatalog);
+    return [...recorded, ...catalog.filter(item => !seen.has(key(item))).map(item => ({
+      ...item, key: movementKey(item), sessions: [],
+    }))];
+  }, [days, date, store.account.workoutPlan, store.account.exerciseCatalog]);
   const selected = movements.find(m => m.key === choice) ?? movements[0];
   const period = { date, range, changeRange };
   function openMovement(key: string) {
@@ -91,9 +102,9 @@ function MovementView({ selected, movements, choose, ...period }: Period & {
   const series = useMemo(() => movementSeries(selected.sessions, bySet), [selected, bySet]);
   const options = (Object.keys(metrics) as Metric[]).filter(key => series.has(key));
   const active = options.includes(preferred) ? preferred : options[0];
-  const [, name, unit] = metrics[active];
-  const groups = [...new Set(movements.map(m => m.group))].sort((a,b) => a.localeCompare(b,'tr'));
-  const results = movements.filter(m => (!group || group === m.group) && normalize(m.name + ' ' + m.group).includes(normalize(query.trim())));
+  const [, name, unit] = metrics[active] ?? metrics.weight;
+  const groups = [...new Set(movements.flatMap(m => m.group.split(' / ')))].sort((a,b) => a.localeCompare(b,'tr'));
+  const results = movements.filter(m => (!group || matchesMuscleGroup(m.group, group)) && searchKey(m.name).startsWith(searchKey(query)));
   return <>
     <section className="ep-hero" aria-label="Hareketin güç gelişimi">
       <Contours/>
@@ -107,6 +118,7 @@ function MovementView({ selected, movements, choose, ...period }: Period & {
         <span><small>{selected.group} · {selected.sessions.length} seans</small><b>{selected.name}</b></span>
         <ChevronDown size={21}/>
       </button>
+      {active ? <>
       <div className="ep-controls">
         <div className="ep-switch" role="group" aria-label="Kayıt türü">
           <button type="button" aria-pressed={bySet} onClick={() => setBySet(true)}>Set geçmişi</button>
@@ -127,6 +139,7 @@ function MovementView({ selected, movements, choose, ...period }: Period & {
         title={bySet ? metrics[active][0] : name} unit={unit}>
         {point => <SessionSummary session={point.session} active={active}/>}
       </ProgressTrend>
+      </> : <p>Bu hareket için henüz set kaydı yok. İlk setini kaydettiğinde gelişim grafiğin burada görünecek.</p>}
     </section>
     <DismissibleDialog ref={picker} className="dialog ep-picker" aria-labelledby={title}>
       <div className="row between"><h2 id={title}>Hareket değiştir</h2><DialogClose onClick={() => picker.current?.close()}/></div>

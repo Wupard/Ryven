@@ -78,7 +78,6 @@ export interface PreSetDietPlan {
 export type Language = 'en' | 'tr';
 
 export interface AppSettings {
-  classicLayout?: boolean;
   autoHideNavigation?: boolean;
   language: Language;
   theme: 'light' | 'dark' | 'system';

@@ -1,3 +1,4 @@
+import equivalentLifts from 'fast-deep-equal';
 import type { Day, Lift, LiftSet, WorkoutEntry } from './data';
 import type { PlanDay, PlannedExercise } from './workoutPlan';
 
@@ -6,7 +7,7 @@ export function activeSessionKey(scope: string) {
 }
 
 export type ActiveSet = { id: string; kg: string; count: string; done: boolean; kgOverride?: boolean; rir?: number };
-export type ActiveExercise = PlannedExercise & { id?: string; name: string; rows: ActiveSet[]; drafts?: Record<string, ActiveSet[]> };
+export type ActiveExercise = PlannedExercise & { id?: string; name: string; rows: ActiveSet[]; customId?: string; drafts?: Record<string, ActiveSet[]> };
 
 export type ActiveSession = {
   id: string;
@@ -75,6 +76,43 @@ export function startSession(program: PlanDay, date: string, planIndex: number, 
   };
 }
 
+export function resumeCompleted(entry: WorkoutEntry, date: string, today: string, plan: PlanDay,
+  index: number, previous?: ActiveSession, now = Date.now()): ActiveSession | undefined {
+  if (date !== today || !entry.completed || entry.inProgress || !entry.lifts?.length) return;
+  const cached = previous?.id === entry.id && previous.date === date && previous.finish &&
+    equivalentLifts(workoutEntry(previous).lifts, entry.lifts);
+  const session = cached ? previous : startSession(plan, date, index);
+  if (!cached) {
+    const used = new Set<string>();
+    for (const lift of entry.lifts) {
+      let exercise = session.exercises.find(e => !used.has(e.id!) && e.group === lift.group && e.options.includes(lift.name));
+      if (!exercise) {
+        exercise = { id: crypto.randomUUID(), name: lift.name, group: lift.group, options: [lift.name], sets: 0, rows: [] };
+        session.exercises.push(exercise);
+      }
+      used.add(exercise.id!);
+      exercise.name = lift.name;
+      exercise.customId = lift.customId;
+      for (const set of lift.sets ?? []) {
+        if (!Number.isInteger(set.number) || set.number < 1 || set.number > 1000) continue;
+        while (exercise.rows.length < set.number) exercise.rows.push(emptySet());
+        if ('seconds' in set) exercise.timedOption = lift.name;
+        exercise.rows[set.number - 1] = { ...emptySet(), kg: set.kg?.toString() ?? '',
+          count: String('seconds' in set ? set.seconds : set.reps), done: true, rir: set.rir };
+      }
+      exercise.sets = exercise.rows.length;
+    }
+  }
+  const next = session.exercises.findIndex(e => !completeExercise(e));
+  const position = next < 0 ? 0 : next;
+  return { ...session, id: entry.id, date, planIndex: index, start: now, finish: undefined, automatic: undefined,
+    index: position, activeId: session.exercises[position]?.id, restUntil: undefined, restSetId: undefined,
+    restStartedAt: undefined, lastSetAt: undefined, lastSetElapsed: undefined,
+    program: { day: entry.programDay ?? plan.day, id: entry.programId ?? plan.id ?? plan.day, name: entry.name },
+    elapsed: { milliseconds: 1000 * (entry.durationSeconds ?? (entry.minutes ?? 0) * 60),
+      ...(cached && !elapsedParts(session).resumedAt ? {} : { resumedAt: now }) } };
+}
+
 export function elapsedParts(session: ActiveSession) {
   return session.elapsed ?? { milliseconds: 0, resumedAt: session.start };
 }
@@ -107,7 +145,7 @@ export function workoutEntry(session: ActiveSession): WorkoutEntry {
       const set = row.done && readActiveSet(row, index + 1, exercise.name === exercise.timedOption);
       return set ? [set] : [];
     });
-    return sets.length ? [{ name: exercise.name, group: exercise.group, sets }] : [];
+    return sets.length ? [{ name: exercise.name, group: exercise.group, sets, ...(exercise.customId ? { customId: exercise.customId } : {}) }] : [];
   });
   const entry = { id: session.id, name: session.program.name, programId: session.program.id, programDay: session.program.day, lifts };
   if (!session.finish) return { ...entry, completed: false, inProgress: true };

@@ -26,7 +26,6 @@ import { PeriodIcon, RoutineList } from './RoutineUI';
 import { percentLabel } from './PostureRoutines';
 import { shiftDate } from './trainingMetrics';
 
-const dateLabelForDay = (key:string) => new Date(key+'T12:00:00').toLocaleDateString('tr-TR',{weekday:'long'});
 function HomePosture({
   store,
   date,
@@ -128,7 +127,7 @@ export function Home({
   store,
   date,
   name,
-  activeSession, hasActiveSession,
+  activeDate, hasActiveSession,
   onNavigate,
   onStart,
   onRoutine,
@@ -139,7 +138,7 @@ export function Home({
   store: FitnessStore;
   date: string;
   name: string;
-  activeSession?: import('./activeWorkout').ActiveSession;
+  activeDate?: string;
   hasActiveSession: boolean;
   onNavigate: (view: ViewState) => void;
   onStart: () => void;
@@ -169,6 +168,7 @@ export function Home({
       <article className="card hero workout-home">
         <div className="row between">
           <strong>Bugünkü antrenman</strong>
+          <FlexWeek store={store} date={date} index={weekday} activeDate={activeDate}/>
           <span className="home-chip">
             {hasActiveSession
               ? 'Sürüyor'
@@ -269,27 +269,10 @@ export function Home({
       </section>
     ),
   };
-  const modern = !store.account.settings?.classicLayout;
-  const routines = postureProgress(store.account,today ?? {},date);
-  const routine = nextRoutine(routines,routineTime(new Date().getHours()),p=>!!readWorkoutDraft(workoutDraftScope(store.userId,store.account.resetId)+':posture:'+date+':'+p));
-  const rest = !hasProgram && !hasActiveSession && !completed;
-  const future = Array.from({length:7},(_,i)=>shiftDate(date,i+1)).find(key=>plan[weekOrder(store.data,key)[planDayIndex(key)]].exercises.length);
-  const exercise = activeSession?.exercises.find(x=>x.id===activeSession.activeId) ?? activeSession?.exercises[activeSession.index];
-  const setIndex = exercise?.rows.findIndex(row=>!row.done) ?? -1;
-  const resume = exercise ? 'Devam et · '+exercise.name+(setIndex<0?'':' · '+(setIndex+1)+'. set') : 'Antrenmana devam et';
-  const routineLabel = routine ? periods[routine.period]+' postürü · ≈ '+Math.ceil(routine.secondsLeft/60)+' dk' : 'Postür merkezi';
   return (
     <section className="page material-home" id="home" aria-label="Ana sayfa">
       <Welcome store={store} date={date} name={name} customize={()=>setCustomize(true)}/>
-      {modern && <article className="today-hero">
-        <div className="row between"><strong>Bugün</strong><FlexWeek store={store} date={date} index={weekday} activeDate={activeSession?.date}/></div>
-        <h2>{activeSession?.program.name ?? completed?.title ?? (rest?'Dinlenme günü':program.name)}</h2>
-        <p>{rest ? future ? 'Sıradaki · '+plan[weekOrder(store.data,future)[planDayIndex(future)]].name+' · '+dateLabelForDay(future) : 'Bu hafta planlanmış antrenman yok' : completed && !hasActiveSession ? 'Tamamlandı' : (activeSession?.exercises.length ?? program.exercises.length)+' hareket · '+(activeSession?.exercises.reduce((n,x)=>n+x.rows.length,0) ?? setCount)+' set'}</p>
-        <button className="primary home-launch" onClick={()=>{if(hasActiveSession)onStart();else if(completed)setSelected(completed);else if(hasProgram)onStart();else if(routine)onRoutine(routine.period);else onNavigate('workout')}}>{hasActiveSession?resume:completed?'Seans özetini gör':hasProgram?'Antrenmana başla':routine?routineLabel:'Programı aç'}</button>
-      </article>}
-      {modern && <div className="today-links">{!(rest&&routine)&&!config.hidden.includes('posture')&&<button onClick={()=>onRoutine(routine?.period)}>{routineLabel}<Icon name="chevron"/></button>}
-        {!config.hidden.includes('nutrition')&&<button onClick={()=>onNavigate('nutrition')}>Protein · {goals?.protein ? Math.max(0,Math.round((goals.protein-protein)*10)/10)+' g kaldı':'Hedef belirle'}<Icon name="chevron"/></button>}</div>}
-      {config.order.filter(id=>!modern || !['workout','nutrition','posture'].includes(id))
+      {config.order
         .filter((id) => !config.hidden.includes(id))
         .map((id) => (
           <React.Fragment key={id}>{cards[id]}</React.Fragment>

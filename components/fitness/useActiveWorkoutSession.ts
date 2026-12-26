@@ -1,8 +1,10 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { type ActiveSession, autoFinish, expireSession, recordSetEdit, workoutLimit, activeSessionKey, saveWorkoutEntry, workoutEntry } from './activeWorkout';
-import type { FitnessStore, WorkoutEntry } from './data';
+import { type ActiveSession, autoFinish, expireSession, recordSetEdit, workoutLimit, activeSessionKey, resumeCompleted, saveWorkoutEntry, workoutEntry } from './activeWorkout';
+import equal from 'fast-deep-equal';
+import type { PlanDay } from './workoutPlan';
+import { dayKey, type FitnessStore, type WorkoutEntry } from './data';
 import { useWorkoutDraft } from './workoutDraft';
 
 const android = Capacitor.getPlatform() === 'android';
@@ -14,6 +16,7 @@ const deadline = registerPlugin<{
 
 export function useActiveWorkoutSession(scope: string, store: FitnessStore) {
   const [stored, writeSession] = useWorkoutDraft<ActiveSession>(activeSessionKey(scope));
+  const [lastFinished, writeFinished] = useWorkoutDraft<ActiveSession>(scope + ':last-finished');
   function restore(value?: ActiveSession) {
     if (!value || (value.activeId && value.exercises.every(e => e.id))) return value;
     const exercises = value.exercises.map(e => ({...e, id: e.id ?? e.rows[0].id}));
@@ -131,7 +134,10 @@ export function useActiveWorkoutSession(scope: string, store: FitnessStore) {
       }
       if (snapshot.completed) {
         if (android) void deadline.clear({ scope, id: snapshot.id }).catch(() => {});
-        if (snapshot.lifts?.length) setReceipt({ entry: snapshot, date });
+        if (snapshot.lifts?.length) {
+          if (session?.finish) writeFinished(() => session);
+          setReceipt({ entry: snapshot, date });
+        }
         writeSession(previous => previous?.id === snapshot.id ? undefined : previous);
       }
     });
@@ -139,6 +145,23 @@ export function useActiveWorkoutSession(scope: string, store: FitnessStore) {
 
   return {
     session, updateSession, receipt, failed,
+    async resume(entry: WorkoutEntry, date: string, plan: PlanDay, index: number) {
+      if (stored || store.saving || date !== dayKey()) return false;
+      const next = resumeCompleted(entry, date, dayKey(), plan, index, lastFinished);
+      if (!next) return false;
+      const saved = await store.updateDay(date, day => {
+        const current = day.workouts?.find(item => item.id === entry.id);
+        if (date !== dayKey() || !equal(current, entry)) throw new Error('Seans değişti');
+        return { ...day, workouts: day.workouts!.map(item => item === current
+          ? { ...item, completed: false, inProgress: true as const } : item) };
+      });
+      if (saved) {
+        attempt.current = undefined;
+        setReceipt(undefined);
+        writeSession(current => current ?? next);
+      }
+      return saved;
+    },
     retrySave() {
       syncing.current = undefined;
       attempt.current = undefined;

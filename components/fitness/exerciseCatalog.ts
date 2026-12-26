@@ -3,18 +3,18 @@ export type CatalogItem = { name: string; group: string; timed?: boolean };
 export const catalogGroups = ['Göğüs', 'Sırt', 'Omuz', 'Arka omuz', 'Biceps', 'Triceps', 'Bilek', 'Karın', 'Ön bacak', 'Arka bacak', 'Kalça', 'Kalf'];
 
 const exercises: Record<string, string[]> = {
-  Göğüs: ['Dumbbell Bench Press', 'Dumbbell Fly', 'Barbell Bench Press', 'Pec Deck'],
-  Sırt: ['Dumbbell Row', 'Seated Cable Row', 'Barbell Row', 'Straight Arm Pulldown'],
-  Omuz: ['Arnold Press', 'Dumbbell Front Raise', 'Barbell Overhead Press'],
-  'Arka omuz': ['Cable Rear Delt Fly', 'Face Pull', 'Reverse Pec Deck'],
-  Biceps: ['Dumbbell Curl', 'Dumbbell Hammer Curl', 'Preacher Curl', 'Incline Dumbbell Curl'],
-  Triceps: ['Dumbbell Overhead Extension', 'Rope Pushdown', 'Skull Crusher'],
-  Bilek: ['Dumbbell Wrist Curl', 'Reverse Wrist Curl'],
-  Karın: ['Dead Bug', 'Reverse Crunch', 'Bicycle Crunch'],
-  'Ön bacak': ['Goblet Squat', 'Bulgarian Split Squat', 'Dumbbell Lunge'],
-  'Arka bacak': ['Dumbbell Stiff Leg Deadlift', 'Nordic Curl'],
-  Kalça: ['Glute Bridge', 'Cable Kickback', 'Hip Abduction'],
-  Kalf: ['Standing Calf Raise', 'Seated Calf Raise'],
+  Göğüs: ['Dumbbell Bench Press', 'Dumbbell Fly', 'Barbell Bench Press', 'Pec Deck', 'Incline Barbell Bench Press', 'Decline Barbell Bench Press', 'Dumbbell Floor Press', 'Dumbbell Squeeze Press', 'Incline Dumbbell Fly', 'Low to High Cable Fly', 'Standing Cable Fly', 'Single Arm Cable Chest Press', 'Machine Incline Press', 'Smith Machine Bench Press', 'Push-up', 'Decline Push-up'],
+  Sırt: ['Dumbbell Row', 'Seated Cable Row', 'Barbell Row', 'Straight Arm Pulldown', 'Dumbbell Pullover', 'Dumbbell Chest Supported Row', 'Pendlay Row', 'T-Bar Row', 'Landmine Row', 'Single Arm Cable Row', 'Wide Grip Seated Row', 'Neutral Grip Lat Pulldown', 'Underhand Lat Pulldown', 'Single Arm Lat Pulldown', 'Chin-up', 'Assisted Pull-up', 'Inverted Row', 'Meadows Row'],
+  Omuz: ['Arnold Press', 'Dumbbell Front Raise', 'Barbell Overhead Press', 'Dumbbell Seated Shoulder Press', 'Dumbbell Standing Shoulder Press', 'Dumbbell Leaning Lateral Raise', 'Incline Bench Lateral Raise', 'Machine Lateral Raise', 'Cable Front Raise', 'Landmine Shoulder Press', 'Smith Machine Shoulder Press'],
+  'Arka omuz': ['Cable Rear Delt Fly', 'Face Pull', 'Reverse Pec Deck', 'Incline Dumbbell Reverse Fly', 'Single Arm Cable Reverse Fly', 'Bent Over Cable Reverse Fly', 'Chest Supported Rear Delt Row', 'Cable High Row to Chest', 'Band Pull Apart'],
+  Biceps: ['Dumbbell Curl', 'Dumbbell Hammer Curl', 'Preacher Curl', 'Incline Dumbbell Curl', 'Dumbbell Alternating Curl', 'Dumbbell Concentration Curl', 'Dumbbell Spider Curl', 'Dumbbell Cross Body Hammer Curl', 'EZ Bar Preacher Curl', 'Bayesian Cable Curl', 'Rope Hammer Curl', 'Barbell Curl', 'Machine Preacher Curl'],
+  Triceps: ['Dumbbell Overhead Extension', 'Rope Pushdown', 'Skull Crusher', 'Dumbbell Kickback', 'Dumbbell Lying Triceps Extension', 'Dumbbell Single Arm Overhead Extension', 'Single Arm Cable Pushdown', 'Reverse Grip Pushdown', 'Cable Cross Body Extension', 'EZ Bar Skull Crusher', 'Close Grip Bench Press', 'Machine Triceps Extension'],
+  Bilek: ['Dumbbell Wrist Curl', 'Reverse Wrist Curl', 'Dumbbell Reverse Wrist Curl', 'Dumbbell Wrist Rotation', 'Barbell Wrist Curl', 'Behind the Back Wrist Curl', 'Cable Wrist Curl', 'EZ Bar Reverse Curl', 'Wrist Roller'],
+  Karın: ['Dead Bug', 'Reverse Crunch', 'Bicycle Crunch', 'Hanging Knee Raise', 'Captain’s Chair Leg Raise', 'Lying Leg Raise', 'Pallof Press', 'Cable Woodchop', 'Stability Ball Crunch', 'Weighted Decline Crunch', 'Kneeling Ab Wheel Rollout'],
+  'Ön bacak': ['Goblet Squat', 'Bulgarian Split Squat', 'Dumbbell Lunge', 'Front Squat', 'Smith Machine Squat', 'Heel Elevated Goblet Squat', 'Dumbbell Split Squat', 'Dumbbell Step-up', 'Walking Lunge', 'Single Leg Press', 'Single Leg Extension', 'Belt Squat'],
+  'Arka bacak': ['Dumbbell Stiff Leg Deadlift', 'Nordic Curl', 'Single Leg Romanian Deadlift', 'Barbell Stiff Leg Deadlift', 'Single Leg Seated Curl', 'Standing Leg Curl', 'Glute Ham Raise', 'Sliding Leg Curl', 'Stability Ball Leg Curl'],
+  Kalça: ['Glute Bridge', 'Cable Kickback', 'Hip Abduction', 'Barbell Hip Thrust', 'Single Leg Hip Thrust', 'Dumbbell Hip Thrust', 'Single Leg Glute Bridge', 'Cable Pull Through', 'Standing Cable Hip Abduction', 'Lateral Band Walk', 'Frog Pump'],
+  Kalf: ['Standing Calf Raise', 'Seated Calf Raise', 'Dumbbell Standing Calf Raise', 'Single Leg Calf Raise', 'Smith Machine Calf Raise', 'Donkey Calf Raise', 'Bent Knee Calf Raise', 'Seated Dumbbell Calf Raise'],
 };
 
 export function searchKey(value: string) {

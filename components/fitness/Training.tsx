@@ -2,12 +2,12 @@ import { weekOrder } from './FlexWeek';
 import {selectExercise} from './activeWorkout';
 import React, { useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { FitnessStore, WorkoutEntry } from './data';
+import { dayKey, FitnessStore, WorkoutEntry } from './data';
 import { MovementStats } from './TrainingInsights';
 import { WorkoutHistory } from './WorkoutHistory';
 import { Icon, Tabs } from './ui';
 import { WorkoutProgram } from './WorkoutProgram';
-import { accountPlan, type PlanDay, planDayIndex } from './workoutPlan';
+import { accountPlan, type PlanDay, planDayIndex, workoutMatchesPlan } from './workoutPlan';
 import { ReportPanel, MusclePanel } from './IntelligencePanels';
 import { ActiveWorkout } from './WorkoutSessionView';
 import { type WorkoutTimerPreferences, startSession } from './activeWorkout';
@@ -130,7 +130,26 @@ export function Workout({ accountId, store, workout, date, startDay, onStarted }
     });
   }
 
-  if (report && !sessionOpen) return <section className="page workout-page"><ReportPanel workout={report.entry} store={store} date={report.date} onClose={()=>setReport(undefined)}/></section>;
+  function resumeButton(entry: WorkoutEntry, savedDate: string) {
+    if (session || savedDate !== date || savedDate !== dayKey() || !entry.completed || !entry.lifts?.length) return null;
+    const matched = plan.findIndex(day => workoutMatchesPlan(entry, day));
+    const index = matched < 0 ? planDayIndex(date) : matched;
+    return <button type="button" className="secondary" disabled={!ready || store.saving}
+      onClick={async () => {
+        if (await workout.resume(entry, savedDate, plan[index], index)) {
+          updateSelectedDay(() => index);
+          setReport(undefined);
+          setSessionOpen(true);
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+      }}>Tamamlanan seansa devam et · {entry.name}</button>;
+  }
+  const finishedToday = (store.data.days?.[date]?.workouts ?? []).filter(entry => entry.completed && entry.lifts?.length);
+  if (report && !sessionOpen) return <section className="page workout-page">
+    <ReportPanel workout={report.entry} store={store} date={report.date} onClose={()=>setReport(undefined)}/>
+    {resumeButton(report.entry, report.date)}
+    {store.error && <p role="alert">{store.error}</p>}
+  </section>;
 
   if (session && sessionOpen) {
     return <section className="page workout-page">
@@ -178,6 +197,8 @@ export function Workout({ accountId, store, workout, date, startDay, onStarted }
           <button type="button" className="secondary" onClick={() => { setTab(1); window.scrollTo({ top: 0, behavior: 'instant' }); }}><Icon name="clock"/>Geçmiş</button>
           <button type="button" className="secondary" onClick={() => setTab(2)}><Icon name="chart"/>İstatistik</button>
         </div>} />}
+      {tab === 0 && !session && finishedToday.map(entry => <React.Fragment key={entry.id}>{resumeButton(entry, date)}</React.Fragment>)}
+      {tab === 0 && store.error && <p role="alert">{store.error}</p>}
       {tab === 1 && <WorkoutHistory store={store} date={date} />}
       {tab === 2 && <><MusclePanel store={store} date={date}/><MovementStats store={store} date={date} /></>}
     </WorkoutContent>

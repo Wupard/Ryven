@@ -209,3 +209,33 @@ test('movement cache reuses unchanged history and handles new days or a new snap
   assert.notStrictEqual(cachedMovements({...days}, '2026-12-22'), first);
   assert.notStrictEqual(cachedMovements(days, '2026-12-23'), first);
 });
+
+test('a completed session resumes on its local day with existing set numbers, timer and id', async () => {
+  const { resumeCompleted, workoutEntry, startSession } = await load('activeWorkout.ts');
+  const plan = { day: 'Salı', name: 'Üst', exercises: [{ group: 'Sırt', options: ['Row'], sets: 3 }] };
+  const entry = { id: 'same-id', name: 'Üst', completed: true, durationSeconds: 120, lifts: [
+    { group: 'Sırt', name: 'Row', sets: [{ number: 2, kg: 12.5, reps: 8, rir: 2 }] },
+    { group: 'Karın', name: 'Plank', sets: [{ number: 1, seconds: 30 }] },
+  ] };
+  assert.equal(resumeCompleted(entry, date, '2027-01-01', plan, 1), undefined);
+  const next = resumeCompleted(entry, date, date, plan, 1, undefined, 500000);
+  assert.equal(next.id, entry.id);
+  assert.equal(next.exercises[0].rows[0].done, false);
+  assert.equal(next.exercises[0].rows[1].done, true);
+  const finished = workoutEntry({ ...next, finish: 510000 });
+  assert.deepEqual(finished.lifts, entry.lifts);
+  assert.equal(finished.durationSeconds, 130);
+  const local = startSession(plan, date, 1);
+  local.exercises[0].rows[0] = { ...local.exercises[0].rows[0], kg:'10', count:'5', done:true };
+  local.exercises[0].rows[2].kg = '14';
+  local.finish = local.start + 1000;
+  assert.equal(resumeCompleted(workoutEntry(local),date,date,plan,1,local).exercises[0].rows[2].kg,'14');
+});
+
+test('catalog has equipment variations in every category and resolves dumbel prefixes', async () => {
+  const { buildCatalog, catalogGroups, searchKey } = await load('exerciseCatalog.ts');
+  const items = buildCatalog([]);
+  for (const group of catalogGroups) assert(items.filter(item => item.group === group).length >= 8);
+  assert.equal(searchKey('dumbel kickback'), searchKey('Dumbbell Kickback'));
+  assert.equal(searchKey('Incline DB Fly').startsWith(searchKey('dumbell')), false);
+});
