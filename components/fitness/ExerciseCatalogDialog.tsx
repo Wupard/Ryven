@@ -97,8 +97,9 @@ export function ExerciseCatalogDialog({ store, selected, onClose, initialQuery =
       }
       if (sessionId && !tools.apply(sessionId, choices, replaceId)) { setError('Seans değişti. Hareket listesini yeniden aç.'); return; }
       if (!sessionId && !logToday) onAdded?.(day,picks[0]);
-      if (sessionId) onSessionSaved?.();
+      if (sessionId || logToday) onSessionSaved?.();
       if (!page || !sessionId) onClose();
+      if (!sessionId && logToday) tools.showRecorded?.(choices[0].exercise.options[0],choices[0].exercise.group);
     } finally { sending.current = false; setSaving(false); }
   }
   const back = () => { setStep(-1); setError(''); };

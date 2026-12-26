@@ -2,6 +2,7 @@ import { weekOrder } from './FlexWeek';
 import { ExerciseCatalogDialog } from './ExerciseCatalogDialog';
 import { SessionTools } from './sessionTools';
 import { editMovement, insertMovements, type SessionSelection } from './sessionMovements';
+import { movementKey } from './trainingMetrics';
 import { MovementActions } from './MovementActions';
 import { Menu } from 'lucide-react';
 import { AndroidUpdatePrompt } from './AndroidUpdatePrompt';
@@ -252,6 +253,7 @@ export function FitnessShell({ backwards, initialized, user, view: requestedView
     data-dynamic={appearance.colors ? true : undefined} data-wallpaper={appearance.preview ? true : undefined}
     style={{ ...appearance.colors, ...appearance.preview }} data-page={view === 'dashboard' ? 'home' : view}>
     <SessionTools.Provider value={{ session: activeSession, apply: applyMovements,
+      showRecorded: (name,group) => {navigate('progress');setMovementRequest({key:movementKey({name,group})});},
       menu: id => { if (activeSession && !activeSession.finish) setAction({sessionId: activeSession.id, id}); } }}>
     {android && <AndroidUpdatePrompt ready={!!initialized && store.status !== 'loading'} />}
     <aside className="sidebar">

@@ -4,6 +4,7 @@ import type { SessionSelection } from './sessionMovements';
 
 export const SessionTools = createContext<{
   session?: ActiveSession;
+  showRecorded?: (name:string,group:string) => void;
   menu: (id: string) => void;
   apply: (id: string, choices: SessionSelection[], replaceId?: string) => boolean;
 }>({ menu: () => {}, apply: () => false });
