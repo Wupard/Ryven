@@ -1,3 +1,4 @@
+import { weekOrder } from './FlexWeek';
 import React, { useEffect, useRef, useState } from 'react';
 import type { ViewState } from '../../types';
 import type { FitnessStore } from './data';
@@ -22,7 +23,7 @@ export function QuickActions({ store, date, draftScope, destinations, onNavigate
   const [query, setQuery] = useState('');
   const [log, setLog] = useState<Log>();
   const ready = store.status === 'ready';
-  const canStart = hasActiveSession || (accountPlan(store.account.workoutPlan)[planDayIndex(date)]?.exercises.length ?? 0) > 0;
+  const canStart = hasActiveSession || (accountPlan(store.account.workoutPlan)[weekOrder(store.data,date)[planDayIndex(date)]]?.exercises.length ?? 0) > 0;
   const actions = [
     { name: hasActiveSession ? 'Antrenmana devam et' : 'Antrenmana başla', icon: 'play', disabled: !canStart, run: onStart },
     { name: 'Hızlı set kaydı', icon: 'dumbbell', disabled: !ready, run: () => setLog('workout') },

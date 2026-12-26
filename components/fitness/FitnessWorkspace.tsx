@@ -15,7 +15,7 @@ import { Toast } from '../ui/Toast';
 import { Calculators } from '../Calculators';
 import { getTranslation } from '../../translations';
 import { DismissibleDialog, DialogClose, Feedback, Icon } from './ui';
-import { Progress } from './Progress';
+import { cachedMovements, Progress } from './Progress';
 import { usePostureReminders } from './postureReminders';
 import { Posture } from './PostureRoutines';
 import { Nutrition } from './Nutrition';
@@ -194,20 +194,31 @@ export function FitnessShell({ backwards, initialized, user, view: requestedView
     return () => { active = false; void listener.then(handle => handle.remove()); };
   }, [android, initialized, store.status === 'loading']);
   const settings = { ...defaultSettings, ...store.account.settings };
+  useEffect(() => {
+    const days = store.data.days;
+    if (view !== 'dashboard' || settings.classicLayout || !days || !window.requestIdleCallback) return;
+    const id = window.requestIdleCallback(() => cachedMovements(days,keyDate));
+    return () => window.cancelIdleCallback(id);
+  }, [view, store.data.days, keyDate, settings.classicLayout]);
   const appearance = useAccountAppearance(user.id, store.account.settings, ready);
   const workspace = useRef<HTMLDivElement>(null);
   const previousView = useRef(view);
   React.useLayoutEffect(() => {
     if (previousView.current === view) return;
+    const from = preferences.pins.indexOf(previousView.current);
+    const to = preferences.pins.indexOf(view);
     previousView.current = view;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const screen = workspace.current?.querySelector<HTMLElement>('.main > .page, .main > .expressive-workout');
+    const horizontal = from >= 0 && to >= 0;
+    const offset = settings.classicLayout ? 'translateX(' + (backwards ? -18 : 18) + 'px)'
+      : horizontal ? 'translateX(' + (to > from ? 16 : -16) + 'px)' : 'translateY(' + (backwards ? -7 : 7) + 'px)';
     const animation = screen?.animate?.([
-      { opacity: .45, transform: 'translateX(' + (backwards ? -18 : 18) + 'px)' },
+      { opacity: .45, transform: offset },
       { opacity: 1, transform: 'translateX(0)' },
-    ], { duration: backwards ? 200 : 220, easing: 'cubic-bezier(.2,0,0,1)' });
+    ], { duration: settings.classicLayout ? (backwards ? 200 : 220) : horizontal ? 180 : 150, easing: 'cubic-bezier(.2,0,0,1)' });
     return () => animation?.cancel();
-  }, [view, backwards]);
+  }, [view, backwards, preferences.pins, settings.classicLayout]);
   React.useLayoutEffect(() => {
     if (!ready || !workspace.current) return;
     const background = getComputedStyle(workspace.current).backgroundColor;
@@ -220,7 +231,7 @@ export function FitnessShell({ backwards, initialized, user, view: requestedView
   const pageTitle = view === 'about' ? aboutTitle(settings.language)
     : view === 'calculator' ? getTranslation(settings.language, 'calculators')
     : mobileDestinations.find(([id]) => id === view)?.[2];
-  return <div ref={workspace} className="wfit-design" data-theme={appearance.theme} data-palette={appearance.palette}
+  return <div ref={workspace} className="wfit-design" data-layout={settings.classicLayout?'classic':'today'} data-theme={appearance.theme} data-palette={appearance.palette}
     data-dynamic={appearance.colors ? true : undefined} data-wallpaper={appearance.preview ? true : undefined}
     style={{ ...appearance.colors, ...appearance.preview }} data-page={view === 'dashboard' ? 'home' : view}>
     {android && <AndroidUpdatePrompt ready={!!initialized && store.status !== 'loading'} />}
@@ -262,7 +273,7 @@ export function FitnessShell({ backwards, initialized, user, view: requestedView
         const results = await Promise.allSettled([store.refreshAccount(), refreshAnnouncements()]);
         if (results.some(result => result.status === 'rejected')) throw new Error('Yenileme başarısız');
       }} />
-      {view === 'dashboard' && store.status !== 'loading' && <Home onMovement={key=>{navigate('progress');setMovementRequest({key});}} onRoutine={period=>{ navigate('posture');setRoutine(period); }} store={posture} date={keyDate} name={profile.name} hasActiveSession={Boolean(activeSession)} onNavigate={navigate} onStart={() => {
+      {view === 'dashboard' && store.status !== 'loading' && <Home activeSession={activeSession} onMovement={key=>{navigate('progress');setMovementRequest({key});}} onRoutine={period=>{ navigate('posture');setRoutine(period); }} store={posture} date={keyDate} name={profile.name} hasActiveSession={Boolean(activeSession)} onNavigate={navigate} onStart={() => {
         navigate('workout');
         setStartDay(planDayIndex(keyDate));
       }} />}

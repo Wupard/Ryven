@@ -18,6 +18,7 @@ export function AppearanceOptions({ settings, disabled, updateSettings }: {
   const palette = settings.palette ?? 'system';
   return <div className="pref-look">
     <h2><Palette size={21} aria-hidden /> Görünüm</h2>
+    <label className="pref-row"><strong>Eski düzeni kullan</strong><input type="checkbox" role="switch" checked={!!settings.classicLayout} disabled={disabled} onChange={event=>void updateSettings({classicLayout:event.target.checked})}/></label>
     <div className="pref-themes" role="group" aria-label="Tema">
       {themes.map(([id, label]) => (
         <button type="button" key={id} disabled={disabled} aria-pressed={settings.theme === id}

@@ -24,6 +24,14 @@ type Tab = typeof tabs[number][0];
 type Props = { store: FitnessStore; date: string; session?: ActiveSession; showHistory?: boolean; movementRequest?: { key: string } };
 const normalize = (value: string) => value.toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ı','i');
 
+const movementCache = new WeakMap<object,{date:string; values:ReturnType<typeof progressMovements>}>();
+export function cachedMovements(days: NonNullable<FitnessStore['data']['days']>, date: string) {
+  const cached = movementCache.get(days);
+  if (cached?.date === date) return cached.values;
+  const values = progressMovements(days,date);
+  movementCache.set(days,{date,values});
+  return values;
+}
 export function Progress({ store, date, session, showHistory, movementRequest }: Props) {
   const [tab, setTab] = useState<Tab>(showHistory ? 'history' : 'lift');
   const [choice, choose] = useState(movementRequest?.key);
@@ -35,7 +43,7 @@ export function Progress({ store, date, session, showHistory, movementRequest }:
     const saved = store.data.days ?? {};
     return session ? { ...saved, [session.date]: saveWorkoutEntry(saved[session.date] ?? {}, workoutEntry(session)) } : saved;
   }, [store.data.days, session]);
-  const movements = useMemo(() => progressMovements(days, date), [days, date]);
+  const movements = useMemo(() => cachedMovements(days,date), [days,date]);
   const selected = movements.find(m => m.key === choice) ?? movements[0];
   const period = { date, range, changeRange };
   function openMovement(key: string) {

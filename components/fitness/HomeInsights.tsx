@@ -1,3 +1,4 @@
+import { weekOrder } from './FlexWeek';
 import { SkyPattern } from './SkyPattern';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, Check, CloudSun, Dumbbell, Moon, MoonStar, Sun, Sparkle, TrendingDown, TrendingUp, Minus } from 'lucide-react';
@@ -38,7 +39,7 @@ export function Welcome({date,name,store,customize}:{name:string;customize:()=>v
   const dialog = useRef<HTMLDialogElement>(null);
   const day = store.data.days?.[selected];
   const sessions = recordedWorkouts(day);
-  const program = plan[planDayIndex(selected)];
+  const program = plan[weekOrder(store.data,selected)[planDayIndex(selected)]];
   const formatted = new Date(date+'T12:00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'});
   return <header className="home-greeting">
     <div className="rv-welcome" data-period={period}>
@@ -56,10 +57,10 @@ export function Welcome({date,name,store,customize}:{name:string;customize:()=>v
       {['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'].map((label,i)=>{
         const key=shiftDate(date,i-planDayIndex(date));
         const item=store.data.days?.[key];
-        const done=key<=date && (isWorkoutComplete(item,plan[i]) || recordedWorkouts(item).some(w=>
+        const done=key<=date && (isWorkoutComplete(item,plan[weekOrder(store.data,key)[i]]) || recordedWorkouts(item).some(w=>
           !w.inProgress && w.completed!==false && w.lifts?.some(l=>validWorkingSets(l).length)));
         const live=recordedWorkouts(item).some(w=>w.inProgress);
-        const planned=!!plan[i].exercises.length;
+        const planned=!!plan[weekOrder(store.data,key)[i]].exercises.length;
         const state=done?'Tamamlandı':live?'Sürüyor':planned?'Planlandı':'Dinlenme';
         return <li key={key}><button type="button" data-done={done} aria-current={key===date?'date':undefined}
           aria-label={dateLabel(key)+', '+state} onClick={()=>{select(key);dialog.current?.showModal();}}>

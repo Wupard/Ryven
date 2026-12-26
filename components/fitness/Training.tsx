@@ -1,3 +1,4 @@
+import { weekOrder } from './FlexWeek';
 import {selectExercise} from './activeWorkout';
 import React, { useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
@@ -79,7 +80,8 @@ export function Workout({ accountId, store, workout, date, startDay, onStarted }
   const ready = store.status === 'ready';
   const savedPlan = store.account.workoutPlan;
   const savedRest = store.account.restSeconds;
-  const plan = accountPlan(ready ? savedPlan : savedPlan ?? cachedPlan?.plan);
+  const template = accountPlan(ready ? savedPlan : savedPlan ?? cachedPlan?.plan);
+  const plan = weekOrder(store.data,date).map(index=>template[index]);
   const canStart = ready || Boolean(cachedPlan);
   useEffect(() => {
     if (ready) updateCachedPlan(() => ({ plan: savedPlan, rest: savedRest }));

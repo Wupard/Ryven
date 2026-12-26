@@ -200,3 +200,12 @@ test('body measurements keep their own dates, exclude invalid and future values'
   assert.equal(report.delta, -2);
   assert.equal(report.average, 79);
 });
+
+test('movement cache reuses unchanged history and handles new days or a new snapshot', async () => {
+  const { cachedMovements } = await vite.ssrLoadModule('/components/fitness/Progress.tsx');
+  const days = {};
+  const first = cachedMovements(days, '2026-12-22');
+  assert.strictEqual(cachedMovements(days, '2026-12-22'), first);
+  assert.notStrictEqual(cachedMovements({...days}, '2026-12-22'), first);
+  assert.notStrictEqual(cachedMovements(days, '2026-12-23'), first);
+});

@@ -1,3 +1,4 @@
+import { FlexWeek, weekOrder } from './FlexWeek';
 import { exerciseFocus } from './exerciseFocus';
 import {sessionOrder} from './activeWorkout';
 import { RearGuide } from './rearDelts';
@@ -306,7 +307,7 @@ export function QuickWorkoutLog({ store, date, draftScope, onClose }: {
   const today = planDayIndex(date);
   const groups = [...new Set(plan.flatMap(day => day.exercises.map(exercise => exercise.group)))].sort((a, b) => a.localeCompare(b, 'tr'));
   const choices = new Map<string, { program: PlanDay; exercise: PlannedExercise }>();
-  for (const program of [plan[today], ...plan]) {
+  for (const program of [plan[weekOrder(store.data,date)[today]], ...plan]) {
     for (const exercise of program.exercises.filter(item => item.group === group)) {
       for (const name of exercise.options) {
         if (!choices.has(name)) choices.set(name, { program, exercise: { ...exercise, options: [name] } });
@@ -360,7 +361,7 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
     </div>
     <section className="workout-hero" key={program.day}>
       <small>{selected === today ? 'Bugünkü program' : `${weekdayNames[selected]} · Program`}</small>
-      <h2>{program.name}</h2>
+      <FlexWeek store={store} date={date} index={selected} activeDate={session?.date}/><h2>{program.name}</h2>
       <div className="program-counts"><span>{program.exercises.length} hareket</span><span>{setCount} set</span></div>
       <button type="button" className="workout-cta" disabled={!session && (!setCount || !canStart)}
         onClick={() => onStart()}><Icon name="play" size={19} />{session ? 'Antrenmana devam et' : 'Antrenmana başla'}</button>
@@ -391,7 +392,7 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
         <button type="button" className="secondary" disabled={!canEdit} onClick={() => setEditing('all')}>Programı düzenle</button>
       </div>
     </details>
-    {editing !== undefined && <ProgramEditor store={store} selected={selected} initialExercise={editing === 'all' ? undefined : editing}
+    {editing !== undefined && <ProgramEditor store={store} selected={weekOrder(store.data,date)[selected]} initialExercise={editing === 'all' ? undefined : editing}
       onClose={() => setEditing(undefined)} />}
   </div>;
 }

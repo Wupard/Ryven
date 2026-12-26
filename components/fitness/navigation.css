@@ -391,3 +391,8 @@ html:has(.expressive-sheet[open]) { overflow: hidden; }
 }
 .wfit-design .expressive-navigation .dockrow [aria-current=page] .dock-indicator { background: var(--md-primary); color: var(--md-on-primary); }
 .wfit-design .expressive-navigation .dockrow [aria-current=page] .dock-label { font-weight: 750; }
+
+.wfit-design[data-layout=today] .expressive-navigation .grip {height:9px}
+.wfit-design[data-layout=today] .expressive-navigation .dockrow button {min-height:48px;gap:1px}
+.wfit-design[data-layout=today] .expressive-navigation .dock-indicator {height:27px;width:min(100%,46px)}
+.wfit-design[data-layout=today] .expressive-navigation .expressive-dock {padding-bottom:4px;border-radius:22px}
