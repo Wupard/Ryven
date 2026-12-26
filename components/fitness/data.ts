@@ -28,7 +28,8 @@ export type Day = {
   completedTasks?: string[];
   measurement?: Measurement;
 };
-export type FitnessData = { days?: Record<string, Day>; goals?: Goals; targets?: TargetSettings };
+export type FavoriteMeal = { id: string; name: string; entries: Meal[] };
+export type FitnessData = { favoriteMeals?: FavoriteMeal[]; days?: Record<string, Day>; goals?: Goals; targets?: TargetSettings };
 
 export type RoutinePeriod = 'morning' | 'evening';
 export type RoutineStep = { exercise: number; seconds: number };

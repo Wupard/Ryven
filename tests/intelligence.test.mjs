@@ -75,3 +75,11 @@ test('food search handles Turkish letters and portion conversion',()=>{const f=s
 test('trend needs enough measurements and direction',()=>{assert.equal(goalTrend({},date,'weight',80).eta,undefined);const days={'2026-11-16':{measurement:{weight:100}},'2026-11-23':{measurement:{weight:99}},'2026-11-30':{measurement:{weight:98}},[date]:{measurement:{weight:97}}};assert.equal(goalTrend(days,date,'weight',95).eta,'2026-12-21');assert.equal(goalTrend(days,date,'weight',105).eta,undefined);});
 
 test('same-day report recognizes earlier records before snapshot refresh',()=>{const prior=entry('prior',5),next=entry('next',8);assert.deepEqual(workoutReport(next,{[date]:{workouts:[prior]}},date).records,['Bench']);});
+
+test('favorite portions scale every macro independently and preserve the saved meal', async () => {
+  const { favoritePortion } = await vite.ssrLoadModule('/components/fitness/Nutrition.tsx');
+  const meal = Object.freeze({ id: 'original', name: 'Kahvaltı · Yoğurt', kcal: 120, protein: 8, carbs: 7, fat: 4 });
+  const copy = favoritePortion(meal, 1.5, 'new');
+  assert.deepEqual(copy, { id: 'new', name: 'Kahvaltı · Yoğurt (1,5 porsiyon)', kcal: 180, protein: 12, carbs: 10.5, fat: 6 });
+  assert.deepEqual(favoritePortion(meal, 1, 'second'), { ...meal, id: 'second' });
+});

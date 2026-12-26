@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FitnessStore, Goals, Meal, dateLabel, dayKey, offsetDate, totals } from './data';
+import { FitnessStore, FavoriteMeal, Goals, Meal, dateLabel, dayKey, offsetDate, totals } from './data';
 import { foods, searchFoods, portion, type Food } from './foodCatalog';
 import './intelligence.css';
 import { MotionList } from './MotionList';
@@ -43,7 +43,7 @@ export function MealEntryDialog({ store, date, quick, onClose }: {
   const [grams,setGrams]=useState('100');
   const [manual,setManual]=useState(false);
   const calculated=selected?portion(selected,Number(grams)):undefined;
-  return <FormDialog open title={quick ? 'Hızlı Ekle' : 'Öğün Ekle'} onClose={onClose}
+  return <FormDialog open title={quick ? 'Makro gir' : 'Besin ara'} onClose={onClose}
     saving={store.saving} submitDisabled={store.status !== 'ready' || (!!selected && !manual && !calculated)} onSave={form => {
       const food = String(form.get('name')??'').trim();
       if (!food) return Promise.resolve(false);
@@ -54,11 +54,11 @@ export function MealEntryDialog({ store, date, quick, onClose }: {
     }}>
     <p className="muted nutrition-log-date">{dateLabel(new Date(date + 'T12:00:00'))}</p>
     <label>Öğün<select name="category">{standardMeals.map(group => <option key={group}>{group}</option>)}</select></label>
-    <div className="intel-food"><label>Besin veri tabanında ara<input type="search" value={query} placeholder="Örn. tavuk, pilav, yumurta" onChange={e=>setQuery(e.target.value)}/></label>
+    {!quick && <div className="intel-food"><label>Besin veri tabanında ara<input autoFocus type="search" value={query} placeholder="Örn. tavuk, pilav, yumurta" onChange={e=>setQuery(e.target.value)}/></label>
       {!selected && query.trim() && !searchFoods(query).length && <p className="muted">Sonuç yok. Aşağıdan besini elle ekleyebilirsin.</p>}
       {!selected && <div className="intel-food-results">{(query.trim()?searchFoods(query):foods.slice(0,6)).slice(0,30).map(f=><button type="button" className="secondary" key={f.name} onClick={()=>{setSelected(f);setManual(false);}}><span>{f.name}</span><small>{f.kcal} kcal/100 g</small></button>)}</div>}
       {selected&&<><div className="intel-heading"><b>{selected.name}</b><button type="button" className="secondary" onClick={()=>{setSelected(undefined);setManual(false);}}>Değiştir</button></div><label>Gramaj (g)<input type="number" required min="1" max="5000" step="1" value={grams} onChange={e=>setGrams(e.target.value)}/></label><label><span><input type="checkbox" checked={manual} onChange={e=>setManual(e.target.checked)}/> Besin değerlerini elle düzenle</span></label></>}
-      <small>Yaklaşık 100 g referans değerleri; yağ, tarif ve marka farklılık gösterebilir. Paketli üründe etiketi esas al.</small></div>
+      <small>Yaklaşık 100 g referans değerleri; yağ, tarif ve marka farklılık gösterebilir. Paketli üründe etiketi esas al.</small></div>}
     <div key={selected?selected.name+grams:'manual'}><Field label="Besin adı" name="name" value={selected?selected.name+' · '+grams+' g':undefined} text /></div>
     {selected&&!manual&&calculated?<><input type="hidden" name="kcal" value={calculated.kcal}/><input type="hidden" name="protein" value={calculated.protein}/><input type="hidden" name="carbs" value={calculated.carbs}/><input type="hidden" name="fat" value={calculated.fat}/><div className="intel-metrics">{[['Kalori',calculated.kcal,'kcal'],['Protein',calculated.protein,'g'],['Karbonhidrat',calculated.carbs,'g'],['Yağ',calculated.fat,'g']].map(([l,v,u])=><div key={l}><small>{l}</small><b>{v} {u}</b></div>)}</div></>:<GoalFields key={(selected?.name??'manual')+String(grams)} values={calculated} quick={!selected&&quick}/>} 
     <Feedback message={store.error} />
@@ -121,12 +121,23 @@ function CopyMealDialog({ store, source, group, entries, onClose }: MealCopy & {
   </FormDialog>;
 }
 
+export function favoritePortion(meal: Meal, factor: number, id: string): Meal {
+  const scale = (value: number) => Math.round(value * factor * 10) / 10;
+  return { ...meal, id, name: factor === 1 ? meal.name : meal.name + ' (' + format.format(factor) + ' porsiyon)',
+    kcal: scale(meal.kcal), protein: scale(meal.protein), carbs: scale(meal.carbs), fat: scale(meal.fat) };
+}
+
 export function Nutrition({ store }: { store: FitnessStore }) {
   const [offset, setOffset] = useState(0);
   const [dialog, setDialog] = useState<'meal' | 'quick' | 'goals' | 'date'>();
   const [editing, setEditing] = useState<{ date: string; meal: Meal }>();
   const [copying, setCopying] = useState<MealCopy>();
   const [removing, setRemoving] = useState<string>();
+  const [savingFavorite, setSavingFavorite] = useState<MealCopy>();
+  const [custom, setCustom] = useState<FavoriteMeal>();
+  const [notice, setNotice] = useState('');
+  const pending = React.useRef(false);
+  const favorites = store.data.favoriteMeals ?? [];
   const selected = offsetDate(offset);
   const key = dayKey(selected);
   const meals = store.data.days?.[key]?.meals ?? [];
@@ -134,6 +145,18 @@ export function Nutrition({ store }: { store: FitnessStore }) {
   const goals = store.data.goals;
   const percent = goals?.kcal ? Math.round(intake.kcal / goals.kcal * 100) : undefined;
   const remaining = goals?.kcal ? goals.kcal - intake.kcal : undefined;
+  async function addFavorite(favorite: FavoriteMeal, form?: FormData) {
+    if (pending.current || store.status !== 'ready') return false;
+    const factors = favorite.entries.map((_, i) => form ? Number(form.get('portion' + i)) : 1);
+    if (factors.some(value => !Number.isFinite(value) || value <= 0 || value > 100)) return false;
+    const copies = favorite.entries.map((meal, i) => favoritePortion(meal, factors[i], crypto.randomUUID()));
+    pending.current = true;
+    try {
+      const ok = await store.updateDay(key, day => ({ ...day, meals: [...day.meals ?? [], ...copies] }));
+      setNotice(ok ? favorite.name + ' seçili güne eklendi.' : 'Öğün eklenemedi.');
+      return ok;
+    } finally { pending.current = false; }
+  }
   return <section className="page eb-screen eb-diet" aria-label="Beslenme">
     <section className="nutrition-overview" aria-labelledby="nutrition-overview-title">
       <div className="nutrition-date">
@@ -165,15 +188,23 @@ export function Nutrition({ store }: { store: FitnessStore }) {
           <small>{label}</small>
           <strong>{format.format(intake[id])} g</strong>
           <small>{goals?.[id] ? `Hedef ${format.format(goals[id])} g` : 'Hedef yok'}</small>
+          {id === 'protein' && !!goals?.protein && <b>{intake.protein >= goals.protein ? 'Hedef tamamlandı' : format.format(goals.protein - intake.protein) + ' g kaldı'}</b>}
           <Meter percent={goals?.[id] ? intake[id] / goals[id] * 100 : 0} color={color} />
         </article>)}
       </div>
       <div className="nutrition-actions">
-        <button type="button" className="primary" aria-haspopup="dialog" onClick={() => setDialog('quick')}><Icon name="plus" size={19} /> Hızlı ekle</button>
+        <button type="button" className="primary" aria-haspopup="dialog" onClick={() => setDialog('quick')}><Icon name="plus" size={19} /> Makro gir</button>
         <button type="button" className="secondary" aria-haspopup="dialog" onClick={() => setDialog('goals')}><Icon name="chart" size={19} /> Hedefleri düzenle</button>
       </div>
     </section>
-    <div className="eb-section"><h2>Öğünler</h2><button type="button" className="eb-primary" onClick={() => setDialog('meal')}>＋ Besin ekle</button></div>
+    {favorites.length > 0 && <section className="eb-panel"><h2>Favori öğünler</h2>
+      {favorites.map(favorite => <div className="favorite-meal-row" key={favorite.id}>
+        <strong>{favorite.name}</strong>
+        <button className="secondary" disabled={store.status !== 'ready' || store.saving} onClick={() => void addFavorite(favorite)}>Güne ekle</button>
+        <button className="secondary" onClick={() => setCustom(favorite)}>Porsiyonu ayarla</button>
+      </div>)}<small role="status">{notice}</small>
+    </section>}
+    <div className="eb-section"><h2>Öğünler</h2><button type="button" className="eb-primary" onClick={() => setDialog('meal')}>＋ Besin ara</button></div>
     {mealGroups.map(group => {
       const entries = meals.filter(meal => mealCategory(meal.name) === group);
       if (group === 'Diğer' && !entries.length) return null;
@@ -187,6 +218,8 @@ export function Nutrition({ store }: { store: FitnessStore }) {
             <button type="button" aria-label={meal.name + ' sil'} onClick={() => setRemoving(meal.id)}>×</button>
           </div>
         </div>)} empty={<p className="muted">Henüz besin eklenmedi.</p>} />
+        {entries.length > 0 && <button className="secondary" disabled={store.status !== 'ready' || store.saving}
+          onClick={() => setSavingFavorite({ source: key, group, entries })}>Favorilere kaydet</button>}
         {entries.length > 0 && <button type="button" className="secondary nutrition-copy-meal" aria-haspopup="dialog"
           disabled={store.status !== 'ready' || store.saving}
           aria-label={group + ' öğününü kopyala'} onClick={() => setCopying({ source: key, group, entries })}>
@@ -194,6 +227,23 @@ export function Nutrition({ store }: { store: FitnessStore }) {
         </button>}
       </section>;
     })}
+    {savingFavorite && <FormDialog open title="Favori öğünü kaydet" saving={store.saving} onClose={() => setSavingFavorite(undefined)}
+      onSave={form => {
+        const name = String(form.get('name') ?? '').trim();
+        if (!name) return Promise.resolve(false);
+        const favorite = { id: crypto.randomUUID(), name, entries: savingFavorite.entries.map(meal => ({ ...meal })) };
+        return store.write(data => ({ ...data, favoriteMeals: [...data.favoriteMeals ?? [], favorite] }));
+      }}>
+      <label>Favori adı<input required name="name" maxLength={80} defaultValue={savingFavorite.group}/></label>
+      <Feedback message={store.error}/>
+    </FormDialog>}
+    {custom && <FormDialog open title={custom.name} saving={store.saving} submitLabel="Seçili güne ekle"
+      onClose={() => setCustom(undefined)} onSave={form => addFavorite(custom, form)}>
+      <p>1 porsiyon favoriye kaydettiğin miktardır.</p>
+      {custom.entries.map((meal, i) => <label key={meal.id}>{meal.name} · porsiyon
+        <input type="number" name={'portion' + i} required min="0.01" max="100" step="0.01" defaultValue="1"/></label>)}
+      <Feedback message={store.error}/>
+    </FormDialog>}
     {copying && <CopyMealDialog store={store} {...copying} onClose={() => setCopying(undefined)} />}
     {editing && <EditMealDialog store={store} {...editing} onClose={() => setEditing(undefined)} />}
     {(dialog === 'meal' || dialog === 'quick') && <MealEntryDialog store={store} date={key}

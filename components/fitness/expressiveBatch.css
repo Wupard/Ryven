@@ -115,3 +115,6 @@
   min-height: 44px;
   margin-top: 4px;
 }
+
+.favorite-meal-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-block: 8px; }
+.favorite-meal-row strong { flex: 1 1 100%; overflow-wrap: anywhere; }
