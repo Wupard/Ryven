@@ -1,3 +1,9 @@
+import { weekOrder } from './FlexWeek';
+import { ExerciseCatalogDialog } from './ExerciseCatalogDialog';
+import { SessionTools } from './sessionTools';
+import { editMovement, insertMovements, type SessionSelection } from './sessionMovements';
+import { movementKey } from './trainingMetrics';
+import { MovementActions } from './MovementActions';
 import { Menu } from 'lucide-react';
 import { AndroidUpdatePrompt } from './AndroidUpdatePrompt';
 import { AnnouncementNotifications } from '../../services/announcements';
@@ -54,6 +60,7 @@ const commonTools = [
   ['app', 'download', 'Uygulama merkezi', 'Sürümler ve APK'],
   ['about', 'info', 'Hakkında', 'Ryven ve Wupard'],
   ['settings', 'settings', 'Hesap ayarları', 'Görünüm ve güvenlik'],
+  ['catalog', 'dumbbell', 'Antrenman veri tabanı', 'Hareketleri ve kas gruplarını keşfet'],
 ] as const;
 
 const announcementTool = ['duyuru', 'bell', 'Duyuru Gönder', 'Duyuru yönetimi'] as const;
@@ -222,6 +229,22 @@ export function FitnessShell({ backwards, initialized, user, view: requestedView
   }, [ready, appearance.theme, appearance.palette, appearance.colors?.['--md-surface']]);
   const workout = useActiveWorkoutSession(draftScope, store);
   const activeSession = workout.session;
+  const [action, setAction] = useState<{sessionId: string; id: string; replacing?: boolean}>();
+  const movement = activeSession?.id === action?.sessionId ? activeSession?.exercises.find(e => e.id === action?.id) : undefined;
+  function applyMovements(id: string, choices: SessionSelection[], replaceId?: string) {
+    let applied = false;
+    workout.updateSession(previous => {
+      if (!previous || previous.id !== id || previous.finish) return previous;
+      const next = insertMovements(previous, choices, replaceId);
+      applied = next !== previous;
+      return next;
+    });
+    if (applied) {
+      navigate('workout');
+      setStartDay(activeSession!.planIndex);
+    }
+    return applied;
+  }
   const profile = { ...user, photoUrl: store.account.photoUrl ?? user.photoUrl };
   const pageTitle = view === 'about' ? aboutTitle(settings.language)
     : view === 'calculator' ? getTranslation(settings.language, 'calculators')
@@ -229,6 +252,9 @@ export function FitnessShell({ backwards, initialized, user, view: requestedView
   return <div ref={workspace} className="wfit-design" data-theme={appearance.theme} data-palette={appearance.palette}
     data-dynamic={appearance.colors ? true : undefined} data-wallpaper={appearance.preview ? true : undefined}
     style={{ ...appearance.colors, ...appearance.preview }} data-page={view === 'dashboard' ? 'home' : view}>
+    <SessionTools.Provider value={{ session: activeSession, apply: applyMovements,
+      showRecorded: (name,group) => {navigate('progress');setMovementRequest({key:movementKey({name,group})});},
+      menu: id => { if (activeSession && !activeSession.finish) setAction({sessionId: activeSession.id, id}); } }}>
     {android && <AndroidUpdatePrompt ready={!!initialized && store.status !== 'loading'} />}
     <aside className="sidebar">
       <div className="brand"><RyvenMark size={40} />Ryven</div><nav className="nav" aria-label="Ana navigasyon">
@@ -272,6 +298,8 @@ export function FitnessShell({ backwards, initialized, user, view: requestedView
         navigate('workout');
         setStartDay(planDayIndex(keyDate));
       }} />}
+      {view === 'catalog' && <ExerciseCatalogDialog page key={activeSession?.id ?? 'plan'} store={store}
+        selected={weekOrder(store.data,keyDate)[planDayIndex(keyDate)]} onClose={()=>navigate('workout')}/>}
       {view === 'profile' && <DismissibleDialog className="dialog profile-appearance-dialog" ref={profileAppearance} aria-labelledby="profile-appearance-title">
         <div className="row between"><h2 id="profile-appearance-title">Görünüm</h2>
           <DialogClose onClick={() => profileAppearance.current?.close()} /></div>
@@ -293,6 +321,8 @@ export function FitnessShell({ backwards, initialized, user, view: requestedView
         accountId={profile.id} store={store} workout={workout} date={keyDate} startDay={startDay} onStarted={consumeStart} />}
       {(ready || store.status === 'offline') && view === 'posture' && <Posture key={keyDate} scope={draftScope} reminderError={reminderError} initial={routine} store={posture} date={keyDate} />}
       {view === 'progress' && (ready || (store.status !== 'loading' && Boolean(activeSession || store.data.days))) && <Progress store={store} session={activeSession} date={keyDate} movementRequest={movementRequest} />}
+      {view === 'catalog' && <ExerciseCatalogDialog page key={activeSession?.id ?? 'plan'} store={store}
+        selected={weekOrder(store.data,keyDate)[planDayIndex(keyDate)]} onClose={()=>navigate('workout')}/>}
       {view === 'profile' && <AccountProfile user={profile} store={store} onAppearance={()=>profileAppearance.current?.showModal()} onSettings={()=>navigate('settings')} onAbout={()=>navigate('about')} />}
       {view === 'settings' && <AccountSettings user={profile} settings={settings} store={store} />}
       {view === 'notes' && store.status !== 'loading' && <Notes store={store} />}
@@ -314,5 +344,12 @@ export function FitnessShell({ backwards, initialized, user, view: requestedView
         else preferences.retry();
       }} open={mobileTools} onOpen={openMobileTools} onClose={closeMobileTools}
       view={view} onNavigate={navigate} destinations={mobileDestinations} />
+    {movement && action && (action.replacing ? <ExerciseCatalogDialog store={store} selected={activeSession!.planIndex}
+      replaceId={action.id} onClose={()=>setAction(undefined)}/> : <MovementActions key={action.id} exercise={movement}
+      close={()=>setAction(undefined)} replace={()=>setAction({...action,replacing:true})} edit={op=>{
+        workout.updateSession(previous => previous?.id === action.sessionId ? editMovement(previous, action.id, op) : previous);
+        setAction(undefined);
+      }}/>)}
+    </SessionTools.Provider>
   </div>;
 }

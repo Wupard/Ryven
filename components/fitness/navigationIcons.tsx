@@ -13,6 +13,7 @@ const artwork: Partial<Record<ViewState | 'other', React.ReactNode>> = {
   notes: <><rect x="4" y="3" width="16" height="18" rx="3" /><path d="M8 8h8m-8 4h8m-8 4h5" /></>,
   notifications: <path d="M6 9a6 6 0 0 1 12 0c0 6 2 6 2 9H4c0-3 2-3 2-9m4 12h4" />,
   profile: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
+  catalog: <><path d="M3 5h8v15H3zM13 5h8v15h-8zM5 9h4m6 0h4"/></>,
   settings: <><path d="M4 7h16M4 17h16" /><circle cx="9" cy="7" r="2" /><circle cx="15" cy="17" r="2" /></>,
   app: <><rect x="6" y="2" width="12" height="20" rx="3" /><path d="M12 7v8m-3-3 3 3 3-3m-5 6h4" /></>,
   about: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6m0-10h.01" /></>,

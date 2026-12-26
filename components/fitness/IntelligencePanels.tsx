@@ -2,7 +2,9 @@ import { ArrowDown, ArrowUp, ChevronDown, Flame } from 'lucide-react';
 import React, { useEffect, useId, useState } from 'react';
 import type { FitnessStore, WorkoutEntry } from './data';
 import { matchesMuscleGroup, muscleVolume, warmupSets, weightTargetReps, workoutReport, type WeightAdvice } from './intelligence';
-import { metric } from './trainingMetrics';
+import { HistoryDialog } from './HistoryDialog';
+import { validWorkingSets } from './intelligence';
+import { metric, recordedLifts } from './trainingMetrics';
 import { heat, BodyMap, sideForMuscleGroup, type BodySide } from './BodyMap';
 import { Icon } from './ui';
 import './intelligence.css';
@@ -139,5 +141,21 @@ export function MusclePanel({ store, date, period = 7, selection }: {
 }
 export function ReportPanel({workout,store,date,onClose}:{workout:WorkoutEntry;store:FitnessStore;date:string;onClose?:()=>void}) {
   const r=workoutReport(workout,store.data.days,date);
+  const [details,setDetails]=useState(false);
+  const groups=new Map<string,number>();
+  for(const lift of recordedLifts(workout)){
+    const sets=validWorkingSets(lift).length;
+    if(sets) groups.set(lift.group,(groups.get(lift.group)??0)+sets);
+  }
+  if(onClose) return <section className="intel-panel session-receipt" aria-label="Antrenman bitiş raporu">
+    <small>Seans tamamlandı</small><h2>{workout.name}</h2>
+    <div className="intel-metrics"><div><small>Hareket</small><b>{r.exercises}</b></div>
+      <div><small>Set</small><b>{r.sets}</b></div><div><small>Süre</small><b>{r.minutes===undefined?'—':r.minutes+' dk'}</b></div></div>
+    <ul className="receipt-groups">{[...groups].map(([group,sets])=><li key={group}><span>{group}</span><b>{sets} set</b></li>)}</ul>
+    <button className="primary" onClick={()=>setDetails(true)}>Seans ayrıntıları</button>
+    <button className="secondary" onClick={onClose}>Geçmişe dön</button>
+    {details && <HistoryDialog record={{source:'workouts',id:workout.id,title:workout.name,date,original:workout}}
+      store={store} date={date} onClose={()=>{setDetails(false);onClose();}}/>}
+  </section>;
   return <section className="intel-panel" aria-label="Antrenman bitiş raporu"><h2>{onClose?'Antrenman kaydedildi!':'Seans raporu'}</h2><p>{workout.name}</p><div className="intel-metrics"><div><small>Hareket</small><b>{r.exercises}</b></div><div><small>Çalışma seti</small><b>{r.sets}</b></div><div><small>Tekrar</small><b>{r.reps}</b></div><div><small>Hacim</small><b>{metric(r.volume)} kg</b></div><div><small>Süre</small><b>{r.minutes===undefined?'—':r.minutes+' dk'}</b></div><div><small>1RM rekoru</small><b>{r.records.length}</b></div></div>{r.records.length>0&&<p>Yeni tahmini 1RM rekorları: {r.records.join(', ')}</p>}<p className="muted">Hacim yalnızca ağırlığı kayıtlı tekrarlı setlerden hesaplanır; ilk kayıt rekor olarak sayılmaz.</p>{onClose&&<button type="button" className="secondary" onClick={onClose}>Geçmişe dön</button>}</section>;
 }

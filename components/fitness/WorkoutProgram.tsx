@@ -1,6 +1,6 @@
 import { FlexWeek, weekOrder } from './FlexWeek';
 import { exerciseFocus } from './exerciseFocus';
-import {sessionOrder} from './activeWorkout';
+import { MovementButton, SessionTools } from './sessionTools';
 import { RearGuide } from './rearDelts';
 import { Pencil, Plus } from 'lucide-react';
 import { MuscleIcon } from './MuscleIcon';
@@ -33,14 +33,22 @@ function setDraft(set?: LiftSet): SetDraft {
   };
 }
 
-function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly, onSave, draftKey, onEdit, restSeconds, alwaysOpen }: {
+function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly, onSave, draftKey, onEdit, restSeconds, alwaysOpen, reveal }: {
   exercise: PlannedExercise; lifts: Lift[]; workout?: WorkoutEntry; days: FitnessStore['data']['days']; date: string; readOnly: boolean; draftKey: string;
-  completed: boolean; onSave: (lift: Lift) => Promise<boolean>; onEdit?: () => void; restSeconds?: number; alwaysOpen?: boolean;
+  completed: boolean; onSave: (lift: Lift) => Promise<boolean>; onEdit?: () => void; restSeconds?: number; alwaysOpen?: boolean; reveal?: boolean;
 }) {
   const panelId = useId();
   const [draft, updateDraft] = useWorkoutDraft<ExerciseDraft>(draftKey);
   const [open, setOpen] = useState(() => Boolean(Object.keys(draft?.sets ?? {}).length));
   const [visited, markVisited] = useState(open || !!alwaysOpen);
+  const container = useRef<HTMLLIElement>(null);
+  useLayoutEffect(() => {
+    if (reveal) {
+      markVisited(true);
+      setOpen(true);
+      container.current?.scrollIntoView({block:'center'});
+    }
+  }, [reveal]);
   const expanded = alwaysOpen || open;
   const name = draft && exercise.options.includes(draft.name) ? draft.name
     : lifts.find(lift => exercise.options.includes(lift.name))?.name ?? exercise.options[0];
@@ -156,7 +164,7 @@ function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly
     });
   }
 
-  return <li className="workout-exercise" data-complete={completed}>
+  return <li ref={container} className="workout-exercise" data-complete={completed}>
     {!alwaysOpen && <button className="workout-exercise-open" type="button" aria-expanded={expanded} aria-controls={panelId}
       aria-label={`${name} set kaydı · ${focus}${completed ? ' · Tamamlandı' : ''}`} onClick={() => {markVisited(true); setOpen(value => !value);}}>
       <span className="workout-exercise-symbol"><MuscleIcon muscle={focus} /></span>
@@ -233,9 +241,9 @@ function findProgramWorkout(workouts: WorkoutEntry[] = [], program: PlanDay) {
     ?? [...logs].reverse().find(entry => !entry.programId && !entry.programDay && entry.name === program.name && recordedLifts(entry).length);
 }
 
-function ProgramExercise({ store, program, exercise, date, draftScope, onEdit, restSeconds, alwaysOpen }: {
+function ProgramExercise({ store, program, exercise, date, draftScope, onEdit, restSeconds, alwaysOpen, reveal }: {
   store: FitnessStore; program: PlanDay; exercise: PlannedExercise; date: string; draftScope: string;
-  onEdit?: () => void; restSeconds?: number; alwaysOpen?: boolean;
+  onEdit?: () => void; restSeconds?: number; alwaysOpen?: boolean; reveal?: boolean;
 }) {
   const day = store.data.days?.[date];
   const workouts = recordedWorkouts(day);
@@ -271,7 +279,7 @@ function ProgramExercise({ store, program, exercise, date, draftScope, onEdit, r
   }
 
   return <ExerciseRow key={draftKey} draftKey={draftKey} exercise={exercise} lifts={lifts} workout={workout} date={date} days={store.data.days}
-    completed={completed} readOnly={readOnly} onSave={saveLift} onEdit={onEdit} restSeconds={restSeconds} alwaysOpen={alwaysOpen} />;
+    completed={completed} readOnly={readOnly} onSave={saveLift} onEdit={onEdit} restSeconds={restSeconds} alwaysOpen={alwaysOpen} reveal={reveal} />;
 }
 
 function ActiveProgramExercise({ exercise, restSeconds, onOpen, onEdit }: {
@@ -282,7 +290,7 @@ function ActiveProgramExercise({ exercise, restSeconds, onOpen, onEdit }: {
   const completed = exercise.rows.filter((row, index) => row.done && readActiveSet(row, index + 1, timed)).length;
   const complete = completed > 0 && completed === exercise.rows.length;
   return <li className="workout-exercise" data-complete={complete}>
-    <button className="workout-exercise-open" type="button" onClick={onOpen}>
+    <MovementButton id={exercise.id!} className="workout-exercise-open" type="button" onClick={onOpen}>
       <span className="workout-exercise-symbol"><MuscleIcon muscle={focus} /></span>
       <span className="workout-exercise-description">
         <strong className="workout-exercise-name">{exercise.name}</strong>
@@ -293,7 +301,7 @@ function ActiveProgramExercise({ exercise, restSeconds, onOpen, onEdit }: {
         </small>
       </span>
       <Icon name="chevron" size={17} />
-    </button>
+    </MovementButton>
     {onEdit && <button className="workout-exercise-edit" type="button" aria-label={`${exercise.name} hareketini düzenle`}
       aria-haspopup="dialog" onClick={onEdit}><Pencil size={17} aria-hidden="true" /></button>}
   </li>;
@@ -332,7 +340,7 @@ export function QuickWorkoutLog({ store, date, draftScope, onClose }: {
     </select></label>
     <label>Hareket ara<input type="search" value={query} onChange={event => { setQuery(event.target.value); setSelection(''); }} /></label>
     <button type="button" className="secondary" onClick={() => setCatalogOpen(true)}>Veritabanından hareket ekle</button>
-    {catalogOpen && <ExerciseCatalogDialog store={store} selected={weekOrder(store.data,date)[today]} initialQuery={query} initialGroup={group} onClose={() => setCatalogOpen(false)} />}
+    {catalogOpen && <ExerciseCatalogDialog store={store} selected={weekOrder(store.data,date)[today]} initialQuery={query} initialGroup={group} onSessionSaved={onClose} onClose={() => setCatalogOpen(false)} />}
     <label>Hareket<select aria-label="Hareket" value={selection} disabled={!group} onChange={event => setSelection(event.target.value)}>
       <option value="">Hareket seç</option>
       {[...choices.keys()].filter(name => searchKey(name).startsWith(searchKey(query))).sort((a, b) => a.localeCompare(b, 'tr')).map(name => <option key={name}>{name}</option>)}
@@ -352,6 +360,8 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
   draftScope: string; onStart: (id?: string) => void; session?: ActiveSession; tools: React.ReactNode;
   plan: readonly PlanDay[]; restSeconds?: number; canStart: boolean;
 }) {
+  const [opened,setOpened] = useState<{day:number;name:string;group:string}>();
+  const sessionTools = React.useContext(SessionTools);
   const [editing, setEditing] = useState<number | 'new' | 'all'>();
   const program = plan[selected] ?? plan[planDayIndex(date)];
   const activeProgram = session?.planIndex === selected ? session : undefined;
@@ -370,7 +380,7 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
     <section className="workout-hero" key={program.day}>
       <small>{selected === today ? 'Bugünkü program' : `${weekdayNames[selected]} · Program`}</small>
       <FlexWeek store={store} date={date} index={selected} activeDate={session?.date}/><h2>{program.name}</h2>
-      <div className="program-counts"><span>{program.exercises.length} hareket</span><span>{setCount} set</span></div>
+      <div className="program-counts"><span>{activeProgram?.exercises.length ?? program.exercises.length} hareket</span><span>{activeProgram ? activeProgram.exercises.reduce((n,e)=>n+e.rows.length,0) : setCount} set</span></div>
       <button type="button" className="workout-cta" disabled={!session && (!setCount || !canStart)}
         onClick={() => onStart()}><Icon name="play" size={19} />{session ? 'Antrenmana devam et' : 'Antrenmana başla'}</button>
     </section>
@@ -379,18 +389,16 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
         aria-haspopup="dialog" onClick={() => setEditing('new')}><Plus size={18} aria-hidden="true" /> Hareket ekle</button>
     </div>
     {activeProgram ? <ul className="workout-exercises" key={activeProgram.id}>
-      {sessionOrder(activeProgram.exercises).map(exercise => {
-        const index = activeProgram.exercises.indexOf(exercise);
-        const planned = program.exercises[index];
-        const canEditExercise = canEdit && planned?.group === exercise.group && planned.options.includes(exercise.name);
+      {activeProgram.exercises.map(exercise => {
         return <ActiveProgramExercise key={exercise.id} exercise={exercise}
           restSeconds={restSeconds ?? (activeProgram.restDisabled ? undefined : restSecondsSetting(activeProgram.restSeconds ?? exercise.restSeconds))}
-          onOpen={() => onStart(exercise.id)} onEdit={canEditExercise ? () => setEditing(index) : undefined} />;
+          onOpen={() => onStart(exercise.id)} onEdit={!activeProgram.finish ? () => sessionTools.menu(exercise.id!) : undefined} />;
       })}
     </ul> : program.exercises.length ? <ul className="workout-exercises" key={selected}>
       {program.exercises.map((exercise, index) => <ProgramExercise
         key={JSON.stringify([exercise.group, exercise.options, index])}
         exercise={exercise} program={program} date={date} store={store} draftScope={draftScope}
+        reveal={opened?.day === selected && opened.group === exercise.group && exercise.options.includes(opened.name)}
         restSeconds={restSeconds ?? restSecondsSetting(exercise.restSeconds)} onEdit={canEdit ? () => setEditing(index) : undefined} />)}
     </ul> : <p>Bu gün için planlanmış hareket yok.</p>}
     <details className="workout-tools">
@@ -401,7 +409,9 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
         <button type="button" className="secondary" disabled={!canEdit} onClick={() => setEditing('all')}>Programı düzenle</button>
       </div>
     </details>
-    {editing === 'new' && <ExerciseCatalogDialog store={store} selected={weekOrder(store.data,date)[selected]} onClose={() => setEditing(undefined)} />}
+    {editing === 'new' && <ExerciseCatalogDialog store={store} planOnly={!!session && !activeProgram}
+      onAdded={(day,item)=>{const display=weekOrder(store.data,date).indexOf(day);onSelect(display);setOpened({day:display,...item});}}
+      selected={weekOrder(store.data,date)[selected]} onClose={() => setEditing(undefined)} />}
     {editing !== undefined && editing !== 'new' && <ProgramEditor store={store} selected={weekOrder(store.data,date)[selected]} initialExercise={editing === 'all' ? undefined : editing}
       onClose={() => setEditing(undefined)} />}
   </div>;

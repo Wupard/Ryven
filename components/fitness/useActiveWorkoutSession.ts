@@ -18,7 +18,7 @@ export function useActiveWorkoutSession(scope: string, store: FitnessStore) {
   const [stored, writeSession] = useWorkoutDraft<ActiveSession>(activeSessionKey(scope));
   const [lastFinished, writeFinished] = useWorkoutDraft<ActiveSession>(scope + ':last-finished');
   function restore(value?: ActiveSession) {
-    if (!value || (value.activeId && value.exercises.every(e => e.id))) return value;
+    if (!value || !value.exercises.length || (value.activeId && value.exercises.every(e => e.id))) return value;
     const exercises = value.exercises.map(e => ({...e, id: e.id ?? e.rows[0].id}));
     return {...value, exercises, activeId: exercises[value.index].id};
   }
