@@ -29,13 +29,22 @@ const validDate = (date: string) => dayKey(new Date(date + 'T12:00:00')) === dat
 
 export function progressMovements(days: Record<string, Day>, through: string) {
   const movements = new Map<string, Movement>();
+  const sessions = new WeakMap<object, Map<string, Session>>();
   for (const { date, workout, lift } of liftSessions(days, through)) {
     if (!validDate(date)) continue;
     const sets = validWorkingSets(lift);
     if (!sets.length) continue;
     const key = movementKey(lift);
     const movement: Movement = movements.get(key) ?? { key, name: lift.name, group: lift.group || 'Diğer', sessions: [] };
-    const session: Session = { date, workout: workout.name, live: !!workout.inProgress, sets };
+    const byMovement = sessions.get(workout) ?? new Map<string, Session>();
+    sessions.set(workout, byMovement);
+    let session = byMovement.get(key);
+    if (!session) {
+      session = {date, workout:workout.name, live:!!workout.inProgress, sets:[]};
+      byMovement.set(key,session);
+      movement.sessions.push(session);
+    }
+    session.sets.push(...sets);
     for (const set of sets) {
       const kg = recordedNumber(set.kg) ?? 0;
       if (kg > 0) session.weight = Math.max(session.weight ?? 0, kg);
@@ -49,7 +58,6 @@ export function progressMovements(days: Record<string, Day>, through: string) {
         if (max) session.max = Math.max(session.max ?? 0, max);
       }
     }
-    movement.sessions.push(session);
     // The last recorded movement is also the first option in the picker.
     movements.delete(key);
     movements.set(key, movement);

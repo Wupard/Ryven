@@ -1,6 +1,6 @@
 import { FlexWeek, weekOrder } from './FlexWeek';
 import { exerciseFocus } from './exerciseFocus';
-import {sessionOrder} from './activeWorkout';
+import { MovementButton, SessionTools } from './sessionTools';
 import { RearGuide } from './rearDelts';
 import { Pencil, Plus } from 'lucide-react';
 import { MuscleIcon } from './MuscleIcon';
@@ -282,7 +282,7 @@ function ActiveProgramExercise({ exercise, restSeconds, onOpen, onEdit }: {
   const completed = exercise.rows.filter((row, index) => row.done && readActiveSet(row, index + 1, timed)).length;
   const complete = completed > 0 && completed === exercise.rows.length;
   return <li className="workout-exercise" data-complete={complete}>
-    <button className="workout-exercise-open" type="button" onClick={onOpen}>
+    <MovementButton id={exercise.id!} className="workout-exercise-open" type="button" onClick={onOpen}>
       <span className="workout-exercise-symbol"><MuscleIcon muscle={focus} /></span>
       <span className="workout-exercise-description">
         <strong className="workout-exercise-name">{exercise.name}</strong>
@@ -293,7 +293,7 @@ function ActiveProgramExercise({ exercise, restSeconds, onOpen, onEdit }: {
         </small>
       </span>
       <Icon name="chevron" size={17} />
-    </button>
+    </MovementButton>
     {onEdit && <button className="workout-exercise-edit" type="button" aria-label={`${exercise.name} hareketini düzenle`}
       aria-haspopup="dialog" onClick={onEdit}><Pencil size={17} aria-hidden="true" /></button>}
   </li>;
@@ -352,6 +352,8 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
   draftScope: string; onStart: (id?: string) => void; session?: ActiveSession; tools: React.ReactNode;
   plan: readonly PlanDay[]; restSeconds?: number; canStart: boolean;
 }) {
+  const [opened,setOpened] = useState<{day:number;name:string;group:string}>();
+  const sessionTools = React.useContext(SessionTools);
   const [editing, setEditing] = useState<number | 'new' | 'all'>();
   const program = plan[selected] ?? plan[planDayIndex(date)];
   const activeProgram = session?.planIndex === selected ? session : undefined;
@@ -370,7 +372,7 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
     <section className="workout-hero" key={program.day}>
       <small>{selected === today ? 'Bugünkü program' : `${weekdayNames[selected]} · Program`}</small>
       <FlexWeek store={store} date={date} index={selected} activeDate={session?.date}/><h2>{program.name}</h2>
-      <div className="program-counts"><span>{program.exercises.length} hareket</span><span>{setCount} set</span></div>
+      <div className="program-counts"><span>{activeProgram?.exercises.length ?? program.exercises.length} hareket</span><span>{activeProgram ? activeProgram.exercises.reduce((n,e)=>n+e.rows.length,0) : setCount} set</span></div>
       <button type="button" className="workout-cta" disabled={!session && (!setCount || !canStart)}
         onClick={() => onStart()}><Icon name="play" size={19} />{session ? 'Antrenmana devam et' : 'Antrenmana başla'}</button>
     </section>
@@ -379,18 +381,16 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
         aria-haspopup="dialog" onClick={() => setEditing('new')}><Plus size={18} aria-hidden="true" /> Hareket ekle</button>
     </div>
     {activeProgram ? <ul className="workout-exercises" key={activeProgram.id}>
-      {sessionOrder(activeProgram.exercises).map(exercise => {
-        const index = activeProgram.exercises.indexOf(exercise);
-        const planned = program.exercises[index];
-        const canEditExercise = canEdit && planned?.group === exercise.group && planned.options.includes(exercise.name);
+      {activeProgram.exercises.map(exercise => {
         return <ActiveProgramExercise key={exercise.id} exercise={exercise}
           restSeconds={restSeconds ?? (activeProgram.restDisabled ? undefined : restSecondsSetting(activeProgram.restSeconds ?? exercise.restSeconds))}
-          onOpen={() => onStart(exercise.id)} onEdit={canEditExercise ? () => setEditing(index) : undefined} />;
+          onOpen={() => onStart(exercise.id)} onEdit={!activeProgram.finish ? () => sessionTools.menu(exercise.id!) : undefined} />;
       })}
     </ul> : program.exercises.length ? <ul className="workout-exercises" key={selected}>
       {program.exercises.map((exercise, index) => <ProgramExercise
         key={JSON.stringify([exercise.group, exercise.options, index])}
         exercise={exercise} program={program} date={date} store={store} draftScope={draftScope}
+        alwaysOpen={opened?.day === selected && opened.group === exercise.group && exercise.options.includes(opened.name)}
         restSeconds={restSeconds ?? restSecondsSetting(exercise.restSeconds)} onEdit={canEdit ? () => setEditing(index) : undefined} />)}
     </ul> : <p>Bu gün için planlanmış hareket yok.</p>}
     <details className="workout-tools">
@@ -401,7 +401,9 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
         <button type="button" className="secondary" disabled={!canEdit} onClick={() => setEditing('all')}>Programı düzenle</button>
       </div>
     </details>
-    {editing === 'new' && <ExerciseCatalogDialog store={store} selected={weekOrder(store.data,date)[selected]} onClose={() => setEditing(undefined)} />}
+    {editing === 'new' && <ExerciseCatalogDialog store={store} planOnly={!!session && !activeProgram}
+      onAdded={(day,item)=>{const display=weekOrder(store.data,date).indexOf(day);onSelect(display);setOpened({day:display,...item});}}
+      selected={weekOrder(store.data,date)[selected]} onClose={() => setEditing(undefined)} />}
     {editing !== undefined && editing !== 'new' && <ProgramEditor store={store} selected={weekOrder(store.data,date)[selected]} initialExercise={editing === 'all' ? undefined : editing}
       onClose={() => setEditing(undefined)} />}
   </div>;

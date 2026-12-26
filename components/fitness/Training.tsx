@@ -151,6 +151,11 @@ export function Workout({ accountId, store, workout, date, startDay, onStarted }
     {store.error && <p role="alert">{store.error}</p>}
   </section>;
 
+  if (session && sessionOpen && !session.exercises.length) return <section className="page workout-page card stack">
+    <h2>Seans hareketleri</h2><p>Bu seansta hareket kalmadı. Programdan seansa hareket ekleyebilirsin.</p>
+    <button className="primary" onClick={()=>{setSessionOpen(false);setTab(0);updateSelectedDay(()=>session.planIndex);}}>Programı aç</button>
+    <button className="secondary" onClick={()=>{updateSession(s=>s && {...s,finish:Date.now()});setSessionOpen(false);}}>Boş seansı kapat</button>
+  </section>;
   if (session && sessionOpen) {
     return <section className="page workout-page">
       <ActiveWorkout session={session} days={store.data.days} store={store} defaultRest={configuredRest} busy={store.saving}

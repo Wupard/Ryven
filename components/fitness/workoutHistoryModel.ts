@@ -49,7 +49,7 @@ export function editorLifts(record: HistoryRecord, plan: readonly PlanDay[]): Ed
   const program = day && workoutMatchesPlan(workout, day) ? day
     : plan.find(item => workoutMatchesPlan(workout, item)) ?? day;
   const result: EditorLift[] = [];
-  for (const exercise of program?.exercises ?? []) {
+  for (const exercise of workout.sessionPlan ?? program?.exercises ?? []) {
     const { group, options, sets, timedOption } = exercise;
     const name = options[0];
     const planKey = JSON.stringify([group, name]);

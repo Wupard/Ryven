@@ -1,6 +1,9 @@
+import { MovementButton, SessionTools } from './sessionTools';
+import { ExerciseCatalogDialog } from './ExerciseCatalogDialog';
+import { Flag, ChevronRight, Ellipsis } from 'lucide-react';
 import { exerciseFocus } from './exerciseFocus';
 import { exerciseOptions } from './workoutPlan';
-import {sessionOrder, completeExercise, selectExercise} from './activeWorkout';
+import {completeExercise, selectExercise} from './activeWorkout';
 import { RearGuide } from './rearDelts';
 import { ArrowLeft, ArrowRight, Copy, Trash2, History, List, NotebookPen, Pencil, Plus, TriangleAlert } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
@@ -84,6 +87,9 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
     if (hold.current) window.clearTimeout(hold.current.timer);
     hold.current = null;
   }
+  const tools = React.useContext(SessionTools);
+  const [adding,setAdding] = useState(false);
+  const [finishing,setFinishing] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   const queueDialog = useRef<HTMLDialogElement>(null);
   const exerciseHeading = useRef<HTMLHeadingElement>(null);
@@ -163,8 +169,8 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
       const exercises = previous.exercises.map(item => item.id === exercise.id ? change(item) : item);
       const next = {...previous, ...rest, exercises};
       if (!completeExercise(exercise) && completeExercise(exercises[previous.index])) {
-        const pending = exercises.find(e=>e.rows.length && !completeExercise(e));
-        if (pending) return selectExercise(next, pending.id);
+        const following = exercises[previous.index + 1];
+        if (following) return selectExercise(next, following.id);
       }
       return next;
     });
@@ -174,7 +180,9 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
     <button type="button" className="workout-soft workout-return" onClick={onProgram} aria-label="Normal programa dön"><ArrowLeft size={17} aria-hidden="true" /> Programa dön</button>
     <section className="workout-hero">
       <div className="workout-session-label"><span><Icon name="dumbbell" size={17} /> Aktif oturum</span><small>{session.index + 1} / {session.exercises.length} hareket</small></div>
-      <h2 ref={exerciseHeading} tabIndex={-1}>{exercise.name}</h2>
+      <div className="row between"><h2 ref={exerciseHeading} tabIndex={-1}><MovementButton id={exercise.id!}
+        className="movement-title" onClick={()=>tools.menu(exercise.id!)}>{exercise.name}</MovementButton></h2>
+        <button className="catalog-icon" disabled={locked} aria-label="Seans hareketini düzenle" onClick={()=>tools.menu(exercise.id!)}><Ellipsis/></button></div>
       <p className="workout-exercise-target">{exerciseFocus(exercise.group, exercise.name)} · {exercise.rows.length} set
         {timed ? ' · Süreli' : ` · Hedef ${exercise.target ?? weightTargetReps} tekrar`}
       </p>
@@ -314,19 +322,28 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
     <div className="feature-actions workout-secondary-actions">
       {!locked && <button type="button" className="secondary" onClick={() => setDiscarding(true)}>Oturumu iptal et</button>}
     </div>
-    <div className="workout-finish-action" style={{ marginBlockStart: 40 }}>
-      <button className="workout-cta" type="button" disabled={busy || locked} onClick={() => {
-        if (!done) setError('Önce en az bir set tamamla.');
+    <div className="workout-finish-action">
+      <button className="session-finish" type="button" disabled={busy || locked} onClick={() => {
+        if (!done) { setError('Önce en az bir set tamamla.'); return; }
+        if (session.exercises.some(e=>!completeExercise(e))) setFinishing(true);
         else onFinish();
-      }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-        strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>Antrenmanı bitir</button>
+      }}><Flag size={24}/><span><strong>Antrenmanı bitir</strong><small>{done} / {rows.length} set tamamlandı</small></span><ChevronRight size={20}/></button>
     </div>
+    {finishing && <FormDialog open title="Seansı tamamla" saving={busy} submitLabel="Yine de bitir"
+      onClose={()=>setFinishing(false)} onSave={async()=>{onFinish();return true;}}
+      actions={close=><button type="button" className="secondary" onClick={()=>{
+        const first=session.exercises.find(e=>!completeExercise(e)); close(); if(first) selectMovement(first.id);
+      }}>Kalan hareketlere dön</button>}>
+      <p>{session.exercises.filter(e=>!completeExercise(e)).length} hareket tamamlanmadı. Kalan hareketleri yapmak ister misin?</p>
+    </FormDialog>}
+    {adding && <ExerciseCatalogDialog store={store} selected={session.planIndex} onClose={()=>setAdding(false)}/>}
     <DismissibleDialog ref={queueDialog} className="dialog" aria-label="Oturum hareketleri">
       <div className="row between">
         <h2>Hareketler</h2>
         <DialogClose onClick={() => queueDialog.current?.close()} />
       </div>
-      <SessionQueue session={session} choose={id => {
+      <button className="secondary" disabled={locked} onClick={()=>{queueDialog.current?.close();setAdding(true);}}><Plus/> Seansa hareket ekle</button>
+      <SessionQueue session={session} beforeMenu={()=>queueDialog.current?.close()} choose={id => {
         queueDialog.current?.close();
         selectMovement(id);
       }} />
@@ -348,10 +365,10 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
   </div>;
 }
 
-function SessionQueue({session,choose}: {session: ActiveSession; choose: (id:string)=>void}) {
+function SessionQueue({session,choose,beforeMenu}: {session: ActiveSession; beforeMenu:()=>void; choose: (id:string)=>void}) {
   const list = useRef<HTMLDivElement>(null);
   const offsets = useRef(new Map<string,number>());
-  const ordered = sessionOrder(session.exercises);
+  const ordered = session.exercises;
   const order = ordered.map(e=>e.id).join(',');
   React.useLayoutEffect(()=>{
     if (!list.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -364,7 +381,7 @@ function SessionQueue({session,choose}: {session: ActiveSession; choose: (id:str
     }
   },[order]);
   return <div ref={list} className="session-queue" aria-label="Oturum sırası">
-    {ordered.map(e=><button key={e.id} type="button" value={e.id} aria-current={e.id===session.activeId}
-      onClick={()=>choose(e.id!)}>{e.name}<span>{completeExercise(e)?'✓ ':''}{e.rows.filter(r=>r.done).length}/{e.rows.length}</span></button>)}
+    {ordered.map(e=><MovementButton beforeMenu={beforeMenu} id={e.id!} key={e.id} type="button" value={e.id} aria-current={e.id===session.activeId}
+      onClick={()=>choose(e.id!)}>{e.name}<span>{completeExercise(e)?'✓ ':''}{e.rows.filter(r=>r.done).length}/{e.rows.length}</span></MovementButton>)}
   </div>;
 }

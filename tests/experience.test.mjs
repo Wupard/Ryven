@@ -11,7 +11,7 @@ after(() => vite.close());
 const load = (file) => vite.ssrLoadModule('/components/fitness/' + file);
 const { accountPlan, weeklyPlan } = await load('workoutPlan.ts');
 const { rearDelts, withRearDelts } = await load('rearDelts.tsx');
-const { startSession, sessionOrder, workoutEntry, selectExercise } = await load('activeWorkout.ts');
+const { startSession, workoutEntry, selectExercise } = await load('activeWorkout.ts');
 const { normalizePins, visiblePins } = await load('navigationPreferences.ts');
 const { mergeSets, setRecord, validDate } = await load('postureSync.ts');
 const { postureProgress, templates, postureStats } = await load('postureModel.ts');
@@ -108,14 +108,14 @@ test('session ordering is derived, reversible and preserves set identity and his
   const first = active.exercises[0];
   const complete = (row) => Object.assign(row, { done: true, kg: '45', count: '8' });
   complete(first.rows[0]);
-  assert.equal(sessionOrder(active.exercises)[0], first);
+  assert.equal(active.exercises[0], first);
   first.rows.forEach(complete);
   const restored = JSON.parse(JSON.stringify(active));
-  assert.equal(sessionOrder(restored.exercises).at(-1).id, first.id);
+  assert.equal(restored.exercises[0].id, first.id);
   assert.equal(selectExercise(restored, first.id).index, 0);
   assert.equal(workoutEntry({ ...restored, finish: Date.now() }).lifts[0].sets[0].kg, 45);
   first.rows[0].done = false;
-  assert.equal(sessionOrder(active.exercises)[0], first);
+  assert.equal(active.exercises[0], first);
   assert.equal(startSession(program, today, 1).exercises[0].name, first.name);
 });
 
@@ -141,4 +141,33 @@ test('Monday boundary, warmups, actual records, equal-load reps and Epley', () =
   warm.workouts[0].lifts[0].sets[0].warmup = true;
   assert.equal(performanceHistory({ [today]: warm }, today).weekly, undefined);
   assert.equal(performanceHistory({ [today]: day(100, 5) }, today).weekly.prior, undefined);
+});
+
+test('session replacements, batch logging and duplicates preserve the weekly template and movement order', async () => {
+  const {insertMovements,editMovement} = await load('sessionMovements.ts');
+  const {resumeCompleted} = await load('activeWorkout.ts');
+  const {progressMovements} = await load('progressModel.ts');
+  const plan = { day:'Salı', name:'Üst', exercises:['Cable Curl','Bench Press','Row'].map(name=>({
+    group:name==='Cable Curl'?'Biceps':'Sırt',options:[name],sets:2,target:'8',
+  })) };
+  const session=startSession(plan,today,1);
+  const choices=['Dumbbell Curl','Cable Crunch'].map((name,i)=>({exercise:{
+    group:i?'Karın':'Biceps',options:[name],sets:2,target:'12',startingKg:7.5,
+  },completed:true}));
+  const changed=insertMovements(session,choices,session.exercises[0].id);
+  assert.equal(plan.exercises[0].options[0],'Cable Curl');
+  assert.deepEqual(changed.exercises.map(e=>e.name),['Dumbbell Curl','Cable Crunch','Bench Press','Row']);
+  assert.equal(changed.activeId,changed.exercises[0].id);
+  const copy=editMovement(changed,changed.activeId,'duplicate');
+  assert.equal(copy.exercises[1].rows[0].done,false);
+  assert.notEqual(copy.exercises[1].rows[0].id,copy.exercises[0].rows[0].id);
+  const removed=editMovement(copy,copy.activeId,'delete');
+  assert.deepEqual(removed.exercises.map(e=>e.name),changed.exercises.map(e=>e.name));
+  const entry=workoutEntry({...removed,finish:removed.start+120000});
+  assert.equal(entry.lifts[0].sets[0].kg,7.5);
+  assert.equal(entry.lifts[0].sets[0].reps,12);
+  assert.equal(progressMovements({[today]:{workouts:[entry]}},today).length,2);
+  assert.deepEqual(resumeCompleted(entry,today,today,plan,1).exercises.map(e=>e.name),changed.exercises.map(e=>e.name));
+  const appended=insertMovements(session,choices);
+  assert.equal(appended.exercises[appended.index].name,'Dumbbell Curl');
 });

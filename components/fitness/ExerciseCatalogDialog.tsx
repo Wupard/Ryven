@@ -1,92 +1,146 @@
-import React, { useState } from 'react';
-import type { FitnessStore } from './data';
+import React, { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, Dumbbell, Plus, Search } from 'lucide-react';
+import { dayKey, type FitnessStore } from './data';
 import { buildCatalog, catalogGroups, sameItem, searchKey, type CatalogItem } from './exerciseCatalog';
 import { matchesMuscleGroup } from './intelligence';
-import { Feedback, FormDialog, Icon } from './ui';
+import { DialogClose, DismissibleDialog, Feedback } from './ui';
 import { accountPlan, weeklyPlan } from './workoutPlan';
-import { Search, ChevronRight } from 'lucide-react';
-import './expressiveProgress.css';
+import { SessionTools } from './sessionTools';
+import './catalog.css';
 
-export function ExerciseCatalogDialog({ store, selected, onClose, initialQuery = '', initialGroup = '' }: {
-  store: FitnessStore; selected: number; onClose: () => void; initialQuery?: string; initialGroup?: string;
-}) {
+type Pick = CatalogItem & { sets: string; count: string; kg: string; manual?: boolean; completed: boolean };
+type Props = { store: FitnessStore; selected: number; onClose: () => void; initialQuery?: string;
+  initialGroup?: string; replaceId?: string; page?: boolean; planOnly?: boolean; onAdded?: (day:number, entry:CatalogItem)=>void };
+
+export function ExerciseCatalogDialog({ store, selected, onClose, initialQuery = '', initialGroup = '', replaceId, page, planOnly, onAdded }: Props) {
+  const tools = useContext(SessionTools);
+  const [sessionId] = useState(() => planOnly ? undefined : tools.session?.id);
   const [query, setQuery] = useState(initialQuery);
-  const [filter, setFilter] = useState(initialGroup);
-  const [item, setItem] = useState<CatalogItem>();
-  const [manual, setManual] = useState(false);
-  const [dayIndex, setDayIndex] = useState(selected);
+  const [group, setGroup] = useState(initialGroup);
+  const [logToday, setLogToday] = useState(false);
+  const [day, setDay] = useState(selected);
+  const [picks, setPicks] = useState<Pick[]>([]);
+  const [step, setStep] = useState(-1);
   const [error, setError] = useState('');
-  const plan = accountPlan(store.account.workoutPlan);
-  const catalog = buildCatalog([...weeklyPlan, ...plan], store.account.exerciseCatalog);
-  const groups = [...new Set([...catalogGroups, ...(initialGroup ? [initialGroup] : []), ...catalog.flatMap(entry => entry.group.split(' / '))])];
-  const found = catalog.filter(entry => (!filter || matchesMuscleGroup(entry.group, filter))
-    && searchKey(entry.name).startsWith(searchKey(query)));
-  const duplicate = (day: typeof plan[number], entry: CatalogItem) => day.exercises.some(exercise =>
-    exercise.options.some(name => sameItem({ name, group: exercise.group }, entry)));
-  const exists = item && duplicate(plan[dayIndex], item);
-
-  return <FormDialog open title={item ? manual ? 'Manuel hareket ekle' : item.name : 'Egzersiz veritabanı'}
-    onClose={onClose} saving={store.saving} submitLabel="Programa ekle"
-    submitDisabled={!item?.name.trim() || !item.group || exists || store.status !== 'ready'}
-    className="program-editor ep-picker" onSave={async form => {
-      if (!item) return false;
-      const entry = { name: item.name.trim(), group: item.group.trim() };
-      const sets = Number(form.get('sets'));
-      const target = Number(form.get('target'));
-      const kg = String(form.get('kg') ?? '').trim();
-      if (!entry.name || !entry.group || !Number.isInteger(sets) || sets < 1 || sets > 20 ||
-        !Number.isSafeInteger(target) || target < 1 || (kg && (!Number.isFinite(Number(kg)) || Number(kg) < 0))) return false;
-      let conflict = false;
-      const saved = await store.updateAccount(previous => {
-        const latest = accountPlan(previous.workoutPlan);
-        if (duplicate(latest[dayIndex], entry)) {
-          conflict = true;
-          throw new Error('Duplicate exercise');
-        }
-        const exercise = { group: entry.group, options: [entry.name], sets, target: String(target),
-          ...(item.timed ? { timedOption: entry.name } : {}), ...(kg ? { startingKg: Number(kg) } : {}) };
-        const workoutPlan = latest.map((day, index) => index === dayIndex ? {
-          day: day.day, id: day.id ?? day.day, name: day.name === 'Dinlenme' ? 'Antrenman' : day.name,
-          exercises: [...day.exercises, exercise],
-        } : day);
-        const custom = previous.exerciseCatalog ?? [];
-        return manual && !custom.some(other => sameItem(other, entry))
-          ? { workoutPlan, exerciseCatalog: [...custom, entry] } : { workoutPlan };
-      });
-      if (conflict) setError('Bu hareket seçili günde zaten var.');
-      return saved;
-    }}>
-    {!item ? <>
-      <label className="ep-search"><Search size={20}/><input type="search" value={query} aria-label="Hareket ara"
-        maxLength={100} placeholder="Hareket ara" onChange={event => setQuery(event.target.value)} /></label>
-      <select aria-label="Kas grubu" value={filter} onChange={event => setFilter(event.target.value)}>
-        <option value="">Tüm kas grupları</option>{groups.map(group => <option key={group}>{group}</option>)}
-      </select>
-      <div className="ep-list" style={{ maxHeight: '50dvh', overflowY: 'auto' }}>
-        {found.map(entry => <button type="button" key={JSON.stringify([entry.group, entry.name])}
-          onClick={() => { setItem(entry); setManual(false); }}><span>{entry.name}<small>{entry.group}</small></span><ChevronRight size={18}/></button>)}
-        {!found.length && <><p role="status">Bu aramayla eşleşen hareket bulunamadı.</p>
-          <button type="button" className="secondary" onClick={() => { setManual(true); setItem({ name: query.trim(), group: filter }); }}>
-            <Icon name="plus" /> Manuel hareket ekle</button></>}
+  const [saving, setSaving] = useState(false);
+  const sending = useRef(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const detail = picks[step];
+  const plan = useMemo(() => accountPlan(store.account.workoutPlan), [store.account.workoutPlan]);
+  const catalog = useMemo(() => buildCatalog([...weeklyPlan, ...plan], store.account.exerciseCatalog), [plan, store.account.exerciseCatalog]);
+  const groups = [...new Set([...catalogGroups, ...catalog.flatMap(item => item.group.split(' / '))])];
+  const results = catalog.filter(item => (!group || matchesMuscleGroup(item.group, group)) && searchKey(item.name).startsWith(searchKey(query)));
+  useLayoutEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
+  function select(item: CatalogItem, manual = false) {
+    const index = picks.findIndex(entry => sameItem(entry, item));
+    if (index >= 0) setPicks(picks.filter((_, i) => i !== index));
+    else {
+      setPicks([...picks, { ...item, sets: '3', count: item.timed ? '30' : '10', kg: '', completed: true, manual }]);
+      if (manual) setStep(picks.length);
+    }
+    setError('');
+  }
+  function update(change: Partial<Pick>) {
+    setPicks(picks.map((item, i) => i === step ? { ...item, ...change } : item));
+    setError('');
+  }
+  function valid(p: Pick) {
+    return p.name.trim() && p.group.trim() && Number.isInteger(Number(p.sets)) && +p.sets > 0 && +p.sets <= 20
+      && Number.isSafeInteger(Number(p.count)) && +p.count > 0 && Number.isFinite(Number(p.kg)) && +p.kg >= 0;
+  }
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (sending.current || !picks.length) return;
+    if (!detail) { setStep(0); return; }
+    if (!valid(detail)) { setError('Hareketi, kas grubunu ve set değerlerini kontrol et.'); return; }
+    if (step < picks.length - 1) { setStep(step + 1); return; }
+    const invalid = picks.findIndex(p => !valid(p));
+    if (invalid >= 0) { setStep(invalid); return; }
+    const choices = picks.map(p => ({ exercise: { group: p.group.trim(), options: [p.name.trim()], sets: +p.sets,
+      target: p.count, ...(p.timed ? { timedOption: p.name.trim() } : {}), ...(p.kg ? { startingKg: +p.kg } : {}) }, completed: p.completed }));
+    const manual = picks.filter(p => p.manual).map(p => ({ name: p.name.trim(), group: p.group.trim() }));
+    if (sessionId && (tools.session?.id !== sessionId || tools.session?.finish)) { setError('Bu seans artık açık değil.'); return; }
+    sending.current = true; setSaving(true); setError('');
+    let conflict = '';
+    try {
+      const logId = crypto.randomUUID();
+      const today = dayKey();
+      if (!sessionId || manual.length) {
+        const saved = await store.updateAccount(previous => {
+          const custom = [...(previous.exerciseCatalog ?? [])];
+          for (const entry of manual) if (!custom.some(p => sameItem(p, entry))) custom.push(entry);
+          const patch = manual.length ? { exerciseCatalog: custom } : {};
+          if (sessionId) return patch;
+          if (logToday) {
+            const fitness = previous.fitness ?? {};
+            const record = fitness.days?.[today] ?? {};
+            const lifts = choices.map(({exercise}) => ({ name:exercise.options[0], group:exercise.group,
+              sets:Array.from({length:exercise.sets},(_,i)=>({number:i+1,
+                ...(exercise.startingKg === undefined ? {} : {kg:exercise.startingKg}),
+                ...(exercise.timedOption ? {seconds:+exercise.target} : {reps:+exercise.target})})) }));
+            return { ...patch, fitness:{...fitness, days:{...fitness.days, [today]:{...record,
+              workouts:[...(record.workouts ?? []),{id:logId,name:'Hızlı hareket kaydı',completed:true,lifts}]}}} };
+          }
+          const latest = accountPlan(previous.workoutPlan);
+          const exercises = [...latest[day].exercises];
+          for (const { exercise } of choices) {
+            const entry = { name: exercise.options[0], group: exercise.group };
+            if (exercises.some(e => e.options.some(name => sameItem({ name, group: e.group }, entry)))) {
+              conflict = entry.name + ' bu günde zaten var.'; throw new Error(conflict);
+            }
+            exercises.push(exercise);
+          }
+          return { ...patch, workoutPlan: latest.map((d, i) => i === day ? { day: d.day, id: d.id ?? d.day,
+            name: d.name === 'Dinlenme' ? 'Antrenman' : d.name, exercises } : d) };
+        });
+        if (!saved) { setError(conflict || 'Kaydedilemedi. Tekrar dene.'); return; }
+      }
+      if (sessionId && !tools.apply(sessionId, choices, replaceId)) { setError('Seans değişti. Hareket listesini yeniden aç.'); return; }
+      if (!sessionId && !logToday) onAdded?.(day,picks[0]);
+      onClose();
+    } finally { sending.current = false; setSaving(false); }
+  }
+  const back = () => { setStep(-1); setError(''); };
+  const content = <form className="catalog-body" onSubmit={submit}>
+    <header className="catalog-head">
+      {detail && <button type="button" className="catalog-icon" onClick={back} aria-label="Aramaya dön"><ArrowLeft/></button>}
+      <div><small>{detail ? (step + 1) + ' / ' + picks.length + ' hareket' : sessionId ? 'Aktif seans' : catalog.length + ' hareket'}</small>
+        <h2>{detail ? detail.manual ? 'Manuel hareket' : detail.name : 'Antrenman veri tabanı'}</h2></div>
+      {!page && <DialogClose onClick={onClose}/>}
+    </header>
+    {detail ? <div className="catalog-fields">
+      {detail.manual ? <><label>Hareket adı<input required maxLength={100} value={detail.name} onChange={e=>update({name:e.target.value})}/></label>
+        <label>Kas grubu<select required value={detail.group} onChange={e=>update({group:e.target.value})}><option value="">Grup seç</option>
+          {groups.map(g=><option key={g}>{g}</option>)}</select></label></> : <strong>{detail.group}</strong>}
+      {!sessionId && <label>Kaydetme yeri<select value={logToday?'today':'plan'} onChange={e=>setLogToday(e.target.value==='today')}>
+        <option value="plan">Haftalık program</option><option value="today">Bugün yaptım · Geçmiş ve gelişim</option>
+      </select></label>}
+      {!sessionId && !logToday && <label>Program günü<select value={day} onChange={e=>setDay(+e.target.value)}>
+        {plan.map((d,i)=><option key={d.day} value={i}>{d.day} · {d.name}</option>)}</select></label>}
+      <div className="catalog-numbers">
+        <label>Set<input type="number" required min={1} max={20} value={detail.sets} onChange={e=>update({sets:e.target.value})}/></label>
+        <label>{detail.timed ? 'Saniye' : 'Tekrar'}<input type="number" required min={1} value={detail.count} onChange={e=>update({count:e.target.value})}/></label>
+        <label>Kg<input type="number" min={0} step="any" inputMode="decimal" value={detail.kg} placeholder="—" onChange={e=>update({kg:e.target.value})}/></label>
       </div>
-    </> : <>
-      <button type="button" className="secondary" onClick={() => { setItem(undefined); setError(''); }}>Aramaya dön</button>
-      {manual ? <>
-        <label>Hareket adı<input required maxLength={100} value={item.name} onChange={e => setItem({ ...item, name: e.target.value })} /></label>
-        <label>Kas grubu<select required value={item.group} onChange={e => setItem({ ...item, group: e.target.value })}>
-          <option value="">Kas grubu seç</option>{groups.map(group => <option key={group}>{group}</option>)}
-        </select></label>
-      </> : <p>{item.group}</p>}
-      <label>Program günü<select value={dayIndex} onChange={e => { setDayIndex(Number(e.target.value)); setError(''); }}>
-        {plan.map((day, index) => <option key={day.day} value={index}>{day.day} · {day.name}</option>)}
-      </select></label>
-      <div className="program-editor-fields">
-        <label>Set<input required type="number" name="sets" min="1" max="20" defaultValue="3" /></label>
-        <label>{item.timed ? 'Süre (sn)' : 'Tekrar'}<input required type="number" name="target" min="1" defaultValue={item.timed ? 30 : 10} /></label>
-      </div>
-      <label>Ağırlık (kg)<input type="number" inputMode="decimal" name="kg" min="0" step="any" placeholder="İsteğe bağlı" /></label>
-      {exists && <p role="status">Bu hareket seçili günde zaten var.</p>}
+      {sessionId && <label className="catalog-check"><input type="checkbox" checked={detail.completed}
+        onChange={e=>update({completed:e.target.checked})}/> Bu setleri tamamladım</label>}
+    </div> : <>
+      <label className="catalog-search"><Search size={20}/><input type="search" aria-label="Hareket ara" placeholder="Hareket ara" maxLength={100} value={query} onChange={e=>setQuery(e.target.value)}/></label>
+      <div className="catalog-groups" aria-label="Kas grupları">{['',...groups].map(g=><button type="button" key={g} aria-pressed={group===g} onClick={()=>setGroup(g)}>{g||'Tümü'}</button>)}</div>
+      <div className="catalog-grid">{results.map(item=>{
+        const index=picks.findIndex(p=>sameItem(p,item));
+        return <button type="button" key={JSON.stringify([item.group,item.name])} aria-pressed={index>=0} onClick={()=>select(item)}>
+          <span className="catalog-marker">{index>=0?index+1:<Dumbbell size={17}/>}</span><span>{item.name}<small>{item.group}</small></span></button>;
+      })}{!results.length && <div><p>Hareket bulunamadı.</p><button className="secondary" type="button" onClick={()=>select({name:query.trim(),group},true)}><Plus size={18}/> Manuel ekle</button></div>}</div>
     </>}
-    <Feedback message={error || store.error} />
-  </FormDialog>;
+    <Feedback message={error || store.error}/>
+    <footer className="catalog-foot">
+      {step>0 && <button className="catalog-icon" type="button" aria-label="Önceki hareket" onClick={()=>setStep(step-1)}><ArrowLeft/></button>}
+      <button className="primary" disabled={!picks.length || saving || (!!detail && store.status !== 'ready' && (!sessionId || picks.some(p=>p.manual)))}>
+        {saving?'Kaydediliyor…':!detail?'Devam et · '+picks.length:step<picks.length-1?'Sonraki hareket':sessionId?'Seansa kaydet':logToday?'Yaptığım setleri kaydet':'Programa ekle'}
+        {detail && step===picks.length-1?<Check size={18}/>:<ArrowRight size={18}/>}</button>
+    </footer>
+  </form>;
+  return page ? <section className="page catalog-page">{content}</section> :
+    <DismissibleDialog ref={dialog} className="dialog catalog-dialog" aria-label="Antrenman veri tabanı" onClose={onClose}>{content}</DismissibleDialog>;
 }

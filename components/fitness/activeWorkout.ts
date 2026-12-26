@@ -13,6 +13,7 @@ export type ActiveSession = {
   id: string;
   date: string;
   start: number;
+  editedLayout?: boolean;
   finish?: number;
   lastSetAt?: number;
   lastSetElapsed?: number;
@@ -81,7 +82,7 @@ export function resumeCompleted(entry: WorkoutEntry, date: string, today: string
   if (date !== today || !entry.completed || entry.inProgress || !entry.lifts?.length) return;
   const cached = previous?.id === entry.id && previous.date === date && previous.finish &&
     equivalentLifts(workoutEntry(previous).lifts, entry.lifts);
-  const session = cached ? previous : startSession(plan, date, index);
+  const session = cached ? previous : startSession(entry.sessionPlan ? {...plan,exercises:entry.sessionPlan} : plan, date, index);
   if (!cached) {
     const used = new Set<string>();
     for (const lift of entry.lifts) {
@@ -105,7 +106,7 @@ export function resumeCompleted(entry: WorkoutEntry, date: string, today: string
   }
   const next = session.exercises.findIndex(e => !completeExercise(e));
   const position = next < 0 ? 0 : next;
-  return { ...session, id: entry.id, date, planIndex: index, start: now, finish: undefined, automatic: undefined,
+  return { ...session, editedLayout: !!entry.sessionPlan || session.editedLayout, id: entry.id, date, planIndex: index, start: now, finish: undefined, automatic: undefined,
     index: position, activeId: session.exercises[position]?.id, restUntil: undefined, restSetId: undefined,
     restStartedAt: undefined, lastSetAt: undefined, lastSetElapsed: undefined,
     program: { day: entry.programDay ?? plan.day, id: entry.programId ?? plan.id ?? plan.day, name: entry.name },
@@ -153,6 +154,13 @@ export function workoutEntry(session: ActiveSession): WorkoutEntry {
   const durationSeconds = Math.floor(milliseconds / 1000);
   return {
     ...entry, completed: true,
+    ...(session.editedLayout ? {sessionPlan:session.exercises.map(e=>({
+      group:e.group,options:[e.name,...e.options.filter(name=>name!==e.name)],sets:e.rows.length,
+      ...(e.target ? {target:e.target}:{}), ...(e.timedOption ? {timedOption:e.timedOption}:{}),
+      ...(e.startingKg !== undefined ? {startingKg:e.startingKg}:{}),
+      ...(e.weightStepKg !== undefined ? {weightStepKg:e.weightStepKg}:{}),
+      ...(e.restSeconds !== undefined ? {restSeconds:e.restSeconds}:{})
+    }))} : {}),
     durationSeconds,
     ...(milliseconds > 0 || elapsedParts(session).resumedAt !== undefined
       ? { minutes: Math.min(1440, Math.max(1, Math.round(durationSeconds / 60))) }
@@ -175,12 +183,6 @@ export function saveWorkoutEntry(day: Day, entry: WorkoutEntry): Day {
 export function completeExercise(exercise: ActiveExercise) {
   return exercise.rows.length > 0 && exercise.rows.every((r,i) =>
     r.done && readActiveSet(r,i+1,exercise.name === exercise.timedOption));
-}
-
-export function sessionOrder(exercises: ActiveExercise[]) {
-  const pending: ActiveExercise[] = [], finished: ActiveExercise[] = [];
-  for (const e of exercises) (completeExercise(e) ? finished : pending).push(e);
-  return [...pending,...finished];
 }
 
 export function selectExercise(session: ActiveSession, id?: string) {
