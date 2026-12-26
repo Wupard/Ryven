@@ -5,7 +5,7 @@ import { Feedback, FormDialog, Icon } from './ui';
 import { accountPlan, PlanDay, validWeightStep, weeklyPlan } from './workoutPlan';
 
 function blankExercise() {
-  return { id: crypto.randomUUID(), group: '', options: '', sets: '3', target: '8–12', timed: '', weightStep: '2.5', rest: '' };
+  return { id: crypto.randomUUID(), group: '', options: '', sets: '3', target: '8–12', timed: '', startingKg: '', weightStep: '2.5', rest: '' };
 }
 
 export function ProgramEditor({ store, selected, initialExercise, onClose }: {
@@ -17,7 +17,7 @@ export function ProgramEditor({ store, selected, initialExercise, onClose }: {
   const [draft, setDraft] = useState(() => originalPlan
     .map((day, index) => ({ ...day, id: day.id ?? day.day, exercises: [...day.exercises.map(exercise => ({
       id: crypto.randomUUID(), group: exercise.group, options: exercise.options.join('\n'),
-      sets: String(exercise.sets), target: exercise.target ?? '', timed: exercise.timedOption ?? '', weightStep: String(exercise.weightStepKg ?? 2.5),
+      startingKg: exercise.startingKg?.toString() ?? '', sets: String(exercise.sets), target: exercise.target ?? '', timed: exercise.timedOption ?? '', weightStep: String(exercise.weightStepKg ?? 2.5),
       rest: exercise.restSeconds === undefined ? '' : String(exercise.restSeconds / 60),
     })), ...(index === selected && initialExercise === 'new' ? [blankExercise()] : [])] })));
   const current = draft[target];
@@ -93,7 +93,7 @@ export function ProgramEditor({ store, selected, initialExercise, onClose }: {
             }
             names.add(key);
           }
-          exercises.push({ group, options, sets, weightStepKg, ...(exercise.rest.trim() ? { restSeconds } : {}), ...(exercise.target.trim() ? { target: exercise.target.trim() } : {}),
+          exercises.push({ group, options, sets, weightStepKg, ...(exercise.startingKg ? { startingKg: Number(exercise.startingKg) } : {}), ...(exercise.rest.trim() ? { restSeconds } : {}), ...(exercise.target.trim() ? { target: exercise.target.trim() } : {}),
             ...(timed ? { timedOption: timed } : {}) });
         }
         plan.push({
@@ -138,6 +138,8 @@ export function ProgramEditor({ store, selected, initialExercise, onClose }: {
         <label>Tekrar hedefi<input value={exercise.target} maxLength={30} placeholder="8–12"
           onChange={event => updateExercise(exercise.id, { target: event.target.value })} /></label>
       </div>
+      <label>Başlangıç ağırlığı (kg)<input type="number" min="0" step="any" value={exercise.startingKg}
+        onChange={event => updateExercise(exercise.id, { startingKg: event.target.value })} /></label>
       <label>Dinlenme (dk)<input type="number" min={0} max={60} step="any" value={exercise.rest}
         placeholder="Genel dinlenme süresi" onChange={event => updateExercise(exercise.id, { rest: event.target.value })} /></label>
       <details className="program-editor-advanced">

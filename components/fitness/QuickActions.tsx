@@ -5,13 +5,14 @@ import type { FitnessStore } from './data';
 import type { Destination } from './MobileNavigation';
 import { accountPlan, planDayIndex } from './workoutPlan';
 import { liftSessions, movementKey, recordedSets } from './trainingMetrics';
+import { ExerciseCatalogDialog } from './ExerciseCatalogDialog';
 import { QuickWorkoutLog } from './WorkoutProgram';
 import { MealEntryDialog } from './Nutrition';
 import { DialogClose, DismissibleDialog, Icon } from './ui';
 import { WeightEntryDialog } from './WeightEntryDialog';
 import './quickInteractions.css';
 
-type Log = 'workout' | 'meal' | 'weight';
+type Log = 'catalog' | 'workout' | 'meal' | 'weight';
 const normalize = (value: string) => value.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
 
 export function QuickActions({ store, date, draftScope, destinations, onNavigate, onMovement, onStart, hasActiveSession }: {
@@ -26,6 +27,7 @@ export function QuickActions({ store, date, draftScope, destinations, onNavigate
   const canStart = hasActiveSession || (accountPlan(store.account.workoutPlan)[weekOrder(store.data,date)[planDayIndex(date)]]?.exercises.length ?? 0) > 0;
   const actions = [
     { name: hasActiveSession ? 'Antrenmana devam et' : 'Antrenmana başla', icon: 'play', disabled: !canStart, run: onStart },
+    { name: 'Hızlı hareket ekle', icon: 'plus', disabled: !ready, run: () => { setQuery(''); setLog('catalog'); } },
     { name: 'Hızlı set kaydı', icon: 'dumbbell', disabled: !ready, run: () => setLog('workout') },
     { name: 'Öğün / besin ekle', icon: 'food', disabled: !ready, run: () => setLog('meal') },
     { name: 'Kilo kaydet', icon: 'weight', disabled: !ready, run: () => setLog('weight') },
@@ -56,8 +58,9 @@ export function QuickActions({ store, date, draftScope, destinations, onNavigate
       {matching.length > 0 && <div className="ryven-quick-results"><small>İşlemler</small>{matching.map(a => <button key={a.name} type="button" disabled={a.disabled} onClick={() => run(a.run)}><Icon name={a.icon} size={21}/><span>{a.name}</span><Icon name="chevron" size={16}/></button>)}</div>}
       {pages.length > 0 && <div className="ryven-quick-results"><small>Sayfalar</small>{pages.map(([id, icon, name]) => <button key={id} type="button" onClick={() => run(() => onNavigate(id))}><Icon name={icon} size={21}/><span>{name}</span><Icon name="chevron" size={16}/></button>)}</div>}
       {movements.length > 0 && <div className="ryven-quick-results"><small>Kayıtlı hareketler · gelişim</small>{movements.map(([key, item]) => <button key={key} type="button" disabled={!ready} onClick={() => run(() => onMovement(key))}><Icon name="dumbbell" size={21}/><span>{item.name}<small>{item.group}</small></span><Icon name="chevron" size={16}/></button>)}</div>}
-      {q && !matching.length && !pages.length && !movements.length && <p className="muted">Sonuç bulunamadı.</p>}
+      {q && <button type="button" className="secondary" onClick={() => run(() => setLog('catalog'))}><Icon name="search" /> Egzersizlerde “{query.trim()}” ara</button>}
     </DismissibleDialog>
+    {log === 'catalog' && <ExerciseCatalogDialog store={store} selected={weekOrder(store.data,date)[planDayIndex(date)]} initialQuery={query} onClose={() => setLog(undefined)} />}
     {log === 'workout' && <QuickWorkoutLog store={store} date={date} draftScope={draftScope} onClose={() => setLog(undefined)}/>}
     {log === 'meal' && <MealEntryDialog store={store} date={date} quick onClose={() => setLog(undefined)}/>}
     {log === 'weight' && <WeightEntryDialog store={store} date={date} onClose={() => setLog(undefined)} />}

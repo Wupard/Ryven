@@ -51,6 +51,7 @@ type AccountData = InboxPreferences & {
   lastPr?: PRCalcResult | null;
   settings?: AppSettings;
   dailyTasks?: DailyTaskSettings;
+  exerciseCatalog?: import("./exerciseCatalog").CatalogItem[];
   workoutPlan?: PlanDay[];
   restSeconds?: number;
   routines?: Record<RoutinePeriod, RoutineStep[]>;
