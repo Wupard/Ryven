@@ -4,7 +4,8 @@ import { buildCatalog, catalogGroups, sameItem, searchKey, type CatalogItem } fr
 import { matchesMuscleGroup } from './intelligence';
 import { Feedback, FormDialog, Icon } from './ui';
 import { accountPlan, weeklyPlan } from './workoutPlan';
-import './intelligence.css';
+import { Search, ChevronRight } from 'lucide-react';
+import './expressiveProgress.css';
 
 export function ExerciseCatalogDialog({ store, selected, onClose, initialQuery = '', initialGroup = '' }: {
   store: FitnessStore; selected: number; onClose: () => void; initialQuery?: string; initialGroup?: string;
@@ -27,7 +28,7 @@ export function ExerciseCatalogDialog({ store, selected, onClose, initialQuery =
   return <FormDialog open title={item ? manual ? 'Manuel hareket ekle' : item.name : 'Egzersiz veritabanı'}
     onClose={onClose} saving={store.saving} submitLabel="Programa ekle"
     submitDisabled={!item?.name.trim() || !item.group || exists || store.status !== 'ready'}
-    className="program-editor" onSave={async form => {
+    className="program-editor ep-picker" onSave={async form => {
       if (!item) return false;
       const entry = { name: item.name.trim(), group: item.group.trim() };
       const sets = Number(form.get('sets'));
@@ -56,16 +57,14 @@ export function ExerciseCatalogDialog({ store, selected, onClose, initialQuery =
       return saved;
     }}>
     {!item ? <>
-      <label>Hareket ara<input type="search" value={query} maxLength={100} placeholder="Örn. dumbell"
-        onChange={event => setQuery(event.target.value)} /></label>
-      <div className="intel-chips" role="group" aria-label="Kas grubuna göre filtrele">
-        <button type="button" aria-pressed={!filter} onClick={() => setFilter('')}>Tümü</button>
-        {groups.map(group => <button key={group} type="button" aria-pressed={filter === group}
-          onClick={() => setFilter(filter === group ? '' : group)}>{group}<span>{catalog.filter(entry => matchesMuscleGroup(entry.group, group)).length}</span></button>)}
-      </div>
-      <div className="stack" style={{ maxHeight: '38dvh', overflowY: 'auto' }}>
-        {found.map(entry => <button type="button" className="secondary row between" key={JSON.stringify([entry.group, entry.name])}
-          onClick={() => { setItem(entry); setManual(false); }}>{entry.name}<small>{entry.group}</small></button>)}
+      <label className="ep-search"><Search size={20}/><input type="search" value={query} aria-label="Hareket ara"
+        maxLength={100} placeholder="Hareket ara" onChange={event => setQuery(event.target.value)} /></label>
+      <select aria-label="Kas grubu" value={filter} onChange={event => setFilter(event.target.value)}>
+        <option value="">Tüm kas grupları</option>{groups.map(group => <option key={group}>{group}</option>)}
+      </select>
+      <div className="ep-list" style={{ maxHeight: '50dvh', overflowY: 'auto' }}>
+        {found.map(entry => <button type="button" key={JSON.stringify([entry.group, entry.name])}
+          onClick={() => { setItem(entry); setManual(false); }}><span>{entry.name}<small>{entry.group}</small></span><ChevronRight size={18}/></button>)}
         {!found.length && <><p role="status">Bu aramayla eşleşen hareket bulunamadı.</p>
           <button type="button" className="secondary" onClick={() => { setManual(true); setItem({ name: query.trim(), group: filter }); }}>
             <Icon name="plus" /> Manuel hareket ekle</button></>}

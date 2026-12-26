@@ -308,15 +308,18 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
           <span>Sonraki</span><ArrowRight size={20} aria-hidden="true" />
         </button>
       </nav>
+
+    </div>
+    <Feedback message={error || status} />
+    <div className="feature-actions workout-secondary-actions">
+      {!locked && <button type="button" className="secondary" onClick={() => setDiscarding(true)}>Oturumu iptal et</button>}
+    </div>
+    <div className="workout-finish-action" style={{ marginBlockStart: 40 }}>
       <button className="workout-cta" type="button" disabled={busy || locked} onClick={() => {
         if (!done) setError('Önce en az bir set tamamla.');
         else onFinish();
       }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
         strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>Antrenmanı bitir</button>
-    </div>
-    <Feedback message={error || status} />
-    <div className="feature-actions workout-secondary-actions">
-      {!locked && <button type="button" className="secondary" onClick={() => setDiscarding(true)}>Oturumu iptal et</button>}
     </div>
     <DismissibleDialog ref={queueDialog} className="dialog" aria-label="Oturum hareketleri">
       <div className="row between">

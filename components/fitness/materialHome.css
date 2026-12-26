@@ -418,17 +418,10 @@
 .wfit-design .routine-agenda button[data-featured=true] { background: var(--nav-container); color: var(--nav-oncontainer); border-color: transparent; }
 .routine-agenda small { display: block; font-size: .82rem; margin-top: 2px; }
 
-.today-hero { position:relative; overflow:hidden; isolation:isolate; padding:20px; border-radius:26px; background:var(--nav-container); color:var(--nav-oncontainer); }
-.today-hero::before { content:''; position:absolute; inset:0; z-index:-1; opacity:.12; background:repeating-radial-gradient(ellipse at 110% -50%,transparent 0 17px,currentColor 18px,transparent 19px 29px); }
-.today-hero h2 { font-size:clamp(26px,7vw,38px); margin:14px 0 4px; }
-.today-hero p { margin:0 0 18px; }
-.today-hero .home-launch { width:100%; }
 .wfit-design .week-trigger { display:grid; place-items:center; border-radius:50%; width:44px; height:44px; background:var(--nav-surface); color:var(--nav-ink); }
 .week-options { display:flex; flex-wrap:wrap; gap:5px; }
 .week-options button b { display:block; }
 .week-options button[aria-pressed=true] { background:var(--nav-primary); color:var(--nav-on); }
-.today-links { display:grid; gap:2px; border-radius:18px; overflow:hidden; }
-.wfit-design .today-links button { display:flex; align-items:center; justify-content:space-between; min-height:48px; border:0; border-radius:0; padding:10px 16px; background:var(--nav-surface); color:var(--nav-ink); }
 .wfit-design .week-options { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px; }
 .wfit-design .week-options button { min-width:0;min-height:50px;border:0;border-radius:14px;padding:4px 0;font-size:.72rem;background:var(--nav-surface);color:var(--nav-ink); }
 .wfit-design .week-options button b { font-size:1.05rem; }
