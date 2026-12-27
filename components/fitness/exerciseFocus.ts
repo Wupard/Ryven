@@ -3,7 +3,7 @@ const rules: Record<string, readonly [RegExp, string][]> = {
   'gogus': [
     [/incline|low to high|ust gogus|yukari egimli/, 'Üst göğüs'],
     [/decline|high to low|dips?|alt gogus/, 'Alt göğüs'],
-    [/chest press|bench press|duz press|fly|pec deck|sinav|push up/, 'Orta göğüs'],
+    [/chest press|bench press|floor press|squeeze press|duz press|fly|pec deck|sinav|push up/, 'Orta göğüs'],
   ],
   'omuz': [
     [/rear delt|reverse fly|reverse pec|face pull|arka omuz/, 'Arka omuz'],
@@ -16,7 +16,7 @@ const rules: Record<string, readonly [RegExp, string][]> = {
     [/shrug|omuz silkme/, 'Üst trapez'],
     [/back extension|hyperextension|bel ekstansiyon/, 'Bel'],
     [/wide grip.*row|chest supported.*row|yatay cekis|genis tutus.*row/, 'Orta sırt'],
-    [/low row|tek kol.*row|one arm.*row|single arm.*row/, 'Kanat ve orta sırt'],
+    [/low row|tek kol.*row|one arm.*row|single arm.*row|dumbbell row|meadows row/, 'Kanat ve orta sırt'],
     [/pull ?down|pull ?up|chin ?up|barfiks|pullover/, 'Kanat'],
     [/\brow\b|kurek/, 'Orta sırt'],
   ],
@@ -31,24 +31,25 @@ const rules: Record<string, readonly [RegExp, string][]> = {
   'bilek': [
     [/ust bilek|reverse wrist|wrist extension/, 'Ön kol · Ekstansörler'],
     [/wrist curl|alt bilek/, 'Ön kol · Fleksörler'],
+    [/reverse curl/, 'Biceps ve ön kol'],
   ],
   'karin': [
-    [/side plank|twist|oblique|yan plank/, 'Yan karın'],
+    [/side plank|twist|oblique|yan plank|woodchop|bicycle crunch|pallof press/, 'Yan karın'],
     [/leg raise|knee raise|reverse crunch|bacak kaldirma/, 'Alt karın ve kalça fleksörleri'],
     [/crunch|mekik/, 'Üst karın'],
-    [/plank|ab wheel|rollout/, 'Karın ve yan karın'],
+    [/plank|ab wheel|rollout|dead bug/, 'Karın ve yan karın'],
   ],
   'on bacak': [
     [/adductor|ic bacak/, 'İç bacak'],
-    [/extension|squat|leg press|cokmel/, 'Kuadriseps'],
+    [/extension|squat|leg press|cokmel|lunge|split squat|step up|reverse nordic/, 'Kuadriseps'],
   ],
   'kalf': [[/calf|kalf|baldir/, 'Baldır']],
 };
 
 const posterior: readonly [RegExp, string][] = [
-  [/romanian|\brdl\b|rumen|stiff leg/, 'Arka bacak ve kalça'],
-  [/hip thrust|glute bridge|kalca koprusu|kickback/, 'Kalça'],
-  [/leg curl|hamstring/, 'Hamstring'],
+  [/romanian|\brdl\b|rumen|stiff leg|good morning|pull through/, 'Arka bacak ve kalça'],
+  [/hip thrust|glute bridge|kalca koprusu|kickback|hip abduction|lateral band walk|frog pump/, 'Kalça'],
+  [/leg curl|hamstring|nordic curl|glute ham raise/, 'Hamstring'],
 ];
 
 function normalize(text: string) {

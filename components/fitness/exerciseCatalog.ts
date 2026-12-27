@@ -33,7 +33,7 @@ const timedCoreExercises = ['Straight Arm Plank', 'Stability Ball Plank'];
 
 export function searchKey(value: string) {
   return value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/ı/g, 'i').replace(/\s+/g, ' ').replace(/\b(?:dumb+el{1,2}s?|dambıl|dambil|db)\b/g, 'dumbbell');
+    .replace(/ı/g, 'i').replace(/[-‐‑–—]+/g, ' ').replace(/\s+/g, ' ').replace(/\b(?:dumb+el{1,2}s?|dambıl|dambil|db)\b/g, 'dumbbell');
 }
 
 export function sameItem(a: CatalogItem, b: CatalogItem) {

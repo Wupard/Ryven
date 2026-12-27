@@ -298,8 +298,6 @@ export function FitnessShell({ backwards, initialized, user, view: requestedView
         navigate('workout');
         setStartDay(planDayIndex(keyDate));
       }} />}
-      {view === 'catalog' && <ExerciseCatalogDialog page key={activeSession?.id ?? 'plan'} store={store}
-        selected={weekOrder(store.data,keyDate)[planDayIndex(keyDate)]} onClose={()=>navigate('workout')}/>}
       {view === 'profile' && <DismissibleDialog className="dialog profile-appearance-dialog" ref={profileAppearance} aria-labelledby="profile-appearance-title">
         <div className="row between"><h2 id="profile-appearance-title">Görünüm</h2>
           <DialogClose onClick={() => profileAppearance.current?.close()} /></div>
