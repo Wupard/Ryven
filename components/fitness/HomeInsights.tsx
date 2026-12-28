@@ -1,7 +1,7 @@
 import { weekOrder } from './FlexWeek';
 import { SkyPattern } from './SkyPattern';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, Check, CloudSun, Dumbbell, Moon, MoonStar, Sun, Sparkle, TrendingDown, TrendingUp, Minus } from 'lucide-react';
+import { History, ChevronDown, Info, CalendarDays, Check, CloudSun, Dumbbell, Moon, MoonStar, Sun, Sparkle, TrendingDown, TrendingUp, Minus } from 'lucide-react';
 import type { FitnessStore } from './data';
 import { dateLabel } from './progressSeries';
 import { greeting, strengthHistory, strengthComparison, welcomePeriod } from './insights';
@@ -114,7 +114,14 @@ const strengthNumber = new Intl.NumberFormat('tr-TR',{maximumFractionDigits:1});
 
 export function StrengthPanel({date,store,open,children}:{children:React.ReactNode;open:(key:string)=>void} & Props) {
   const history=useMemo(()=>strengthHistory(store.data.days??{},date),[date,store.data.days]);
-  const [choice,choose]=useState('');
+  const storageKey='ryven:strength:'+store.userId;
+  const [choice,setChoice]=useState(()=>{
+    try { return localStorage.getItem(storageKey) ?? ''; } catch { return ''; }
+  });
+  function choose(id:string) {
+    setChoice(id);
+    try { localStorage.setItem(storageKey,id); } catch { /* Keep the in-memory selection. */ }
+  }
   const [weekly,setWeekly]=useState(false);
   const entries=[...history];
   const [key,item]=entries.find(([id])=>id===choice) ?? entries[0] ?? [];
@@ -157,15 +164,33 @@ export function StrengthPanel({date,store,open,children}:{children:React.ReactNo
     </button>
     {!result && <p>{!first?'Son kayıttan önceki takvim haftasında bu hareket yapılmamış.':first===last?
       'Değişimi görmek için bu hareketi bir antrenmanda daha kaydet.':'Bu iki kayıtta karşılaştırılabilir set yok.'}</p>}
-    <details key={key}><summary>Set geçmişi ({item.samples.length} antrenman)</summary>
-      <div className="rv-sessions">{[...item.samples].reverse().map((sample,i)=><div key={i}>
-        <b>{dateLabel(sample.date)}</b>
-        {sample.sets.map((set,j)=><span key={j}>{setLabel(set)}</span>)}
-      </div>)}</div>
+    <details key={key} className="rv-history">
+      <summary><History size={19} aria-hidden="true"/><strong>Set geçmişi</strong>
+        <span>{item.samples.length} antrenman</span><ChevronDown size={18} aria-hidden="true"/></summary>
+      <div className="rv-sessions">{[...item.samples].reverse().map((sample,i)=><section key={i}>
+        <header><time dateTime={sample.date}>{dateLabel(sample.date)}</time>
+          <span>{sample.sets.length} set</span></header>
+        <ol>{sample.sets.map((set,j)=>{
+          const compared=set===result?.start.set || set===result?.end.set;
+          return <li key={j} data-compared={compared}><span>{j+1}</span>{setLabel(set)}
+            {compared && <Check size={15} aria-label="Karşılaştırılan set"/>}</li>;
+        })}</ol>
+      </section>)}</div>
     </details>
-    <details><summary>Nasıl hesaplanıyor?</summary>Son tamamlanan antrenman, ilk kayıtla veya bir önceki takvim haftasının son kaydıyla karşılaştırılır.
-      Uygun hareketlerde 1–10 tekrarlı setlerden tahmini tek tekrar maksimumu (1RM) hesaplanır ve her seansın en yüksek değeri alınır.
-      Diğer durumlarda aynı tekrardaki ağırlığın veya aynı ağırlıktaki tekrar sayısının yüzde değişimi gösterilir.</details>
+    <aside className="rv-formula"><Info size={16} aria-hidden="true"/>
+      <div><strong>Hesaplama notu</strong>
+        {weekly ? 'Son kayıt, bir önceki takvim haftasının son kaydıyla karşılaştırılır. ' :
+          'Son kayıt, ilk kayıtla karşılaştırılır. '}
+        {result?.label==='Tahmini 1RM'
+          ? 'Her antrenmanda en yüksek tahmini 1RM alınır. Tek tekrarda kaldırdığın ağırlık, 2–10 tekrarda ağırlık × (1 + tekrar / 30) kullanılır.'
+          : result?.label==='Aynı tekrarda ağırlık'
+          ? 'Aynı tekrar sayısında kaldırdığın en yüksek ağırlıklar karşılaştırılır.'
+          : result?.label==='Aynı ağırlıkta tekrar'
+          ? 'Aynı ağırlıkla yaptığın en yüksek tekrar sayıları karşılaştırılır.'
+          : 'Yüzde için iki antrenmanda da tahmini 1RM hesaplanabilmeli ya da setlerin ağırlığı veya tekrar sayısı eşleşmeli.'}
+        {result && <span>Değişim (%) = (son ÷ başlangıç − 1) × 100</span>}
+      </div>
+    </aside>
     {children}
   </article>;
 }
