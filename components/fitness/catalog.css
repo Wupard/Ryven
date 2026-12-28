@@ -65,3 +65,43 @@
 .session-finish span {flex:1}.session-finish small {display:block;font-size:.8rem;margin-top:3px}.session-finish strong {font-size:1rem}
 .wfit-design .movement-title {font:inherit;letter-spacing:inherit;color:inherit;text-align:start;padding:0;background:none;border:0;touch-action:pan-y}
 .receipt-groups {list-style:none;padding:0;margin:12px 0}.receipt-groups li {display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)}
+
+.catalog-fields {grid-template-columns:minmax(0,1fr);gap:16px}
+.catalog-fields .catalog-target {
+  background:linear-gradient(110deg,var(--nav-container),var(--nav-surface));
+  border:1px solid var(--nav-outline);color:var(--nav-oncontainer);overflow-wrap:anywhere;
+}
+.catalog-target small {color:inherit;opacity:.82}
+.catalog-destination [role=group] {
+  display:grid;grid-template-columns:1fr 1.25fr;padding:4px;gap:4px;
+  background:var(--field-bg);border-radius:19px;
+}
+.wfit-design .catalog-destination button {
+  display:flex;align-items:center;justify-content:center;gap:6px;padding:6px;
+  min-height:44px;border-radius:15px;font-size:13px;font-weight:650;color:var(--text);background:none;
+}
+.wfit-design .catalog-destination button[aria-pressed=true] {
+  color:var(--nav-oncontainer);background:var(--nav-container);box-shadow:0 2px 6px #0002;
+}
+.catalog-destination small {display:block;margin:8px 4px 0;color:var(--muted)}
+.catalog-fields :is(label,select) {min-width:0;max-width:100%}
+.catalog-prescription {padding:14px;border-radius:22px;background:var(--nav-surface);border:1px solid var(--nav-outline)}
+.catalog-summary {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:14px;margin-bottom:12px}
+.catalog-summary span {font-weight:650;color:var(--nav-primary);overflow-wrap:anywhere}
+.catalog-numbers label {text-align:center;font-size:13px}
+.wfit-design .catalog-numbers input {
+  padding:8px 2px;text-align:center;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;
+  border-radius:14px;min-height:48px;
+}
+.catalog-numbers input:focus {outline:2px solid var(--nav-primary)}
+.catalog-fields ~ .catalog-foot {width:100%;margin-top:4px}
+.catalog-fields ~ .catalog-foot .catalog-submit {flex:1}
+@media(prefers-reduced-motion:no-preference) {
+  .catalog-fields {animation:catalog-foot-in .16s ease-out}
+  .catalog-destination button {transition:background-color .16s,color .16s}
+}
+.wfit-design .catalog-fields > label:not(.catalog-check),
+.wfit-design .catalog-numbers label {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:7px;font-size:13px;font-weight:600;
+}
+.catalog-fields > label select {width:100%}

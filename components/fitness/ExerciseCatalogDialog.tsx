@@ -1,5 +1,5 @@
 import React, { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Plus, Search } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, Check, CircleCheck, Plus, Search } from 'lucide-react';
 import { dayKey, type FitnessStore } from './data';
 import { buildCatalog, catalogGroups, sameItem, searchKey, type CatalogItem } from './exerciseCatalog';
 import { matchesMuscleGroup } from './intelligence';
@@ -113,22 +113,35 @@ export function ExerciseCatalogDialog({ store, selected, onClose, initialQuery =
         {(detail || !page) && <h2>{detail ? detail.manual ? 'Manuel hareket' : detail.name : 'Antrenman veri tabanı'}</h2>}</div>
       {!page && <DialogClose onClick={onClose}/>}
     </header>
-    {detail ? <div className="catalog-fields">
+    {detail ? <div className="catalog-fields" key={step}>
       {detail.manual ? <><label>Hareket adı<input required maxLength={100} value={detail.name} onChange={e=>update({name:e.target.value})}/></label>
         <label>Kas grubu<select required value={detail.group} onChange={e=>update({group:e.target.value})}><option value="">Grup seç</option>
           {groups.map(g=><option key={g}>{g}</option>)}</select></label></> : <div className="catalog-target">
         <span className="catalog-muscle"><MuscleIcon muscle={exerciseFocus(detail.group, detail.name)}/></span>
         <div><small>Hedef kas</small><strong>{exerciseFocus(detail.group, detail.name)}</strong></div>
       </div>}
-      {!sessionId && <label>Kaydetme yeri<select value={logToday?'today':'plan'} onChange={e=>setLogToday(e.target.value==='today')}>
-        <option value="plan">Haftalık program</option><option value="today">Bugün yaptım · Geçmiş ve gelişim</option>
-      </select></label>}
+      {!sessionId && <div className="catalog-destination">
+        <div role="group" aria-label="Kaydetme yeri">
+          <button type="button" aria-pressed={!logToday} onClick={()=>setLogToday(false)}>
+            <CalendarDays size={18}/>Program
+          </button>
+          <button type="button" aria-pressed={logToday} onClick={()=>setLogToday(true)}>
+            <CircleCheck size={18}/>Bugün yaptım
+          </button>
+        </div>
+        {logToday && <small>Setler bugünün geçmişine ve gelişim verilerine eklenir.</small>}
+      </div>}
       {!sessionId && !logToday && <label>Program günü<select value={day} onChange={e=>setDay(+e.target.value)}>
         {plan.map((d,i)=><option key={d.day} value={i}>{d.day} · {d.name}</option>)}</select></label>}
-      <div className="catalog-numbers">
+      <div className="catalog-prescription">
+        <div className="catalog-summary"><strong>Set planı</strong>
+          <span>{detail.sets || '–'} × {detail.count || '–'} {detail.timed ? 'sn' : 'tekrar'}{detail.kg && ' · ' + detail.kg + ' kg'}</span>
+        </div>
+        <div className="catalog-numbers">
         <label>Set<input type="number" required min={1} max={20} value={detail.sets} onChange={e=>update({sets:e.target.value})}/></label>
         <label>{detail.timed ? 'Saniye' : 'Tekrar'}<input type="number" required min={1} value={detail.count} onChange={e=>update({count:e.target.value})}/></label>
         <label>Kg<input type="number" min={0} step="any" inputMode="decimal" value={detail.kg} placeholder="—" onChange={e=>update({kg:e.target.value})}/></label>
+        </div>
       </div>
       {sessionId && <label className="catalog-check"><input type="checkbox" checked={detail.completed}
         onChange={e=>update({completed:e.target.checked})}/> Bu setleri tamamladım</label>}

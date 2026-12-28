@@ -128,14 +128,34 @@ for (const [density, size] of Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xx
 const launcherValues = `${resources}/values`;
 mkdirSync(launcherValues, { recursive: true });
 writeFileSync(`${launcherValues}/ryven_launcher_background.xml`, '<resources><color name="ryven_launcher_background">#080808</color></resources>');
-const themedIcons = `${resources}/mipmap-anydpi-v33`;
-mkdirSync(themedIcons, { recursive: true });
+// Some launchers skip themed icons. Tint the regular adaptive layers too.
+for (const [qualifier, background, mark] of [['v31', 100, 800], ['night-v31', 800, 100]]) {
+  const values = `${resources}/values-${qualifier}`;
+  mkdirSync(values, { recursive: true });
+  writeFileSync(`${values}/ryven_launcher_palette.xml`, `<resources>
+    <color name="ryven_dynamic_background">@android:color/system_accent1_${background}</color>
+    <color name="ryven_dynamic_mark">@android:color/system_accent1_${mark}</color>
+</resources>`);
+}
+mkdirSync(`${resources}/drawable-v31`, { recursive: true });
+writeFileSync(`${resources}/drawable-v31/ryven_dynamic_mark.xml`, `<bitmap
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@mipmap/ic_launcher_monochrome"
+    android:tint="@color/ryven_dynamic_mark" android:gravity="fill" />`);
+
 for (const icon of launcherIcons) {
   const adaptivePath = `${resources}/mipmap-anydpi-v26/${icon}.xml`;
   const adaptiveIcon = readFileSync(adaptivePath, 'utf8').replace(/(<background\b[^>]*android:drawable=")[^"]+("[^>]*>)/, '$1@color/ryven_launcher_background$2');
   writeFileSync(adaptivePath, adaptiveIcon);
-  writeFileSync(`${themedIcons}/${icon}.xml`, adaptiveIcon.replace('</adaptive-icon>',
-    '    <monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>\n</adaptive-icon>'));
+  for (const api of [31, 33]) {
+    const folder = `${resources}/mipmap-anydpi-v${api}`;
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(`${folder}/${icon}.xml`, `<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ryven_dynamic_background"/>
+    <foreground android:drawable="@drawable/ryven_dynamic_mark"/>
+    ${api >= 33 ? '<monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>' : ''}
+</adaptive-icon>`);
+  }
 }
 
 const firebaseConfigPath = 'android/app/google-services.json';

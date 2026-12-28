@@ -166,9 +166,8 @@ export function Home({
     progress: <PeriodSummary history={history} store={store} date={date} onOpen={() => onNavigate('progress')} />,
     workout: (
       <article className="card hero workout-home">
-        <div className="row between">
-          <strong>Bugünkü antrenman</strong>
-          <FlexWeek store={store} date={date} index={weekday} activeDate={activeDate}/>
+        <div className="row workout-heading">
+          <div className="workout-status"><strong>Bugünkü antrenman</strong>
           <span className="home-chip">
             {hasActiveSession
               ? 'Sürüyor'
@@ -177,7 +176,8 @@ export function Home({
                 : hasProgram
                   ? 'Hazır'
                   : 'Dinlenme'}
-          </span>
+          </span></div>
+          <FlexWeek store={store} date={date} index={weekday} activeDate={activeDate}/>
         </div>
         <h2>{!hasActiveSession && completed ? completed.title : program.name}</h2>
         <small>
@@ -207,7 +207,7 @@ export function Home({
             else onNavigate('workout');
           }}
         >
-          <Icon name={completed && !hasActiveSession ? 'chart' : hasProgram || hasActiveSession ? 'play' : 'calendar'} size={19} />
+          <Icon name={completed && !hasActiveSession ? 'chart' : hasProgram || hasActiveSession ? 'play' : 'dumbbell'} size={19} />
           {hasActiveSession
             ? 'Antrenmana devam et'
             : completed ? 'Seans özetini gör' : hasProgram
