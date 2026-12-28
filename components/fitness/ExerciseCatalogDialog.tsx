@@ -1,7 +1,9 @@
 import React, { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, CalendarDays, Check, CircleCheck, Plus, Search } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, Check, CircleCheck, Hand, Plus, Search } from 'lucide-react';
 import { dayKey, type FitnessStore } from './data';
-import { buildCatalog, catalogGroups, sameItem, searchKey, type CatalogItem } from './exerciseCatalog';
+import { MovementButton } from './sessionTools';
+import { ExerciseGuide } from './ExerciseGuide';
+import { searchCatalog, englishName, buildCatalog, catalogGroups, sameItem, type CatalogItem } from './exerciseCatalog';
 import { matchesMuscleGroup } from './intelligence';
 import { exerciseFocus } from './exerciseFocus';
 import { MuscleIcon } from './MuscleIcon';
@@ -31,11 +33,13 @@ export function ExerciseCatalogDialog({ onReplacePlan, store, selected, onClose,
   const plan = useMemo(() => accountPlan(store.account.workoutPlan), [store.account.workoutPlan]);
   const catalog = useMemo(() => buildCatalog([...weeklyPlan, ...plan], store.account.exerciseCatalog), [plan, store.account.exerciseCatalog]);
   const groups = [...new Set([...catalogGroups, ...catalog.flatMap(item => item.group.split(' / '))])];
-  const results = useMemo(() => catalog.filter(item => (!group || matchesMuscleGroup(item.group, group))
-    && searchKey(item.name).startsWith(searchKey(query))), [catalog, group, query]);
+  const [preview,setPreview]=useState<CatalogItem>();
+  const category = useMemo(()=>catalog.filter(item=>!group || matchesMuscleGroup(item.group,group)),[catalog,group]);
+  const results = useMemo(()=>searchCatalog(category,query),[category,query]);
   useLayoutEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
   function select(item: CatalogItem, manual = false) {
     const index = picks.findIndex(entry => sameItem(entry, item));
+    if (manual && index >= 0) { setError("Bu hareket zaten seçildi."); return; }
     if (index >= 0) setPicks(picks.filter((_, i) => i !== index));
     else {
       setPicks([...(onReplacePlan ? [] : picks), { ...item, sets: '3', count: item.timed ? '30' : '10', kg: '', completed: true, manual }]);
@@ -59,6 +63,9 @@ export function ExerciseCatalogDialog({ onReplacePlan, store, selected, onClose,
     if (step < picks.length - 1) { setStep(step + 1); return; }
     const invalid = picks.findIndex(p => !valid(p));
     if (invalid >= 0) { setStep(invalid); return; }
+    const repeated=picks.findIndex((p,i)=>p.manual && (catalog.some(item=>sameItem(item,p)) ||
+      picks.some((other,j)=>i!==j && sameItem(p,other))));
+    if (repeated!==-1) { setStep(repeated); setError('Bu hareket zaten var. Listeden seç veya farklı bir ad yaz.'); return; }
     const choices = picks.map(p => ({ exercise: { group: p.group.trim(), options: [p.name.trim()], sets: +p.sets,
       target: p.count, ...(p.timed ? { timedOption: p.name.trim() } : {}), ...(p.kg ? { startingKg: +p.kg } : {}) }, completed: p.completed }));
     if (onReplacePlan) { onReplacePlan(choices[0].exercise, !!detail.manual); return; }
@@ -106,18 +113,20 @@ export function ExerciseCatalogDialog({ onReplacePlan, store, selected, onClose,
       if (!sessionId && logToday) tools.showRecorded?.(choices[0].exercise.options[0],choices[0].exercise.group);
     } finally { sending.current = false; setSaving(false); }
   }
-  const back = () => { setStep(-1); setError(''); };
+  const back = () => { if(detail?.manual && !valid(detail)) setPicks(picks.filter((_,i)=>i!==step)); setStep(-1); setError(''); };
   const content = <form className="catalog-body" onSubmit={submit}>
-    <header className="catalog-head">
+    {(detail || !page) && <header className="catalog-head">
       {detail && <button type="button" className="catalog-icon" onClick={back} aria-label="Aramaya dön"><ArrowLeft/></button>}
-      <div><small>{detail ? (step + 1) + ' / ' + picks.length + ' hareket' : sessionId ? 'Aktif seans' : catalog.length + ' hareket'}</small>
-        {(detail || !page) && <h2>{detail ? detail.manual ? 'Manuel hareket' : detail.name : onReplacePlan ? 'Hareket merkezi' : 'Antrenman veri tabanı'}</h2>}</div>
+      <div><small>{detail ? (step + 1) + ' / ' + picks.length + ' hareket' : sessionId ? 'Aktif seans' : 'Egzersiz seçimi'}</small>
+        {(detail || !page) && <h2>{detail ? detail.manual ? 'Manuel hareket' : englishName(detail.name) : onReplacePlan ? 'Hareket merkezi' : 'Antrenman veri tabanı'}</h2>}</div>
       {!page && <DialogClose onClick={onClose}/>}
-    </header>
+    </header>}
     {detail ? <div className="catalog-fields" key={step}>
-      {detail.manual ? <><label>Hareket adı<input required maxLength={100} value={detail.name} onChange={e=>update({name:e.target.value})}/></label>
+      {detail.manual ? <section className="catalog-manual">
+        <div><Plus size={20}/>Kendi hareketini oluştur</div>
+        <label>Hareket adı<input required placeholder="Örn. Single Arm Cable Row" maxLength={100} value={detail.name} onChange={e=>update({name:e.target.value})}/></label>
         <label>Kas grubu<select required value={detail.group} onChange={e=>update({group:e.target.value})}><option value="">Grup seç</option>
-          {groups.map(g=><option key={g}>{g}</option>)}</select></label></> : <div className="catalog-target">
+          {groups.map(g=><option key={g}>{g}</option>)}</select></label></section> : <div className="catalog-target">
         <span className="catalog-muscle"><MuscleIcon muscle={exerciseFocus(detail.group, detail.name)}/></span>
         <div><small>Hedef kas</small><strong>{exerciseFocus(detail.group, detail.name)}</strong></div>
       </div>}
@@ -147,18 +156,31 @@ export function ExerciseCatalogDialog({ onReplacePlan, store, selected, onClose,
       {sessionId && <label className="catalog-check"><input type="checkbox" checked={detail.completed}
         onChange={e=>update({completed:e.target.checked})}/> Bu setleri tamamladım</label>}
     </div> : <>
-      <label className="catalog-search"><Search size={20}/><input type="search" aria-label="Hareket ara" placeholder="Hareket ara" maxLength={100} value={query} onChange={e=>setQuery(e.target.value)}/></label>
+      <div className="catalog-overview">
+        <div className="catalog-stats" aria-live="polite">
+          <strong>{category.length}</strong>
+          <div><b>{group || 'Tüm hareketler'}</b><small>{group ? catalog.length+' hareket içinde' : 'Katalog toplamı'}</small></div>
+        </div>
+        <button type="button" className="catalog-create" onClick={()=>select({name:results.length ? "" : query.trim(),group},true)}>
+          <Plus size={17}/>Manuel ekle
+        </button>
+      </div>
+      <label className="catalog-search"><Search size={20}/><input type="search" aria-label="Hareket ara" placeholder="Türkçe veya İngilizce ara" maxLength={100} value={query} onChange={e=>setQuery(e.target.value)}/></label>
       <div className="catalog-groups" aria-label="Kas grupları">{['',...groups].map(g=><button type="button" key={g} aria-pressed={group===g} onClick={()=>setGroup(g)}>{g||'Tümü'}</button>)}</div>
+      <div className="catalog-hint"><Hand size={15}/>Ayrıntılar için harekete basılı tut{query.trim() && <b>{results.length} sonuç</b>}</div>
       <div className="catalog-grid">{results.map(item=>{
         const index = picks.findIndex(p => sameItem(p, item));
         const focus = exerciseFocus(item.group, item.name);
-        return <button type="button" key={JSON.stringify([item.group,item.name])} aria-pressed={index >= 0} onClick={() => select(item)}>
+        return <MovementButton type="button" id={JSON.stringify([item.group,item.name])} key={JSON.stringify([item.group,item.name])}
+          onHold={()=>setPreview(item)} aria-haspopup="dialog" onKeyDown={e=>{if(e.key==='F2'){e.preventDefault();setPreview(item);}}} aria-pressed={index >= 0} onClick={() => select(item)}>
           <span className="catalog-muscle"><MuscleIcon muscle={focus}/>
             {index >= 0 && <span className="catalog-selection" aria-hidden="true">{index + 1}</span>}
           </span>
-          <span className="catalog-movement-name">{item.name}<small>{focus}</small></span>
-        </button>;
-      })}{!results.length && <div><p>Hareket bulunamadı.</p><button className="secondary" type="button" onClick={()=>select({name:query.trim(),group},true)}><Plus size={18}/> Manuel ekle</button></div>}</div>
+          <span className="catalog-movement-name">{englishName(item.name)}<small>{focus}</small></span>
+        </MovementButton>;
+      })}{!results.length && <div className="catalog-empty"><strong>Hareket bulunamadı</strong>
+        <p>Başka bir isim dene veya üstten manuel ekle.</p></div>}</div>
+      {preview && <ExerciseGuide item={preview} close={()=>setPreview(undefined)}/>}
     </>}
     <Feedback message={error || store.error}/>
     {picks.length > 0 && <footer className="catalog-foot">

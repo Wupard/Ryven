@@ -72,3 +72,21 @@ test('catalog page renders once and keeps anatomy visible through multi-selectio
     window.close();
   }
 });
+
+test('all default movements have bilingual guides, scoped media and effort estimates', async () => {
+  const {buildCatalog, englishName, guideFor, searchCatalog}=await vite.ssrLoadModule('/components/fitness/exerciseCatalog.ts');
+  const {weeklyPlan}=await vite.ssrLoadModule('/components/fitness/workoutPlan.ts');
+  const items=buildCatalog(weeklyPlan);
+  assert.equal(items.length,237);
+  for (const item of items) {
+    const guide=guideFor(item.name);
+    assert.ok(guide?.tr && guide.demo && guide.effort>=1 && guide.effort<=10,item.name);
+    assert.doesNotMatch(englishName(item.name), /[ğüşıöçİ]|Tek Kol|Düz Bar|\bDB\b/i);
+    if(guide.video) assert.ok(guide.author && guide.video.toLowerCase().endsWith('.mp4'));
+  }
+  for (const q of ['tek kol sırt çekiş','TEK KOL SIRT CEKIS','single arm dumbbell row','tek kol db row']) {
+    assert.ok(searchCatalog(items,q).some(e=>englishName(e.name)==='Single Arm Dumbbell Row'),q);
+  }
+  assert.equal(englishName(searchCatalog(items,'şınav')[0].name),'Push-up');
+  assert.equal(guideFor('Bu benim özel hareketim'),undefined);
+});

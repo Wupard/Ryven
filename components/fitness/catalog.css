@@ -105,3 +105,68 @@
   display:grid;grid-template-columns:minmax(0,1fr);gap:7px;font-size:13px;font-weight:600;
 }
 .catalog-fields > label select {width:100%}
+
+.catalog-overview,.catalog-stats,.catalog-create,.catalog-hint,.catalog-manual>div,
+.exercise-guide header,.guide-target,.guide-controls,.guide-switch,.guide-effort>div,.guide-search {
+  display:flex;align-items:center;gap:8px;
+}
+.catalog-overview,.exercise-guide header,.guide-effort>div {justify-content:space-between}
+.catalog-overview {flex-wrap:wrap}
+.catalog-stats {flex:1;flex-wrap:wrap;gap:4px 6px;color:var(--nav-muted);font-size:13px}
+.catalog-stats strong {display:grid;place-items:center;min-width:46px;padding:0 9px;height:44px;border-radius:16px;
+  background:var(--nav-container);color:var(--nav-oncontainer);font-size:20px;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.catalog-stats div {min-width:70px;flex:1;overflow-wrap:anywhere}
+.catalog-stats b {display:block;font-size:13px;color:var(--text)}
+.catalog-stats small {display:block;font-size:11px;line-height:1.3;margin-top:2px}
+.wfit-design .catalog-create,.wfit-design .guide-switch {
+  padding:9px 13px;min-height:44px;border-radius:16px;gap:5px;
+  font-size:13px;font-weight:650;background:var(--nav-container);color:var(--nav-oncontainer);
+}
+.wfit-design .catalog-search {border-radius:18px;padding:0 14px;background:var(--field-bg);color:var(--nav-muted);border:1px solid var(--nav-outline)}
+.wfit-design .catalog-search:focus-within {border-color:var(--nav-primary)}
+.wfit-design .catalog-search input {padding:0;min-height:46px;border:0;background:none;box-shadow:none;outline:none}
+.catalog-hint {font-size:12px;color:var(--nav-muted);min-height:18px;flex-wrap:wrap;gap:5px}
+.catalog-hint b {margin-inline-start:auto;color:var(--nav-primary)}
+.catalog-grid>button {touch-action:pan-y;user-select:none;-webkit-touch-callout:none}
+.catalog-empty {grid-column:1/-1;text-align:center;padding:24px 8px;border-radius:20px;background:var(--nav-surface)}
+.catalog-empty p {font-size:13px;color:var(--nav-muted)}
+.catalog-manual {display:grid;gap:14px;padding:16px;border:1px solid var(--nav-outline);border-radius:22px;background:var(--nav-surface)}
+.catalog-manual>div {font-weight:700;color:var(--nav-primary)}
+.wfit-design .catalog-manual label {display:grid;gap:6px;font-size:13px;min-width:0}
+.catalog-manual :is(select,input) {width:100%;min-width:0}
+.wfit-design .dialog.exercise-guide {
+  width:min(440px,calc(100% - 20px));max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;
+  background:var(--nav-high);border:1px solid var(--nav-outline);border-radius:28px;padding:16px;color:var(--text);
+}
+.exercise-guide header {margin-bottom:14px;overflow-wrap:anywhere}
+.wfit-design .exercise-guide h2 {font-size:20px;font-weight:750;letter-spacing:-.03em;line-height:1.2;margin:0}
+.wfit-design .exercise-guide p {margin:8px 0 14px;font-size:14px;line-height:1.42}
+.wfit-design .exercise-guide header p {margin:4px 0 0;color:var(--nav-primary)}
+.guide-frames,.guide-demo video {width:100%;height:clamp(145px,27dvh,260px);border-radius:18px;background:#0b0a0d;overflow:hidden;display:block}
+.guide-demo video {background:#101010}
+.guide-frames img {width:100%;height:100%;object-fit:contain}
+.guide-frames img[hidden] {display:none}
+.guide-controls {margin:7px 0;gap:5px}
+.wfit-design .guide-controls button {display:grid;place-items:center;flex:1;min-height:40px;border-radius:14px;font-size:13px;background:var(--nav-surface);color:var(--text)}
+.wfit-design .guide-controls button:last-child {flex:0 0 44px}
+.wfit-design .guide-controls button[aria-pressed=true] {background:var(--nav-container);color:var(--nav-oncontainer)}
+.exercise-guide small {display:block;font-size:12px;line-height:1.4;color:var(--nav-muted)}
+.guide-demo small {text-align:center;margin:6px 0}
+.guide-demo small a {text-decoration:underline}
+.guide-switch {justify-content:center;width:100%}
+.guide-target {margin-top:14px;gap:12px}
+.guide-target strong {font-size:15px}
+.guide-effort {padding:14px;border-radius:18px;background:var(--nav-surface);font-size:13px;--tone:#55cd89}
+.guide-effort[data-level=medium] {--tone:#ff9d41}
+.guide-effort[data-level=high] {--tone:#ff6469}
+.guide-effort>div {flex-wrap:wrap;gap:4px}
+.guide-effort b {color:color-mix(in srgb,var(--tone) 75%,var(--text))}
+[data-theme=light] .guide-effort b {color:color-mix(in srgb,var(--tone) 46%,#171717)}
+.guide-effort i {flex:1;height:7px;background:var(--nav-outline);border-radius:5px;margin:9px 0}
+.guide-effort i[data-on=true] {background:var(--tone)}
+.guide-search {justify-content:center;min-height:44px;font-size:13px;color:var(--nav-primary)}
+@media(prefers-reduced-motion:no-preference) {
+  .exercise-guide[open],.catalog-stats strong {animation:catalog-foot-in .2s ease-out}
+  .catalog-grid>button,.catalog-create {transition:transform .15s,background-color .15s}
+  .catalog-grid>button:active,.catalog-create:active {transform:scale(.966)}
+}

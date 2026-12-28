@@ -1,3 +1,4 @@
+import { guides, type Guide } from "./exerciseGuides";
 export type CatalogItem = { name: string; group: string; timed?: boolean };
 
 export const catalogGroups = ['Göğüs', 'Sırt', 'Omuz', 'Arka omuz', 'Biceps', 'Triceps', 'Bilek', 'Karın', 'Ön bacak', 'Arka bacak', 'Kalça', 'Kalf'];
@@ -54,5 +55,53 @@ export function buildCatalog(plan: readonly CatalogDay[], custom: readonly Catal
   for (const day of plan) for (const exercise of day.exercises) for (const name of exercise.options) {
     add({ name, group: exercise.group, timed: name === exercise.timedOption });
   }
-  return [...items.values()].sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+  return [...items.values()].sort((a, b) => englishName(a.name).localeCompare(englishName(b.name), "en"));
+}
+
+// Keep saved names intact so old plans and lifting history still match.
+const byName = new Map<string,Guide>();
+const translatedNames = new Map<string,string>();
+for (const [key,guide] of Object.entries(guides)) {
+  byName.set(searchKey(key),guide);
+  if (guide.en) byName.set(searchKey(guide.en),guide);
+  byName.set(searchKey(guide.tr),guide);
+  translatedNames.set(searchKey(guide.tr),guide.en ?? key);
+}
+export function guideFor(name:string) { return byName.get(searchKey(name)); }
+export function englishName(name:string) {
+  return translatedNames.get(searchKey(name)) ?? guideFor(name)?.en ?? name.replace(/\b(?:tek kol|one[- ]arm)\b/gi,'Single Arm')
+    .replace(/\btek bacak\b/gi,'Single Leg').replace(/\bDB\b/g,'Dumbbell');
+}
+function words(value:string) {
+  return searchKey(value).replace(/[^a-z0-9]+/g,' ').trim().split(/ +/);
+}
+export function catalogMatches(item:CatalogItem, query:string) {
+  if (!query.trim()) return true;
+  const en=englishName(item.name);
+  const tr=guideFor(item.name)?.tr ?? '';
+  const aliases = [
+    /single arm/i.test(en) ? 'tek kol tek elle one arm' : '',
+    /row/i.test(en) ? 'sırt çekiş kürek' : '',
+    /biceps|curl/i.test(en) && item.group==='Biceps' ? 'ön kol pazu biseps' : '',
+    /triceps|pushdown/i.test(en) ? 'arka kol triseps' : '',
+    /lat pulldown/i.test(en) ? 'kanat çekiş' : '',
+    /calf/i.test(en) ? 'kalf baldır' : '',
+    /push-up/i.test(en) ? 'şınav' : '',
+    /press/i.test(en) ? 'pres itiş' : '',
+  ];
+  const tokens=words([item.name,en,tr,item.group,...aliases].join(' '));
+  return words(query).every(term=>tokens.some(token=>token.startsWith(term)));
+}
+export function searchCatalog(items:CatalogItem[], query:string) {
+  if (!query.trim()) return items;
+  const key = searchKey(query);
+  const rank = (item:CatalogItem) => {
+    const en = searchKey(englishName(item.name));
+    const tr = searchKey(guideFor(item.name)?.tr ?? '');
+    if (en===key || tr===key) return 0;
+    if (en.startsWith(key) || tr.startsWith(key)) return 1;
+    if (key.includes('tek kol') && en.startsWith('single arm')) return 2;
+    return 3;
+  };
+  return items.filter(item=>catalogMatches(item,query)).sort((a,b)=>rank(a)-rank(b));
 }
