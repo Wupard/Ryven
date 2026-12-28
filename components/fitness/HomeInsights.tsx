@@ -84,13 +84,33 @@ export function Welcome({date,name,store,customize}:{name:string;customize:()=>v
 }
 
 function Spark({values}:{values:number[]}) {
-  const low=Math.min(...values), range=Math.max(...values)-low;
-  const points=values.map((v,i)=>[2+i*76/(values.length-1),range?22-20*(v-low)/range:12]);
-  return <svg width="80" height="24" viewBox="0 0 80 24" aria-hidden="true">
-    <polyline fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" points={points.map(p=>p.join(',')).join(' ')}/>
-    <circle cx="78" cy={points.at(-1)![1]} r="2" fill="currentColor"/>
+  const id = React.useId();
+  if (values.length < 2) return null;
+  const low = Math.min(...values), range = Math.max(...values) - low;
+  const points = values.map((value,i) => ({
+    x: 10 + i * 132 / (values.length - 1),
+    y: range ? 50 - 40 * (value - low) / range : 30,
+  }));
+  const line = points.map(({x,y})=>[x,y].join(',')).join(' ');
+  const first = points[0], last = points[points.length-1];
+  return <svg className="rv-spark" viewBox="0 0 152 62" aria-hidden="true">
+    <defs>
+      <linearGradient id={id} x2="0" y2="1" gradientUnits="objectBoundingBox">
+        <stop stopColor="currentColor" stopOpacity=".32"/>
+        <stop offset="1" stopColor="currentColor" stopOpacity="0"/>
+      </linearGradient>
+    </defs>
+    <path d="M10 10H142 M10 30H142 M10 50H142" stroke="currentColor" strokeOpacity=".23" strokeDasharray="3 4"/>
+    <polygon points={line+' 142,62 10,62'} fill={`url(#${id})`}/>
+    <polyline fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" points={line}/>
+    {points.length<=10 && points.slice(1,-1).map(({x,y},i)=><circle key={i} cx={x} cy={y} r="2.6" fill="currentColor"/>)}
+    <circle cx={first.x} cy={first.y} r="4.5" fill="var(--card)" stroke="currentColor" strokeWidth="2.5"/>
+    <circle cx={last.x} cy={last.y} r="9" fill="currentColor" opacity=".25"/>
+    <circle cx={last.x} cy={last.y} r="5.5" fill="currentColor" stroke="var(--card)" strokeWidth="1.5"/>
   </svg>;
 }
+
+const strengthNumber = new Intl.NumberFormat('tr-TR',{maximumFractionDigits:1});
 
 export function StrengthPanel({date,store,open,children}:{children:React.ReactNode;open:(key:string)=>void} & Props) {
   const history=useMemo(()=>strengthHistory(store.data.days??{},date),[date,store.data.days]);
@@ -98,13 +118,13 @@ export function StrengthPanel({date,store,open,children}:{children:React.ReactNo
   const [weekly,setWeekly]=useState(false);
   const entries=[...history];
   const [key,item]=entries.find(([id])=>id===choice) ?? entries[0] ?? [];
-  if (!item) return <article className="card rv-strength"><h2>Güç gelişimi</h2>
+  if (!item) return <article className="card rv-strength"><h2 className="rv-strength-title"><TrendingUp size={19} aria-hidden="true"/>Güç gelişimi</h2>
     <p>Tekrar içeren ilk antrenmanını tamamladığında hareketlerini burada görebilirsin.</p>{children}</article>;
   const groups=[...new Set(entries.map(([,m])=>m.group))];
   const {first,last,result}=strengthComparison(item,weekly);
   const Trend=!result || result.change===0 ? Minus : result.change>0 ? TrendingUp : TrendingDown;
   return <article className="card rv-strength">
-    <h2>Güç gelişimi</h2>
+    <h2 className="rv-strength-title"><TrendingUp size={19} aria-hidden="true"/>Güç gelişimi</h2>
     <div className="rv-selectors">
       <label>Kas grubu<select value={item.group} onChange={e=>choose(entries.find(([,m])=>m.group===e.target.value)![0])}>
         {groups.map(group=><option key={group}>{group}</option>)}
@@ -126,7 +146,14 @@ export function StrengthPanel({date,store,open,children}:{children:React.ReactNo
           {first ? <><small>{dateLabel(first.date)}</small><b>{setLabel(result?.start.set ?? bestSet(first.sets)!)}</b></> : <b>Kayıt yok</b>}</span>
         <span><small>Son kayıt</small><small>{dateLabel(last.date)}</small><b>{setLabel(result?.end.set ?? bestSet(last.sets)!)}</b></span>
       </span>
-      <span className="rv-method">{result?.label ?? 'Hareket detayları'}{result && <Spark values={result.values}/>}</span>
+      <span className="rv-method">
+        {result ? <>
+          <span className="rv-measure">{result.label}
+            <b>{strengthNumber.format(result.start.value)} → {strengthNumber.format(result.end.value)} {result.label==='Aynı ağırlıkta tekrar'?'tekrar':'kg'}</b>
+          </span>
+          <Spark key={key+weekly} values={result.values}/>
+        </> : 'Hareket detayları'}
+      </span>
     </button>
     {!result && <p>{!first?'Son kayıttan önceki takvim haftasında bu hareket yapılmamış.':first===last?
       'Değişimi görmek için bu hareketi bir antrenmanda daha kaydet.':'Bu iki kayıtta karşılaştırılabilir set yok.'}</p>}
