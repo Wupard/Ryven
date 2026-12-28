@@ -177,8 +177,10 @@ export function StrengthPanel({date,store,open,children}:{children:React.ReactNo
         })}</ol>
       </section>)}</div>
     </details>
-    <aside className="rv-formula"><Info size={16} aria-hidden="true"/>
-      <div><strong>Hesaplama notu</strong>
+    <details className="rv-formula">
+      <summary><Info size={18} aria-hidden="true"/><strong>Hesaplama notu</strong>
+        <ChevronDown size={18} aria-hidden="true"/></summary>
+      <div>
         {weekly ? 'Son kayıt, bir önceki takvim haftasının son kaydıyla karşılaştırılır. ' :
           'Son kayıt, ilk kayıtla karşılaştırılır. '}
         {result?.label==='Tahmini 1RM'
@@ -190,7 +192,7 @@ export function StrengthPanel({date,store,open,children}:{children:React.ReactNo
           : 'Yüzde için iki antrenmanda da tahmini 1RM hesaplanabilmeli ya da setlerin ağırlığı veya tekrar sayısı eşleşmeli.'}
         {result && <span>Değişim (%) = (son ÷ başlangıç − 1) × 100</span>}
       </div>
-    </aside>
+    </details>
     {children}
   </article>;
 }

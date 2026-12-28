@@ -3,9 +3,9 @@
   display:grid; place-items:center; padding:0; width:100%; height:100%; min-height:0;
   color:var(--md-on-surface); background:var(--md-surface);
 }
-.launch-brand { display:grid; justify-items:center; gap:24px; animation:rv-arrive .55s cubic-bezier(.2,0,0,1) both }
+.launch-brand { display:grid; justify-items:center; gap:clamp(12px,3vh,24px); animation:rv-arrive .55s cubic-bezier(.2,0,0,1) both }
 .launch-badge {
-  width:clamp(100px,32vmin,148px); aspect-ratio:1; display:grid; place-items:center;
+  width:52%; aspect-ratio:1; display:grid; place-items:center;
   position:relative; color:var(--md-on-primary-container);
 }
 .launch-badge::before,.launch-badge::after {
@@ -32,6 +32,53 @@
   to {transform:translateX(62%) scaleX(.22)}
 }
 @media (prefers-reduced-motion:reduce) {
-  .launch-brand,.launch-badge::before,.launch-badge::after,.launch-track::after {animation:none}
+  .launch-ring,.launch-ring svg,.launch-brand,.launch-badge::before,.launch-badge::after,.launch-track::after {animation:none}
   .launch-track::after {width:50%;margin:auto}
+}
+
+.wfit-design.ryven-launch {
+  background:
+    radial-gradient(ellipse at 5% 2%,color-mix(in srgb,var(--md-tertiary) 19%,transparent),transparent 49%),
+    radial-gradient(ellipse at 100% 93%,color-mix(in srgb,var(--md-primary) 20%,transparent),transparent 53%),
+    var(--md-surface);
+}
+.launch-stage {
+  width:min(65vw,40vh,284px); aspect-ratio:1; position:relative; display:grid; place-items:center;
+  isolation:isolate;
+}
+.launch-stage::before,.launch-stage::after {
+  content:""; position:absolute; z-index:-1; border-radius:50%; pointer-events:none;
+}
+.launch-stage::before {
+  inset:-55%; background:radial-gradient(circle,color-mix(in srgb,var(--md-primary) 16%,transparent),transparent 69%);
+}
+.launch-stage::after {
+  inset:-12%; mask-image:linear-gradient(black 82%,transparent 98%); border:1px solid color-mix(in srgb,var(--md-primary) 10%,transparent);
+  box-shadow:0 0 0 34px color-mix(in srgb,var(--md-primary) 3%,transparent);
+}
+.launch-ring {
+  position:absolute; inset:6%; border:1px solid color-mix(in srgb,var(--md-primary) 28%,transparent);
+  border-radius:50%; transform:rotate(-15deg);
+}
+.launch-ring > span {position:absolute;inset:0;display:flex;justify-content:center}
+.launch-ring > span > span {
+  width:19%;aspect-ratio:1;align-self:flex-start;margin-top:-9.5%;display:grid;place-items:center;
+  border-radius:50%;color:var(--md-on-secondary-container); background:var(--md-secondary-container);
+}
+.launch-ring > span:nth-child(3n+1) > span {
+  border-radius:34%;color:var(--md-on-primary);background:var(--md-primary);
+}
+.launch-ring > span:nth-child(3n+2) > span {
+  border-radius:50% 50% 25% 50%;color:var(--md-on-tertiary-container);background:var(--md-tertiary-container);
+}
+.launch-ring svg.material-symbol {width:58%;height:58%;transform:rotate(15deg)}
+@keyframes rv-orbit-turn {to {transform:rotate(345deg)}}
+@media (prefers-reduced-motion:no-preference) {
+  .launch-ring {animation:rv-orbit-turn 12s linear infinite}
+  .launch-ring svg.material-symbol {animation:rv-orbit-upright 12s linear infinite}
+}
+@keyframes rv-orbit-upright {to {transform:rotate(-345deg)}}
+@media (max-height:430px) {
+  .launch-credit {bottom:3%}
+  .launch-stage {width:34vmin}
 }

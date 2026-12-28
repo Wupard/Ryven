@@ -249,7 +249,17 @@
 .rv-sessions li[data-compared=true] {background:var(--md-primary-container);color:var(--md-on-primary-container);font-weight:650}
 .rv-sessions li[data-compared=true] span {color:inherit}
 .rv-sessions li svg {margin-left:auto}
-.rv-strength .rv-formula {display:flex;gap:8px;color:var(--muted);font-size:.77rem;line-height:1.48;padding:4px;overflow-wrap:anywhere}
-.rv-formula svg {flex:none;color:var(--md-primary);margin-top:1px}
-.rv-formula strong,.rv-formula span {display:block;color:var(--text)}
-.rv-formula span {margin-top:4px;font-weight:550}
+.rv-strength .rv-formula {border-radius:18px;line-height:1.55}
+.rv-strength .rv-formula summary {
+  display:flex;align-items:center;gap:9px;min-height:48px;padding:10px 13px;
+  list-style:none;color:var(--md-primary);border-radius:inherit;font-size:.84rem;
+}
+.rv-formula summary::-webkit-details-marker {display:none}
+.rv-formula summary svg:last-child {margin-left:auto}
+.rv-formula[open],.rv-formula summary:active {background:color-mix(in srgb,var(--md-primary) 6%,var(--card))}
+.rv-formula[open] summary svg:last-child {transform:rotate(180deg)}
+.rv-formula div {padding:0 14px 14px}
+.rv-formula div span {display:block;margin-top:8px;color:var(--text);font-weight:600}
+@media (prefers-reduced-motion:no-preference) {
+  .rv-formula summary svg:last-child {transition:transform .2s ease}
+}
