@@ -1,3 +1,5 @@
+import { PlanActions, type PlanTarget } from './MovementActions';
+import { movementSlots } from './weekMovements';
 import { FlexWeek, weekOrder } from './FlexWeek';
 import { exerciseFocus } from './exerciseFocus';
 import { MovementButton, SessionTools } from './sessionTools';
@@ -33,9 +35,9 @@ function setDraft(set?: LiftSet): SetDraft {
   };
 }
 
-function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly, onSave, draftKey, onEdit, restSeconds, alwaysOpen, reveal }: {
+function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly, onSave, draftKey, onEdit, onHold, restSeconds, alwaysOpen, reveal }: {
   exercise: PlannedExercise; lifts: Lift[]; workout?: WorkoutEntry; days: FitnessStore['data']['days']; date: string; readOnly: boolean; draftKey: string;
-  completed: boolean; onSave: (lift: Lift) => Promise<boolean>; onEdit?: () => void; restSeconds?: number; alwaysOpen?: boolean; reveal?: boolean;
+  completed: boolean; onSave: (lift: Lift) => Promise<boolean>; onEdit?: () => void; onHold?: () => void; restSeconds?: number; alwaysOpen?: boolean; reveal?: boolean;
 }) {
   const panelId = useId();
   const [draft, updateDraft] = useWorkoutDraft<ExerciseDraft>(draftKey);
@@ -165,7 +167,7 @@ function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly
   }
 
   return <li ref={container} className="workout-exercise" data-complete={completed}>
-    {!alwaysOpen && <button className="workout-exercise-open" type="button" aria-expanded={expanded} aria-controls={panelId}
+    {!alwaysOpen && <MovementButton id={draftKey} onHold={onHold ?? (()=>{})} className="workout-exercise-open" type="button" aria-expanded={expanded} aria-controls={panelId}
       aria-label={`${name} set kaydı · ${focus}${completed ? ' · Tamamlandı' : ''}`} onClick={() => {markVisited(true); setOpen(value => !value);}}>
       <span className="workout-exercise-symbol"><MuscleIcon muscle={focus} /></span>
       <span className="workout-exercise-description">
@@ -176,7 +178,7 @@ function ExerciseRow({ exercise, lifts, completed, workout, days, date, readOnly
         </small>
       </span>
       <Icon name="chevron" size={17} />
-    </button>}
+    </MovementButton>}
     {onEdit && <button className="workout-exercise-edit" type="button" aria-label={`${name} hareketini düzenle`}
       aria-haspopup="dialog" onClick={onEdit}><Pencil size={17} aria-hidden="true" /></button>}
     <div id={panelId} inert={!expanded} className="set-reveal" data-open={!!expanded}><div>{visited && <div className="program-set-panel">
@@ -241,9 +243,9 @@ function findProgramWorkout(workouts: WorkoutEntry[] = [], program: PlanDay) {
     ?? [...logs].reverse().find(entry => !entry.programId && !entry.programDay && entry.name === program.name && recordedLifts(entry).length);
 }
 
-function ProgramExercise({ store, program, exercise, date, draftScope, onEdit, restSeconds, alwaysOpen, reveal }: {
+function ProgramExercise({ store, program, exercise, date, draftScope, onEdit, onHold, restSeconds, alwaysOpen, reveal }: {
   store: FitnessStore; program: PlanDay; exercise: PlannedExercise; date: string; draftScope: string;
-  onEdit?: () => void; restSeconds?: number; alwaysOpen?: boolean; reveal?: boolean;
+  onEdit?: () => void; onHold?: () => void; restSeconds?: number; alwaysOpen?: boolean; reveal?: boolean;
 }) {
   const day = store.data.days?.[date];
   const workouts = recordedWorkouts(day);
@@ -279,7 +281,7 @@ function ProgramExercise({ store, program, exercise, date, draftScope, onEdit, r
   }
 
   return <ExerciseRow key={draftKey} draftKey={draftKey} exercise={exercise} lifts={lifts} workout={workout} date={date} days={store.data.days}
-    completed={completed} readOnly={readOnly} onSave={saveLift} onEdit={onEdit} restSeconds={restSeconds} alwaysOpen={alwaysOpen} reveal={reveal} />;
+    completed={completed} readOnly={readOnly} onSave={saveLift} onEdit={onEdit} onHold={onHold} restSeconds={restSeconds} alwaysOpen={alwaysOpen} reveal={reveal} />;
 }
 
 function ActiveProgramExercise({ exercise, restSeconds, onOpen, onEdit }: {
@@ -363,6 +365,9 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
   const [opened,setOpened] = useState<{day:number;name:string;group:string}>();
   const sessionTools = React.useContext(SessionTools);
   const [editing, setEditing] = useState<number | 'new' | 'all'>();
+  const [target,setTarget] = useState<PlanTarget>();
+  const sourceDay = weekOrder(store.data,date)[selected];
+  const slots = movementSlots(accountPlan(store.account.workoutPlan)[sourceDay], sourceDay, store.data, date);
   const program = plan[selected] ?? plan[planDayIndex(date)];
   const activeProgram = session?.planIndex === selected ? session : undefined;
   const today = planDayIndex(date);
@@ -399,7 +404,9 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
         key={JSON.stringify([exercise.group, exercise.options, index])}
         exercise={exercise} program={program} date={date} store={store} draftScope={draftScope}
         reveal={opened?.day === selected && opened.group === exercise.group && exercise.options.includes(opened.name)}
-        restSeconds={restSeconds ?? restSecondsSetting(exercise.restSeconds)} onEdit={canEdit ? () => setEditing(index) : undefined} />)}
+        restSeconds={restSeconds ?? restSecondsSetting(exercise.restSeconds)} onHold={canEdit && slots[index] ? ()=>setTarget({day:sourceDay,key:slots[index].key,date,exercise}) : undefined}
+        onEdit={canEdit && slots[index] ? () => slots[index].temporary
+          ? setTarget({day:sourceDay,key:slots[index].key,date,exercise}) : setEditing(slots[index].index) : undefined} />)}
     </ul> : <p>Bu gün için planlanmış hareket yok.</p>}
     <details className="workout-tools">
       <summary><span className="workout-tool-icon"><Icon name="settings" size={24}/></span><span><b>Antrenman araçları</b><small>Program, geçmiş ve istatistik</small></span><Icon name="chevron" size={20}/></summary>
@@ -409,6 +416,7 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
         <button type="button" className="secondary" disabled={!canEdit} onClick={() => setEditing('all')}>Programı düzenle</button>
       </div>
     </details>
+    {target && <PlanActions target={target} store={store} close={()=>setTarget(undefined)}/>}
     {editing === 'new' && <ExerciseCatalogDialog store={store} planOnly={!!session && !activeProgram}
       onAdded={(day,item)=>{const display=weekOrder(store.data,date).indexOf(day);onSelect(display);setOpened({day:display,...item});}}
       selected={weekOrder(store.data,date)[selected]} onClose={() => setEditing(undefined)} />}

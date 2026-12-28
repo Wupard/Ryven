@@ -1,3 +1,4 @@
+import { weekPlan } from './weekMovements';
 import { weekOrder } from './FlexWeek';
 import {selectExercise} from './activeWorkout';
 import React, { useEffect, useRef, useState } from 'react';
@@ -81,7 +82,8 @@ export function Workout({ accountId, store, workout, date, startDay, onStarted }
   const savedPlan = store.account.workoutPlan;
   const savedRest = store.account.restSeconds;
   const template = accountPlan(ready ? savedPlan : savedPlan ?? cachedPlan?.plan);
-  const plan = weekOrder(store.data,date).map(index=>template[index]);
+  const effective = weekPlan(template,store.data,date);
+  const plan = weekOrder(store.data,date).map(index=>effective[index]);
   const canStart = ready || Boolean(cachedPlan);
   useEffect(() => {
     if (ready) updateCachedPlan(() => ({ plan: savedPlan, rest: savedRest }));

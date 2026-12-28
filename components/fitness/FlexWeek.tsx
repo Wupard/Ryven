@@ -1,3 +1,4 @@
+import { weekPlan } from './weekMovements';
 import React, { useState } from 'react';
 import { CalendarDays } from 'lucide-react';
 import type { FitnessData, FitnessStore } from './data';
@@ -18,7 +19,7 @@ export function FlexWeek({store,date,index,activeDate}: {store:FitnessStore;date
   const [reset,setReset]=useState(false);
   const [error,setError]=useState('');
   const order=weekOrder(store.data,date);
-  const plan=accountPlan(store.account.workoutPlan);
+  const plan=weekPlan(accountPlan(store.account.workoutPlan), store.data, date);
   const monday=shiftDate(date,-planDayIndex(date));
   const locked=(data:FitnessData,i:number)=>{
     const key=shiftDate(monday,i), day=data.days?.[key];

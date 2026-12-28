@@ -9,7 +9,7 @@ export const SessionTools = createContext<{
   apply: (id: string, choices: SessionSelection[], replaceId?: string) => boolean;
 }>({ menu: () => {}, apply: () => false });
 
-export function MovementButton({ id, onClick, children, beforeMenu, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { id: string; beforeMenu?: () => void }) {
+export function MovementButton({ id, onClick, children, beforeMenu, onHold, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { id: string; onHold?: () => void; beforeMenu?: () => void }) {
   const { menu } = useContext(SessionTools);
   const hold = useRef<{ timer: number; x: number; y: number } | undefined>(undefined);
   const consumed = useRef(false);
@@ -22,10 +22,10 @@ export function MovementButton({ id, onClick, children, beforeMenu, ...props }: 
     cancel(); consumed.current = false;
     if (!event.isPrimary || event.button !== 0) return;
     hold.current = { x: event.clientX, y: event.clientY, timer: window.setTimeout(() => {
-      consumed.current = true; beforeMenu?.(); menu(id);
+      consumed.current = true; beforeMenu?.(); if (onHold) onHold(); else menu(id);
     }, 500) };
   }} onPointerMove={e => {
     if (hold.current && Math.hypot(e.clientX-hold.current.x, e.clientY-hold.current.y) > 9) cancel();
   }} onPointerUp={cancel} onPointerCancel={cancel} onPointerLeave={cancel}
-    onContextMenu={e => { e.preventDefault(); cancel(); consumed.current = true; beforeMenu?.(); menu(id); }}>{children}</button>;
+    onContextMenu={e => { e.preventDefault(); cancel(); consumed.current = true; beforeMenu?.(); if (onHold) onHold(); else menu(id); }}>{children}</button>;
 }

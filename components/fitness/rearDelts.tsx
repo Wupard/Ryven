@@ -41,7 +41,7 @@ export function withRearDelts(plan: readonly PlanDay[]): PlanDay[] {
   // Allocate one pair per day, then spread the remaining pairs over the week.
   let extraPairs = Math.max(0, 6 - frequency);
   return plan.map((day) => {
-    if (day.restDay || !day.exercises.length) return day;
+    if (day.customMovements || day.restDay || !day.exercises.length) return day;
     const exercises = [...day.exercises];
     const rear = (e: PlannedExercise) =>
       e.group === 'Arka omuz' || e.options.some((name) => rearDelts.some((item) => item.name === name));

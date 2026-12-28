@@ -1,3 +1,4 @@
+import { weekPlan } from './weekMovements';
 import { FlexWeek, weekOrder } from './FlexWeek';
 import { HistoryDialog } from './HistoryDialog';
 import { latestCompletedRecord, sessionStats, type HistoryRecord } from './workoutHistoryModel';
@@ -145,7 +146,7 @@ export function Home({
 }) {
   const days = store.data.days ?? {};
   const today = days[date];
-  const plan = accountPlan(store.account.workoutPlan);
+  const plan = weekPlan(accountPlan(store.account.workoutPlan), store.data, date);
   const weekday = planDayIndex(date);
   const program = plan[weekOrder(store.data,date)[weekday]];
   const [selected, setSelected] = useState<HistoryRecord>();

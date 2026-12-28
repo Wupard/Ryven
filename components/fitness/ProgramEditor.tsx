@@ -98,7 +98,7 @@ export function ProgramEditor({ store, selected, initialExercise, onClose }: {
         }
         plan.push({
           day: day.day, id: day.id, name: day.name.trim() || (exercises.length ? 'Antrenman' : 'Dinlenme'),
-          exercises, ...(exercises.length === 0 ? { restDay: true } : {}),
+          ...(day.customMovements ? {customMovements:true} : {}), exercises, ...(exercises.length === 0 ? { restDay: true } : {}),
         });
       }
       setError('');

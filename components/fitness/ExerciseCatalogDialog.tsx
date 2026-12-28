@@ -11,10 +11,10 @@ import { SessionTools } from './sessionTools';
 import './catalog.css';
 
 type Pick = CatalogItem & { sets: string; count: string; kg: string; manual?: boolean; completed: boolean };
-type Props = { store: FitnessStore; selected: number; onClose: () => void; initialQuery?: string;
+type Props = { onReplacePlan?: (exercise:import("./workoutPlan").PlannedExercise,manual:boolean)=>void; store: FitnessStore; selected: number; onClose: () => void; initialQuery?: string;
   initialGroup?: string; replaceId?: string; page?: boolean; onSessionSaved?: () => void; planOnly?: boolean; onAdded?: (day:number, entry:CatalogItem)=>void };
 
-export function ExerciseCatalogDialog({ store, selected, onClose, initialQuery = '', initialGroup = '', replaceId, page, planOnly, onAdded, onSessionSaved }: Props) {
+export function ExerciseCatalogDialog({ onReplacePlan, store, selected, onClose, initialQuery = '', initialGroup = '', replaceId, page, planOnly, onAdded, onSessionSaved }: Props) {
   const tools = useContext(SessionTools);
   const [sessionId] = useState(() => planOnly ? undefined : tools.session?.id);
   const [query, setQuery] = useState(initialQuery);
@@ -38,8 +38,8 @@ export function ExerciseCatalogDialog({ store, selected, onClose, initialQuery =
     const index = picks.findIndex(entry => sameItem(entry, item));
     if (index >= 0) setPicks(picks.filter((_, i) => i !== index));
     else {
-      setPicks([...picks, { ...item, sets: '3', count: item.timed ? '30' : '10', kg: '', completed: true, manual }]);
-      if (manual) setStep(picks.length);
+      setPicks([...(onReplacePlan ? [] : picks), { ...item, sets: '3', count: item.timed ? '30' : '10', kg: '', completed: true, manual }]);
+      if (manual) setStep(onReplacePlan ? 0 : picks.length);
     }
     setError('');
   }
@@ -61,6 +61,7 @@ export function ExerciseCatalogDialog({ store, selected, onClose, initialQuery =
     if (invalid >= 0) { setStep(invalid); return; }
     const choices = picks.map(p => ({ exercise: { group: p.group.trim(), options: [p.name.trim()], sets: +p.sets,
       target: p.count, ...(p.timed ? { timedOption: p.name.trim() } : {}), ...(p.kg ? { startingKg: +p.kg } : {}) }, completed: p.completed }));
+    if (onReplacePlan) { onReplacePlan(choices[0].exercise, !!detail.manual); return; }
     const manual = picks.filter(p => p.manual).map(p => ({ name: p.name.trim(), group: p.group.trim() }));
     if (sessionId && (tools.session?.id !== sessionId || tools.session?.finish)) { setError('Bu seans artık açık değil.'); return; }
     sending.current = true; setSaving(true); setError('');
@@ -93,7 +94,7 @@ export function ExerciseCatalogDialog({ store, selected, onClose, initialQuery =
             }
             exercises.push(exercise);
           }
-          return { ...patch, workoutPlan: latest.map((d, i) => i === day ? { day: d.day, id: d.id ?? d.day,
+          return { ...patch, workoutPlan: latest.map((d, i) => i === day ? { ...(d.customMovements ? {customMovements:true} : {}), day: d.day, id: d.id ?? d.day,
             name: d.name === 'Dinlenme' ? 'Antrenman' : d.name, exercises } : d) };
         });
         if (!saved) { setError(conflict || 'Kaydedilemedi. Tekrar dene.'); return; }
@@ -110,7 +111,7 @@ export function ExerciseCatalogDialog({ store, selected, onClose, initialQuery =
     <header className="catalog-head">
       {detail && <button type="button" className="catalog-icon" onClick={back} aria-label="Aramaya dön"><ArrowLeft/></button>}
       <div><small>{detail ? (step + 1) + ' / ' + picks.length + ' hareket' : sessionId ? 'Aktif seans' : catalog.length + ' hareket'}</small>
-        {(detail || !page) && <h2>{detail ? detail.manual ? 'Manuel hareket' : detail.name : 'Antrenman veri tabanı'}</h2>}</div>
+        {(detail || !page) && <h2>{detail ? detail.manual ? 'Manuel hareket' : detail.name : onReplacePlan ? 'Hareket merkezi' : 'Antrenman veri tabanı'}</h2>}</div>
       {!page && <DialogClose onClick={onClose}/>}
     </header>
     {detail ? <div className="catalog-fields" key={step}>
@@ -120,7 +121,7 @@ export function ExerciseCatalogDialog({ store, selected, onClose, initialQuery =
         <span className="catalog-muscle"><MuscleIcon muscle={exerciseFocus(detail.group, detail.name)}/></span>
         <div><small>Hedef kas</small><strong>{exerciseFocus(detail.group, detail.name)}</strong></div>
       </div>}
-      {!sessionId && <div className="catalog-destination">
+      {!sessionId && !onReplacePlan && <div className="catalog-destination">
         <div role="group" aria-label="Kaydetme yeri">
           <button type="button" aria-pressed={!logToday} onClick={()=>setLogToday(false)}>
             <CalendarDays size={18}/>Program
@@ -131,7 +132,7 @@ export function ExerciseCatalogDialog({ store, selected, onClose, initialQuery =
         </div>
         {logToday && <small>Setler bugünün geçmişine ve gelişim verilerine eklenir.</small>}
       </div>}
-      {!sessionId && !logToday && <label>Program günü<select value={day} onChange={e=>setDay(+e.target.value)}>
+      {!sessionId && !onReplacePlan && !logToday && <label>Program günü<select value={day} onChange={e=>setDay(+e.target.value)}>
         {plan.map((d,i)=><option key={d.day} value={i}>{d.day} · {d.name}</option>)}</select></label>}
       <div className="catalog-prescription">
         <div className="catalog-summary"><strong>Set planı</strong>
@@ -164,7 +165,7 @@ export function ExerciseCatalogDialog({ store, selected, onClose, initialQuery =
       {step > 0 && <button className="catalog-icon" type="button" aria-label="Önceki hareket" onClick={() => setStep(step-1)}><ArrowLeft size={18}/></button>}
       {!detail && <span className="catalog-count" role="status"><strong>{picks.length}</strong> seçildi</span>}
       <button type="submit" className="primary catalog-submit" disabled={saving || (!!detail && store.status !== 'ready' && (!sessionId || picks.some(p=>p.manual)))}>
-        {saving?'Kaydediliyor…':!detail?'Devam et':step<picks.length-1?'Sonraki hareket':sessionId?'Seansa kaydet':logToday?'Yaptığım setleri kaydet':'Programa ekle'}
+        {saving?'Kaydediliyor…':!detail?'Devam et':step<picks.length-1?'Sonraki hareket':onReplacePlan?'Değişikliği gözden geçir':sessionId?'Seansa kaydet':logToday?'Yaptığım setleri kaydet':'Programa ekle'}
         {detail && step===picks.length-1?<Check size={17}/>:<ArrowRight size={17}/>}</button>
     </footer>}
   </form>;

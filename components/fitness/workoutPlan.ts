@@ -17,7 +17,7 @@ export function validWeightStep(value: unknown): value is number {
     && Number(value.toFixed(2)) === value;
 }
 
-export type PlanDay = { id?: string; day: string; name: string; exercises: PlannedExercise[]; restDay?: true };
+export type PlanDay = { customMovements?: boolean; id?: string; day: string; name: string; exercises: PlannedExercise[]; restDay?: true };
 
 export const weeklyPlan: readonly PlanDay[] = withRearDelts([
   { day: 'Pazartesi', name: 'Dinlenme', exercises: [] },
@@ -119,7 +119,7 @@ export function accountPlan(plan?: readonly PlanDay[]) {
     if (restore) return { ...fallback, ...identity };
     const name = typeof day.name === 'string' && day.name.trim()
       ? day.name : exercises.length ? 'Antrenman' : 'Dinlenme';
-    return { ...identity, day: fallback.day, name, exercises, ...(day.restDay === true ? { restDay: true as const } : {}) };
+    return { ...identity, ...(day.customMovements ? {customMovements:true} : {}), day: fallback.day, name, exercises, ...(day.restDay === true ? { restDay: true as const } : {}) };
   }));
 }
 

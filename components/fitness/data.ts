@@ -29,7 +29,7 @@ export type Day = {
   measurement?: Measurement;
 };
 export type FavoriteMeal = { id: string; name: string; entries: Meal[] };
-export type FitnessData = { weekOrders?: Record<string, number[]>; favoriteMeals?: FavoriteMeal[]; days?: Record<string, Day>; goals?: Goals; targets?: TargetSettings };
+export type FitnessData = { movementWeek?: { start:string; edits:import("./weekMovements").WeekEdit[] }; weekOrders?: Record<string, number[]>; favoriteMeals?: FavoriteMeal[]; days?: Record<string, Day>; goals?: Goals; targets?: TargetSettings };
 
 export type RoutinePeriod = 'morning' | 'evening';
 export type RoutineStep = { exercise: number; seconds: number };
