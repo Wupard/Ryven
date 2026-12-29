@@ -1,19 +1,38 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { defaultSettings, readAppearance, useMaterialAppearance } from './fitness/materialAppearance';
 import { Icon } from './fitness/ui';
 import './launchScreen.css';
 
-const activities = ['dumbbell', 'flame', 'chart', 'person', 'clock', 'food'] as const;
+const scenes = [
+  ['dumbbell', 'flame', 'chart', 'person', 'clock', 'food'],
+  ['run', 'pulse', 'steps', 'speed', 'bike', 'bolt'],
+  ['meditate', 'moon', 'spa', 'water', 'person', 'pulse'],
+  ['trophy', 'muscle', 'gym', 'flame', 'martial', 'clock'],
+  ['fruit', 'weight', 'water', 'food', 'chart', 'spa'],
+  ['hike', 'bolt', 'bike', 'steps', 'trophy', 'run'],
+] as const;
+const sceneKey = 'ryven:launch-scene';
+function nextScene() {
+  try {
+    const previous = Number(localStorage.getItem(sceneKey) ?? -1);
+    if (Number.isInteger(previous) && previous >= 0) return (previous + 1) % scenes.length;
+  } catch { /* Storage may be disabled. */ }
+  return Math.floor(Math.random() * scenes.length);
+}
 
 export function LaunchScreen() {
+  const [scene] = useState(nextScene);
+  useLayoutEffect(() => {
+    try { localStorage.setItem(sceneKey, String(scene)); } catch { /* Optional preference. */ }
+  }, [scene]);
   const [settings] = useState(() => readAppearance() ?? defaultSettings);
   const appearance = useMaterialAppearance(settings);
   return <div className="wfit-design ryven-launch" role="status" aria-label="Ryven yükleniyor"
-    data-theme={appearance.theme} data-palette={appearance.palette} style={appearance.colors}>
+    data-scene={scene} data-theme={appearance.theme} data-palette={appearance.palette} style={appearance.colors}>
     <div className="launch-brand">
       <div className="launch-stage" aria-hidden="true">
         <div className="launch-ring">
-          {activities.map((name,index) => (
+          {scenes[scene].map((name,index) => (
             <span key={name} style={{transform:'rotate('+index*60+'deg)'}}>
               <span style={{transform:'rotate('+(-index*60)+'deg)'}}><Icon name={name}/></span>
             </span>

@@ -239,3 +239,17 @@ test('catalog has equipment variations in every category and resolves dumbel pre
   assert.equal(searchKey('dumbel kickback'), searchKey('Dumbbell Kickback'));
   assert.equal(searchKey('Incline DB Fly').startsWith(searchKey('dumbell')), false);
 });
+
+test('progress options reuse the current snapshot and refresh custom movements and dates', async () => {
+  const { progressOptions } = await vite.ssrLoadModule('/components/fitness/Progress.tsx');
+  const days = {};
+  const options = progressOptions(days, date, {});
+  assert.strictEqual(progressOptions(days, date, {}), options);
+  const custom = { name: 'Test Row', group: 'Sırt' };
+  const account = { exerciseCatalog: [custom] };
+  const updated = progressOptions(days, date, account);
+  assert.ok(updated.some(item => item.name === custom.name));
+  assert.ok(!options.some(item => item.name === custom.name));
+  assert.notStrictEqual(progressOptions(days, '2027-01-01', account), updated);
+  assert.notStrictEqual(progressOptions({}, date, account), updated);
+});

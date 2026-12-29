@@ -34,12 +34,15 @@ export function useAutoHideNavigation(view: string, enabled: boolean) {
     let container = main.scrollHeight > main.clientHeight && /auto|scroll/.test(getComputedStyle(main).overflowY)
       ? main : root;
     let track = scrollTracker(container.scrollTop);
+    // Route changes, restored scroll positions and scrollIntoView are not user swipes.
+    let userScrolling = false;
+    const arm = () => { userScrolling = true; };
     let frame = 0,
       last = false;
     const sync = (reset = false) => {
       const focus = document.activeElement;
       const locked =
-        reset ||
+        reset || !userScrolling ||
         !!document.querySelector('dialog[open]') ||
         (dock.current?.contains(focus) && focus?.matches(':focus-visible'));
       const next = track(container.scrollTop, container.scrollHeight - container.clientHeight, !locked);
@@ -61,12 +64,15 @@ export function useAutoHideNavigation(view: string, enabled: boolean) {
     const reset = () => sync(true);
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Tab') reset();
+      else if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) arm();
     };
     const observer = new ResizeObserver(() => {
       if (container.scrollHeight <= container.clientHeight) reset();
     });
     observer.observe(main);
     observer.observe(document.body);
+    window.addEventListener('touchmove', arm, { passive: true, capture: true });
+    window.addEventListener('wheel', arm, { passive: true, capture: true });
     window.addEventListener('scroll', scroll, { passive: true, capture: true });
     window.addEventListener('keydown', key, true);
     window.addEventListener('focusin', reset);
@@ -74,6 +80,8 @@ export function useAutoHideNavigation(view: string, enabled: boolean) {
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
+      window.removeEventListener('touchmove', arm, true);
+      window.removeEventListener('wheel', arm, true);
       window.removeEventListener('scroll', scroll, true);
       window.removeEventListener('keydown', key, true);
       window.removeEventListener('focusin', reset);

@@ -82,3 +82,44 @@
   .launch-credit {bottom:3%}
   .launch-stage {width:34vmin}
 }
+
+/* Each scene uses paired Material roles for the glyph and its container. */
+.ryven-launch[data-scene="1"] {
+  --corner: 26% 50% 26% 50%;
+  --origin: 95% 12%; --accent: var(--md-tertiary);
+}
+.ryven-launch[data-scene="2"] {
+  --corner: 50% 50% 20% 20%;
+  --origin: 50% 100%; --accent: var(--md-secondary);
+}
+.ryven-launch[data-scene="3"] {
+  --corner: 22%;
+  --origin: 0% 75%; --accent: var(--md-primary);
+}
+.ryven-launch[data-scene="4"] {
+  --corner: 50% 18% 50% 50%;
+  --origin: 50% 0%; --accent: var(--md-tertiary);
+}
+.ryven-launch[data-scene="5"] {
+  --corner: 50% 24% 50% 24%;
+  --origin: 100% 72%; --accent: var(--md-secondary);
+}
+.wfit-design.ryven-launch:not([data-scene="0"]) {
+  background:
+    radial-gradient(ellipse at var(--origin), color-mix(in srgb,var(--accent) 24%,transparent),transparent 68%),
+    linear-gradient(145deg,var(--md-surface) 35%,color-mix(in srgb,var(--md-primary-container) 38%,var(--md-surface)));
+}
+.ryven-launch:not([data-scene="0"]) .launch-ring > span > span {
+  border-radius:var(--corner);
+}
+.ryven-launch:is([data-scene="1"],[data-scene="4"]) .launch-ring > span:nth-child(3n+1) > span {
+  color:var(--md-on-tertiary); background:var(--md-tertiary);
+}
+.ryven-launch:is([data-scene="2"],[data-scene="5"]) .launch-ring > span:nth-child(3n+2) > span {
+  color:var(--md-on-primary-container); background:var(--md-primary-container);
+}
+.ryven-launch:not([data-scene="0"]) .launch-stage::after {
+  border-radius:var(--corner);
+  border-color:color-mix(in srgb,var(--accent) 14%,transparent);
+  box-shadow:0 0 0 23px color-mix(in srgb,var(--accent) 4%,transparent),0 0 0 46px color-mix(in srgb,var(--accent) 3%,transparent);
+}

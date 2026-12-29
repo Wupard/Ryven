@@ -21,7 +21,7 @@ import { Toast } from '../ui/Toast';
 import { Calculators } from '../Calculators';
 import { getTranslation } from '../../translations';
 import { DismissibleDialog, DialogClose, Feedback, Icon } from './ui';
-import { cachedMovements, Progress } from './Progress';
+import { progressOptions, Progress } from './Progress';
 import { usePostureReminders } from './postureReminders';
 import { Posture } from './PostureRoutines';
 import { Nutrition } from './Nutrition';
@@ -203,10 +203,10 @@ export function FitnessShell({ backwards, initialized, user, view: requestedView
   const settings = { ...defaultSettings, ...store.account.settings };
   useEffect(() => {
     const days = store.data.days;
-    if (view !== 'dashboard' || !days || !window.requestIdleCallback) return;
-    const id = window.requestIdleCallback(() => cachedMovements(days, keyDate));
+    if (view !== 'dashboard' || store.status === 'loading' || !window.requestIdleCallback) return;
+    const id = window.requestIdleCallback(() => progressOptions(days, keyDate, store.account));
     return () => window.cancelIdleCallback(id);
-  }, [view, store.data.days, keyDate]);
+  }, [view, store.status, store.data.days, store.account.workoutPlan, store.account.exerciseCatalog, keyDate]);
   const appearance = useAccountAppearance(user.id, store.account.settings, ready);
   const workspace = useRef<HTMLDivElement>(null);
   const previousView = useRef(view);

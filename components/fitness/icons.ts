@@ -27,6 +27,23 @@ import plus from '@material-symbols/svg-400/rounded/add_circle.svg?raw';
 import scan from '@material-symbols/svg-400/rounded/document_scanner.svg?raw';
 import barcode from '@material-symbols/svg-400/rounded/barcode_scanner.svg?raw';
 
+import run from '@material-symbols/svg-400/rounded/directions_run.svg?raw';
+import pulse from '@material-symbols/svg-400/rounded/monitor_heart.svg?raw';
+import gym from '@material-symbols/svg-400/rounded/sports_gymnastics.svg?raw';
+import water from '@material-symbols/svg-400/rounded/water_drop.svg?raw';
+import fruit from '@material-symbols/svg-400/rounded/nutrition.svg?raw';
+import moon from '@material-symbols/svg-400/rounded/bedtime.svg?raw';
+import steps from '@material-symbols/svg-400/rounded/steps.svg?raw';
+import spa from '@material-symbols/svg-400/rounded/spa.svg?raw';
+import bike from '@material-symbols/svg-400/rounded/directions_bike.svg?raw';
+import trophy from '@material-symbols/svg-400/rounded/trophy.svg?raw';
+import bolt from '@material-symbols/svg-400/rounded/bolt.svg?raw';
+import meditate from '@material-symbols/svg-400/rounded/self_improvement.svg?raw';
+import martial from '@material-symbols/svg-400/rounded/sports_martial_arts.svg?raw';
+import hike from '@material-symbols/svg-400/rounded/hiking.svg?raw';
+import speed from '@material-symbols/svg-400/rounded/speed.svg?raw';
+
 export const symbols = {
+  run, pulse, gym, water, fruit, moon, steps, spa, bike, trophy, bolt, meditate, martial, hike, speed,
   packageReady, download, edit, info, home, dumbbell, food, person, chart, user, settings, search, bell, calendar, clock, layers, weight, fat, muscle, flame, check, chevron, back, play, more, plus, scan, barcode,
 };

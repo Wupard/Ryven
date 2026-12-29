@@ -35,6 +35,27 @@ export function cachedMovements(days: NonNullable<FitnessStore['data']['days']>,
   movementCache.set(days,{date,values});
   return values;
 }
+const emptyDays: NonNullable<FitnessStore['data']['days']> = {};
+type Account = FitnessStore['account'];
+const optionsCache = new WeakMap<Movement[], {
+  plan: Account['workoutPlan']; custom: Account['exerciseCatalog']; options: Movement[];
+}>();
+
+export function progressOptions(days: FitnessStore['data']['days'], date: string, account: Account) {
+  const recorded = cachedMovements(days ?? emptyDays, date);
+  const { workoutPlan: plan, exerciseCatalog: custom } = account;
+  const cached = optionsCache.get(recorded);
+  if (cached && cached.plan === plan && cached.custom === custom) return cached.options;
+  const key = (item: {group: string; name: string}) => JSON.stringify([searchKey(item.group), searchKey(item.name)]);
+  const seen = new Set(recorded.map(key));
+  const catalog = buildCatalog([...weeklyPlan, ...accountPlan(plan)], custom);
+  const options = [...recorded, ...catalog.filter(item => !seen.has(key(item))).map(item => ({
+    ...item, key: movementKey(item), sessions: [],
+  }))];
+  optionsCache.set(recorded, { plan, custom, options });
+  return options;
+}
+
 export function Progress({ store, date, session, showHistory, movementRequest }: Props) {
   const [tab, setTab] = useState<Tab>(showHistory ? 'history' : 'lift');
   const [choice, choose] = useState(movementRequest?.key);
@@ -43,18 +64,10 @@ export function Progress({ store, date, session, showHistory, movementRequest }:
   const [measure, setMeasure] = useState<keyof Measurement>('weight');
   const top = useRef<HTMLElement>(null);
   const days = useMemo(() => {
-    const saved = store.data.days ?? {};
+    const saved = store.data.days ?? emptyDays;
     return session ? { ...saved, [session.date]: saveWorkoutEntry(saved[session.date] ?? {}, workoutEntry(session)) } : saved;
   }, [store.data.days, session]);
-  const movements = useMemo(() => {
-    const recorded = cachedMovements(days, date);
-    const key = (item: {group: string; name: string}) => JSON.stringify([searchKey(item.group), searchKey(item.name)]);
-    const seen = new Set(recorded.map(key));
-    const catalog = buildCatalog([...weeklyPlan, ...accountPlan(store.account.workoutPlan)], store.account.exerciseCatalog);
-    return [...recorded, ...catalog.filter(item => !seen.has(key(item))).map(item => ({
-      ...item, key: movementKey(item), sessions: [],
-    }))];
-  }, [days, date, store.account.workoutPlan, store.account.exerciseCatalog]);
+  const movements = progressOptions(days, date, store.account);
   const selected = movements.find(m => m.key === choice) ?? movements[0];
   const period = { date, range, changeRange };
   function openMovement(key: string) {
@@ -95,24 +108,18 @@ function MovementView({ selected, movements, choose, ...period }: Period & {
 }) {
   const [bySet, setBySet] = useState(true);
   const [preferred, setPreferred] = useState<Metric>();
-  const [group, setGroup] = useState('');
-  const [query, search] = useState('');
-  const picker = useRef<HTMLDialogElement>(null);
-  const title = useId();
+  const [picking, setPicking] = useState(false);
   const series = useMemo(() => movementSeries(selected.sessions, bySet), [selected, bySet]);
   const options = (Object.keys(metrics) as Metric[]).filter(key => series.has(key));
   const active = options.includes(preferred) ? preferred : options[0];
   const [, name, unit] = metrics[active] ?? metrics.weight;
-  const groups = [...new Set(movements.flatMap(m => m.group.split(' / ')))].sort((a,b) => a.localeCompare(b,'tr'));
-  const results = movements.filter(m => (!group || matchesMuscleGroup(m.group, group)) && searchKey(m.name).startsWith(searchKey(query)));
   return <>
     <section className="ep-hero" aria-label="Hareketin güç gelişimi">
       <Contours/>
       <button className="ep-choose" type="button" aria-haspopup="dialog" aria-label={'Hareket değiştir · ' + selected.name}
         onClick={event => {
-          setGroup(''); search('');
           event.currentTarget.focus({ preventScroll: true });
-          picker.current?.showModal();
+          setPicking(true);
         }}>
         <span className="ep-icon"><Dumbbell size={23}/></span>
         <span><small>{selected.group} · {selected.sessions.length} seans</small><b>{selected.name}</b></span>
@@ -141,7 +148,25 @@ function MovementView({ selected, movements, choose, ...period }: Period & {
       </ProgressTrend>
       </> : <p>Bu hareket için henüz set kaydı yok. İlk setini kaydettiğinde gelişim grafiğin burada görünecek.</p>}
     </section>
-    <DismissibleDialog ref={picker} className="dialog ep-picker" aria-labelledby={title}>
+    {picking && <MovementPicker movements={movements} selected={selected}
+      choose={key => { setBySet(true); choose(key); }} close={() => setPicking(false)} />}
+  </>;
+}
+
+function MovementPicker({ movements, selected, choose, close }: {
+  movements: Movement[]; selected: Movement; choose: (key: string) => void; close: () => void;
+}) {
+  const [group, setGroup] = useState('');
+  const [query, search] = useState('');
+  const picker = useRef<HTMLDialogElement>(null);
+  const title = useId();
+  React.useLayoutEffect(() => { picker.current?.showModal(); }, []);
+  const groups = useMemo(() => [...new Set(movements.flatMap(m => m.group.split(' / ')))]
+    .sort((a,b) => a.localeCompare(b,'tr')), [movements]);
+  const prefix = searchKey(query);
+  const results = movements.filter(m => (!group || matchesMuscleGroup(m.group, group))
+    && (!prefix || searchKey(m.name).startsWith(prefix)));
+  return <DismissibleDialog ref={picker} className="dialog ep-picker" aria-labelledby={title} onClose={close}>
       <div className="row between"><h2 id={title}>Hareket değiştir</h2><DialogClose onClick={() => picker.current?.close()}/></div>
       <label className="ep-search"><Search size={20}/><input type="search" aria-label="Hareket ara" placeholder="Hareket ara" value={query}
         onChange={e => search(e.target.value)}/></label>
@@ -150,13 +175,12 @@ function MovementView({ selected, movements, choose, ...period }: Period & {
         {groups.map(g => <option key={g}>{g}</option>)}
       </select>
       <div className="ep-list">{results.map(m => <button type="button" key={m.key} aria-pressed={selected.key === m.key}
-        onClick={() => { setBySet(true); choose(m.key); picker.current?.close(); }}>
+        onClick={() => { picker.current?.close(); choose(m.key); }}>
         <span>{m.name}<small>{m.group} · {m.sessions.length} seans</small></span><ChevronRight size={18}/>
       </button>)}
         {!results.length && <p role="status">Bu aramaya uygun hareket bulunamadı.</p>}
       </div>
-    </DismissibleDialog>
-  </>;
+    </DismissibleDialog>;
 }
 
 function SessionSummary({ session, active }: { session: Session; active: Metric }) {
