@@ -54,6 +54,10 @@
 }
 
 @media (max-width: 760px) {
+  /* A translated page must not widen the WebView and move the fixed dock.
+     Clip only the horizontal overflow without creating a scroll container. */
+  .wfit-design[data-page] { overflow-x: clip; }
+
   html .wfit-design[data-page] > .main {
     padding-top: calc(var(--workspace-safe-top) + 16px);
     padding-inline: 16px;

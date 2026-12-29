@@ -382,7 +382,7 @@ html:has(.expressive-sheet[open]) { overflow: hidden; }
   .wfit-design[data-page] > .main > .workspace-header { gap:4px; }
 }
 .wfit-design .expressive-navigation .dock-label {
-  white-space: normal; overflow-wrap:anywhere; line-height:1.08; text-align:center;
+  min-width: 0; line-height:1.08; text-align:center;
 }
 .wfit-design .expressive-navigation .dockrow button:only-child { flex-basis:128px; width:128px; }
 
