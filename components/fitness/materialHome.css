@@ -42,6 +42,20 @@
   transform: rotate(12deg);
 }
 
+.wfit-design .workout-home > .home-program-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  cursor: pointer;
+}
+.wfit-design .workout-home > .home-program-link:focus-visible { outline-offset: -4px; }
+.wfit-design .workout-home :is(.week-trigger, .home-launch) { position: relative; z-index: 2; }
+
 .workout-home .row { flex-wrap: wrap; gap: 8px; }
 .workout-home .row strong { font-size: 14px; font-weight: 660; letter-spacing: -.01em; }
 .wfit-design .material-home .workout-home h2 {

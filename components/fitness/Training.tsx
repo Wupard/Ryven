@@ -81,9 +81,11 @@ export function Workout({ accountId, store, workout, date, startDay, onStarted }
   const ready = store.status === 'ready';
   const savedPlan = store.account.workoutPlan;
   const savedRest = store.account.restSeconds;
-  const template = accountPlan(ready ? savedPlan : savedPlan ?? cachedPlan?.plan);
-  const effective = weekPlan(template,store.data,date);
-  const plan = weekOrder(store.data,date).map(index=>effective[index]);
+  const source = ready ? savedPlan : savedPlan ?? cachedPlan?.plan;
+  const plan = React.useMemo(() => {
+    const effective = weekPlan(accountPlan(source), store.data, date);
+    return weekOrder(store.data, date).map(index => effective[index]);
+  }, [source, store.data.movementWeek, store.data.weekOrders, date]);
   const canStart = ready || Boolean(cachedPlan);
   useEffect(() => {
     if (ready) updateCachedPlan(() => ({ plan: savedPlan, rest: savedRest }));

@@ -124,6 +124,16 @@ function HomePosture({
   );
 }
 
+const histories = new WeakMap<object, { date: string; history: ReturnType<typeof performanceHistory> }>();
+
+function homeHistory(days: FitnessStore['data']['days'], date: string) {
+  const cached = days && histories.get(days);
+  if (cached?.date === date) return cached.history;
+  const history = performanceHistory(days, date);
+  if (days) histories.set(days, { date, history });
+  return history;
+}
+
 export function Home({
   store,
   date,
@@ -146,7 +156,8 @@ export function Home({
 }) {
   const days = store.data.days ?? {};
   const today = days[date];
-  const plan = weekPlan(accountPlan(store.account.workoutPlan), store.data, date);
+  const plan = React.useMemo(() => weekPlan(accountPlan(store.account.workoutPlan), store.data, date),
+    [store.account.workoutPlan, store.data.movementWeek, date]);
   const weekday = planDayIndex(date);
   const program = plan[weekOrder(store.data,date)[weekday]];
   const [selected, setSelected] = useState<HistoryRecord>();
@@ -154,12 +165,13 @@ export function Home({
   const finishedStats = !hasActiveSession && completed ? sessionStats(completed) : undefined;
   const hasProgram = program.exercises.length > 0;
   const setCount = program.exercises.reduce((sum, exercise) => sum + exercise.sets, 0);
-  const history = React.useMemo(()=>performanceHistory(store.data.days,date),[store.data.days,date]);
+  const history = homeHistory(store.data.days, date);
   const { kcal, protein, carbs, fat } = totals(today?.meals);
   const goals = store.data.goals;
   const hasMeals = !!today?.meals?.length;
 
-  const summary = daily(store.account, date);
+  const summary = React.useMemo(() => daily(store.account, date),
+    [store.account.fitness?.days, store.account.workoutPlan, date]);
   const [customize, setCustomize] = useState(false),
     [meal, setMeal] = useState(false);
   const config = layout(store.account.dashboard);
@@ -167,6 +179,8 @@ export function Home({
     progress: <PeriodSummary history={history} store={store} date={date} onOpen={() => onNavigate('progress')} />,
     workout: (
       <article className="card hero workout-home">
+        <button type="button" className="home-program-link" aria-label="Programı aç"
+          onClick={() => onNavigate('workout')} />
         <div className="row workout-heading">
           <div className="workout-status"><strong>Bugünkü antrenman</strong>
           <span className="home-chip">

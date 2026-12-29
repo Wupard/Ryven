@@ -42,7 +42,7 @@ import './material.css';
 import './workspaceHeader.css';
 import { QuickActions } from './QuickActions';
 import { LoadingSkeleton } from './LoadingSkeleton';
-import { useNavigationPreferences } from './navigationPreferences';
+import { useNavigationPreferences, visiblePins } from './navigationPreferences';
 
 const navigation = [
   ['dashboard', 'home', 'Ana sayfa', 'Günlük genel bakış'],
@@ -212,12 +212,20 @@ export function FitnessShell({ backwards, initialized, user, view: requestedView
   const previousView = useRef(view);
   React.useLayoutEffect(() => {
     if (previousView.current === view) return;
+    const from = previousView.current;
     previousView.current = view;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const screen = workspace.current?.querySelector<HTMLElement>('.main > .page, .main > .expressive-workout');
+    const screen = workspace.current?.querySelector<HTMLElement>('.main > .page, .main > .expressive-workout, .main > [aria-labelledby="about-heading"]');
+    const order: readonly ViewState[] = matchMedia('(max-width: 760px)').matches
+      ? visiblePins(preferences.pins, from) : navigation.map(([id]) => id);
+    const start = order.indexOf(from);
+    const end = order.indexOf(view);
+    const offset = start >= 0 && end >= 0
+      ? 'translateX(' + (end < start ? -22 : 22) + 'px)'
+      : 'translateY(' + (backwards ? -14 : 14) + 'px)';
     const animation = screen?.animate?.([
-      { opacity: .45, transform: 'translateX(' + (backwards ? -18 : 18) + 'px)' },
-      { opacity: 1, transform: 'translateX(0)' },
+      { opacity: .45, transform: offset },
+      { opacity: 1, transform: 'translate(0, 0)' },
     ], { duration: backwards ? 200 : 220, easing: 'cubic-bezier(.2,0,0,1)' });
     return () => animation?.cancel();
   }, [view, backwards]);

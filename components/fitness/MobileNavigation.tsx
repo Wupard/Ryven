@@ -44,10 +44,23 @@ export function MobileNavigation({
   const held = useRef(false);
   const [dragging, setDragging] = useState<Destination>();
   const [dragTarget, setDragTarget] = useState<string>();
-  const [dragPosition, setDragPosition] = useState({ x: 0, y: 0 });
+  const preview = useRef<HTMLDivElement>(null);
+  const position = useRef({ x: 0, y: 0 });
+  const frame = useRef(0);
+  useLayoutEffect(() => () => { if (frame.current) cancelAnimationFrame(frame.current); }, []);
+
+  function movePreview() {
+    frame.current = 0;
+    if (!preview.current) return;
+    const { x, y } = position.current;
+    setDragTarget(zoneAt(x, y));
+    preview.current.style.translate = x + 'px ' + y + 'px';
+  }
   const press = useRef<{ pointer: number; x: number; y: number; timer: number; dragging: boolean }>(undefined);
 
   function clearPress() {
+    if (frame.current) cancelAnimationFrame(frame.current);
+    frame.current = 0;
     window.clearTimeout(press.current?.timer);
     press.current = undefined;
     setDragging(undefined);
@@ -60,7 +73,10 @@ export function MobileNavigation({
 
   useLayoutEffect(() => {
     const dialog = sheet.current;
-    if (open && !dialog?.open) dialog?.showModal();
+    if (open && dialog && !dialog.open) {
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    }
     if (!open && dialog?.open) {
       clearPress();
       dialog.close();
@@ -190,7 +206,7 @@ export function MobileNavigation({
           button.setPointerCapture(pointerId);
           setNotice('');
           setDragging(item);
-          setDragPosition({ x, y });
+          position.current = { x, y };
         }, 400);
         press.current = { pointer: pointerId, x, y, timer, dragging: false };
       },
@@ -199,8 +215,8 @@ export function MobileNavigation({
         if (current?.pointer !== event.pointerId) return;
         const { clientX: x, clientY: y } = event;
         if (current.dragging) {
-          setDragPosition({ x, y });
-          setDragTarget(zoneAt(x, y));
+          position.current = { x, y };
+          if (!frame.current) frame.current = requestAnimationFrame(movePreview);
         } else if (Math.hypot(x - current.x, y - current.y) > 10) {
           clearPress();
         }
@@ -307,7 +323,7 @@ export function MobileNavigation({
           <DialogClose autoFocus onClick={onClose} />
         </div>
       </div>
-      <div className="sheetbody">
+      {open && <div className="sheetbody">
         <div className="sheet-section-heading">
           <strong>Alt bara sabitlenenler</strong>
           <button ref={editButton} type="button" className="edit" aria-pressed={editing}
@@ -340,8 +356,8 @@ export function MobileNavigation({
             </svg>
           </button>)}
         </div>
-      </div>
-      {dragging && <div className="nav-drag-preview" style={{ left: dragPosition.x, top: dragPosition.y }} aria-hidden="true">
+      </div>}
+      {dragging && <div ref={preview} className="nav-drag-preview" style={{ left: 0, top: 0, translate: position.current.x + 'px ' + position.current.y + 'px' }} aria-hidden="true">
         <NavigationIcon id={dragging[0]} />{dragging[2]}
       </div>}
     </DismissibleDialog>
