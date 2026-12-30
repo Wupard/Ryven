@@ -124,3 +124,14 @@ test('session comparison skips drafts and separates exercise variants', async ()
   assert.equal(previousComparableSession({ [date]: { workouts: [old, current] } }, selected).id, 'old');
   assert.equal(latestCompletedRecord({ workout: legacy }, date, { exercises: [] }).source, 'workout');
 });
+
+test('history search matches normalized movement names and respects the month filter', async () => {
+  const { searchHistory } = await vite.ssrLoadModule('/components/fitness/workoutHistoryModel.ts');
+  const record = { id: 'pull', date: '2026-12-23', title: 'Çekiş', source: 'workouts',
+    original: { lifts: [{ name: 'Dumbbell Row', group: 'Sırt', sets: [] }] } };
+  assert.deepEqual(searchHistory([record], '2026-11', 'sirt'), []);
+  assert.deepEqual(searchHistory([record], '', 'olmayan'), []);
+  assert.equal(searchHistory([record], '2026-12', 'cekis dambıl')[0].matchedLifts[0].name, 'Dumbbell Row');
+  assert.equal(searchHistory([record], '', 'sirt')[0].record, record);
+  assert.deepEqual(searchHistory([record], '', ' ')[0].matchedLifts, []);
+});

@@ -1,3 +1,4 @@
+import { searchKey } from './exerciseCatalog';
 import { planDayIndex, workoutMatchesPlan, type PlanDay } from './workoutPlan';
 import equal from 'fast-deep-equal';
 import type { Day, FitnessStore, Lift, LiftSet, WorkoutEntry } from './data';
@@ -37,6 +38,22 @@ export function sessionStats(record: HistoryRecord) {
   const lifts = recordedLifts(workout);
   const sets = lifts.reduce((sum, lift) => sum + recordedSets(lift).length, 0);
   return { lifts, sets, minutes: workout?.minutes || 0 };
+}
+
+export function searchHistory(records: HistoryRecord[], period: string, query: string) {
+  const terms = searchKey(query).split(' ').filter(Boolean);
+  return records.flatMap(record => {
+    if (!record.date.startsWith(period)) return [];
+    if (!terms.length) return [{ record, matchedLifts: [] as Lift[] }];
+    const title = searchKey(record.title || '');
+    const details = record.source === 'historyLog' ? searchKey(record.original.details || '') : '';
+    const matchedLifts = sessionStats(record).lifts.filter(lift => {
+      const movement = searchKey(lift.name + ' ' + lift.group);
+      return terms.every(term => (title + ' ' + movement).includes(term));
+    });
+    return matchedLifts.length || terms.every(term => (title + ' ' + details).includes(term))
+      ? [{ record, matchedLifts }] : [];
+  });
 }
 
 type EditorLift = { lift: Lift; planKey?: string; plannedSets?: number; timed?: boolean };
