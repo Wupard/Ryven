@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Layers3, Trash2 } from 'lucide-react';
 import { clearedWorkoutHistory, type FitnessStore } from './data';
 import { Feedback, FormDialog, Icon } from './ui';
@@ -6,7 +6,7 @@ import { MotionList } from './MotionList';
 import { accountPlan } from './workoutPlan';
 import { LiftHistory } from './WorkoutProgram';
 import { shiftDate } from './trainingMetrics';
-import { historyRecords, sessionStats, type HistoryRecord } from './workoutHistoryModel';
+import { historyRecords, searchHistory, sessionStats, type HistoryRecord } from './workoutHistoryModel';
 import { ReportPanel } from './IntelligencePanels';
 import { HistoryDialog } from './HistoryDialog';
 import './workoutHistory.css';
@@ -65,11 +65,12 @@ export function WorkoutHistory({ store, date, showReport = false }: { store: Fit
   const [clearing, setClearing] = useState(false);
   const [selected, setSelected] = useState<HistoryRecord>();
   const [filter, setFilter] = useState('');
+  const [query, setQuery] = useState('');
   const ready = store.status === 'ready';
-  const records = historyRecords(store.data.days, store.account.historyLog);
+  const records = useMemo(() => historyRecords(store.data.days, store.account.historyLog), [store.data.days, store.account.historyLog]);
   const months = [...new Set(records.map(record => record.date.slice(0, 7)))];
   const period = months.includes(filter) ? filter : '';
-  const visible = records.filter(item => item.date.startsWith(period));
+  const visible = searchHistory(records, period, query);
 
   return <div className="history-view">
     <HistorySummary records={records} date={date} />
@@ -87,19 +88,30 @@ export function WorkoutHistory({ store, date, showReport = false }: { store: Fit
           </select>
         </label>}
       </div>
-      <MotionList rows={visible.map((record, i) => {
+      {records.length > 0 && <label className="history-search">
+        <Icon name="search" size={20} />
+        <input type="search" aria-label="Antrenman geçmişinde ara" placeholder="Seans, hareket veya kas grubu ara"
+          value={query} onChange={event => setQuery(event.target.value)} />
+      </label>}
+      {query.trim() && <p className="history-search-count" role="status">{visible.length} seans bulundu</p>}
+      <MotionList rows={visible.map(({ record, matchedLifts }, i) => {
         const { title, date, source, id } = record;
         const day = localDate(date);
-        const first = date.slice(0, 7) !== visible[i - 1]?.date.slice(0, 7);
+        const first = date.slice(0, 7) !== visible[i - 1]?.record.date.slice(0, 7);
         return <div key={JSON.stringify([source, date, id])} data-motion-version={title}>
           {first && <h3 className="history-month">{month.format(day)}</h3>}
           <button type="button" className="history-entry" aria-haspopup="dialog" onClick={() => setSelected(record)}>
             <time dateTime={date}><b>{date.slice(-2)}</b>{weekday.format(day)}</time>
-            <span className="history-name"><strong>{title}</strong><SessionInfo record={record} /></span>
+            <span className="history-name"><strong>{title}</strong><SessionInfo record={record} />
+              {matchedLifts.length > 0 && <small className="history-match">
+                {matchedLifts.slice(0, 2).map(lift => lift.name).join(' · ')}
+                {matchedLifts.length > 2 && ` +${matchedLifts.length - 2}`}
+              </small>}
+            </span>
             <Icon name="chevron" size={21}/>
           </button>
         </div>;
-      })} empty={<p className="empty">İlk antrenmanını tamamladığında burada göreceksin.</p>} />
+      })} empty={<p className="empty">{records.length ? 'Bu filtrelere uyan antrenman bulunamadı.' : 'İlk antrenmanını tamamladığında burada göreceksin.'}</p>} />
       {records.length > 0 && <button type="button" className="history-remove danger-action" disabled={!ready || store.saving}
         onClick={() => setClearing(true)}><Trash2 size={16}/>Geçmişi temizle</button>}
     </section>
