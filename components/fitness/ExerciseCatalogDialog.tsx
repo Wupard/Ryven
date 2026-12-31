@@ -1,7 +1,7 @@
 import { readWorkoutDraft } from './workoutDraft';
 import type { PlannedExercise } from './workoutPlan';
 import React, { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, CalendarDays, Check, CircleCheck, Hand, Plus, Search, ArrowUp, ArrowDown, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, Check, CircleCheck, Hand, Minus, Plus, Search, ArrowUp, ArrowDown, X } from 'lucide-react';
 import { dayKey, type FitnessStore } from './data';
 import { MovementButton } from './sessionTools';
 import { ExerciseGuide } from './ExerciseGuide';
@@ -28,7 +28,7 @@ export function ExerciseCatalogDialog({ todayDraft, onToday, onReplacePlan, stor
   const [draftDate] = useState(() => dayKey());
   const [picks, setPicks] = useState<Pick[]>(() => {
     const draft = todayDraft && readWorkoutDraft<{date:string; items:Pick[]}>(todayDraft);
-    return draft && draft.date === draftDate && Array.isArray(draft.items) ? draft.items : [];
+    return draft && draft.date === draftDate && Array.isArray(draft.items) ? draft.items.map(p => ({...p, kg: '', sets: +p.sets >= 1 && +p.sets <= 20 && Number.isInteger(+p.sets) ? p.sets : '3'})) : [];
   });
   useLayoutEffect(() => {
     if (!todayDraft) return;
@@ -87,7 +87,7 @@ export function ExerciseCatalogDialog({ todayDraft, onToday, onReplacePlan, stor
       picks.some((other,j)=>i!==j && sameItem(p,other))));
     if (repeated!==-1) { setStep(onToday ? 0 : repeated); setError('Bu hareket zaten var. Listeden seç veya farklı bir ad yaz.'); return; }
     const choices = picks.map(p => ({ exercise: { group: p.group.trim(), options: [p.name.trim()], sets: +p.sets,
-      target: p.count, ...(p.timed ? { timedOption: p.name.trim() } : {}), ...(p.kg ? { startingKg: +p.kg } : {}) }, completed: p.completed }));
+      target: p.count, ...(p.timed ? { timedOption: p.name.trim() } : {}), ...(!onToday && p.kg ? { startingKg: +p.kg } : {}) }, completed: p.completed }));
     if (onToday) {
       if (tools.session || draftDate !== dayKey()) {
         setError('Gün veya aktif seans değişti. Programı yeniden aç.'); return;
@@ -151,16 +151,19 @@ export function ExerciseCatalogDialog({ todayDraft, onToday, onReplacePlan, stor
       {!page && <DialogClose onClick={onClose}/>}
     </header>}
     {onToday && detail ? <>
-      <div className="catalog-summary"><strong>{picks.length} hareket · {picks.reduce((n,p)=>n+Number(p.sets),0)} set</strong>
+      <div className="catalog-summary today-summary"><strong aria-live="polite">{picks.length} hareket · {picks.reduce((n,p)=>n+Number(p.sets),0)} set</strong>
         <button type="button" className="secondary" onClick={back}><Plus size={16}/> Ekle</button></div>
       {picks.map((item,i) => {
         const change = (patch: Partial<Pick>) => {
           setPicks(picks.map((p,j)=>j===i ? {...p,...patch} : p));
           setError('');
         };
-        return <section className="catalog-prescription" key={i}>
+        return <section className="catalog-prescription today-card" key={i}>
           <div className="today-item">
-            <strong>{i+1}. {item.manual ? 'Manuel hareket' : englishName(item.name)}</strong>
+            <span className="today-order">{String(i+1).padStart(2,'0')}</span>
+            <strong>{item.manual ? 'Manuel hareket' : englishName(item.name)}
+              {!item.manual && <small>{exerciseFocus(item.group,item.name)}</small>}
+            </strong>
             <button type="button" disabled={!i} aria-label="Yukarı taşı" onClick={()=>move(i,-1)}><ArrowUp size={18}/></button>
             <button type="button" disabled={i===picks.length-1} aria-label="Aşağı taşı" onClick={()=>move(i,1)}><ArrowDown size={18}/></button>
             <button type="button" aria-label="Hareketi çıkar" onClick={()=>{
@@ -173,10 +176,21 @@ export function ExerciseCatalogDialog({ todayDraft, onToday, onReplacePlan, stor
             <label>Kas grubu<select required value={item.group} onChange={e=>change({group:e.target.value})}>
               <option value="">Grup seç</option>{groups.map(g=><option key={g}>{g}</option>)}</select></label>
           </>}
-          <div className="catalog-numbers">
-            <label>Set<input type="number" required min={1} max={20} value={item.sets} onChange={e=>change({sets:e.target.value})}/></label>
-            <label>{item.timed?'Saniye':'Tekrar'}<input type="number" required min={1} value={item.count} onChange={e=>change({count:e.target.value})}/></label>
-            <label>Kg<input type="number" min={0} step="any" inputMode="decimal" value={item.kg} onChange={e=>change({kg:e.target.value})}/></label>
+          <div className="today-controls">
+            <div role="group" aria-label={item.name + ' set sayısı'}>
+              <span>Set sayısı</span>
+              <div className="today-stepper">
+                <button type="button" aria-label="Set azalt" disabled={+item.sets <= 1}
+                  onClick={()=>change({sets:String(+item.sets-1)})}><Minus size={19}/></button>
+                <output>{item.sets}</output>
+                <button type="button" aria-label="Set artır" disabled={+item.sets >= 20}
+                  onClick={()=>change({sets:String(+item.sets+1)})}><Plus size={19}/></button>
+              </div>
+            </div>
+            <label>Hedef ({item.timed?'sn':'tekrar'})
+              <input type="number" inputMode="numeric" required min={1} value={item.count}
+                onChange={e=>change({count:e.target.value})}/>
+            </label>
           </div>
         </section>;
       })}

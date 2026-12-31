@@ -186,7 +186,7 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
         className="movement-title" onClick={()=>tools.menu(exercise.id!)}>{exercise.name}</MovementButton></h2>
         <button className="catalog-icon" disabled={locked} aria-label="Seans hareketini düzenle" onClick={()=>tools.menu(exercise.id!)}><Ellipsis/></button></div>
       <p className="workout-exercise-target">{exerciseFocus(exercise.group, exercise.name)} · {exercise.rows.length} set
-        {timed ? ' · Süreli' : ` · Hedef ${exercise.target ?? weightTargetReps} tekrar`}
+        {timed ? (oneOff && exercise.target ? ' · Hedef ' + exercise.target + ' sn' : ' · Süreli') : ` · Hedef ${exercise.target ?? weightTargetReps} tekrar`}
       </p>
       <div className="workout-session-progress">
         <div><small>{done} / {rows.length} set tamamlandı</small>
@@ -281,7 +281,7 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
           </label>
           <label className="workout-set-field">
             <input aria-label={`Set ${index + 1} ${timed ? 'saniye' : 'tekrar'}`} type="number" inputMode="numeric" min={1}
-              value={row.count} readOnly={locked} placeholder={timed ? '—' : String(weightTargetReps)} onChange={event => {
+              value={row.count} readOnly={locked} placeholder={timed || oneOff ? '—' : String(weightTargetReps)} onChange={event => {
                 const count = event.target.value;
                 change({ count, done: row.done && Boolean(readActiveSet({ ...row, count }, index + 1, timed)) });
               }} />

@@ -1056,3 +1056,13 @@
   border-radius:23px;background:var(--nav-container);color:var(--nav-oncontainer);text-align:left;
 }
 .today-program small {display:block;font-weight:400;margin-top:4px;color:inherit;opacity:.85}
+
+.wfit-design .active-workout-screen .workout-hero button.catalog-icon {
+  color:inherit;
+  background:color-mix(in srgb,currentColor 13%,transparent);
+  border:1px solid color-mix(in srgb,currentColor 22%,transparent);
+  border-radius:16px;
+}
+.wfit-design .active-workout-screen .workout-hero button.catalog-icon:active {
+  background:color-mix(in srgb,currentColor 26%,transparent);
+}

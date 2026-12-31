@@ -171,3 +171,16 @@ test('session replacements, batch logging and duplicates preserve the weekly tem
   const appended=insertMovements(session,choices);
   assert.equal(appended.exercises[appended.index].name,'Dumbbell Curl');
 });
+
+test('daily sessions keep targets separate from results and regular plans retain defaults', () => {
+  const plan = { ...weeklyPlan[0], exercises: [
+    { group: 'Göğüs', options: ['Press'], sets: 4, startingKg: 25, target: '10' },
+    { group: 'Core', options: ['Plank'], timedOption: 'Plank', sets: 1, target: '30' }
+  ] };
+  const daily = startSession({ ...plan, id: 'today:test' }, today, 0);
+  assert.deepEqual(daily.exercises.map(e => e.rows.length), [4, 1]);
+  assert.deepEqual(daily.exercises.map(e => e.target), ['10', '30']);
+  assert.ok(daily.exercises.every(e => e.rows.every(r => r.kg === '' && r.count === '' && !r.done)));
+  const regular = startSession(plan, today, 0).exercises[0].rows[0];
+  assert.deepEqual([regular.kg, regular.count], ['25', '10']);
+});
