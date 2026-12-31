@@ -102,7 +102,9 @@ export function WorkoutHistory({ store, date, showReport = false }: { store: Fit
           {first && <h3 className="history-month">{month.format(day)}</h3>}
           <button type="button" className="history-entry" aria-haspopup="dialog" onClick={() => setSelected(record)}>
             <time dateTime={date}><b>{date.slice(-2)}</b>{weekday.format(day)}</time>
-            <span className="history-name"><strong>{title}</strong><SessionInfo record={record} />
+            <span className="history-name"><strong>{title}</strong>
+              {record.source === 'workouts' && record.original.programId?.startsWith('today:') && <small>{date.split('-').reverse().join('.')}</small>}
+              <SessionInfo record={record} />
               {matchedLifts.length > 0 && <small className="history-match">
                 {matchedLifts.slice(0, 2).map(lift => lift.name).join(' · ')}
                 {matchedLifts.length > 2 && ` +${matchedLifts.length - 2}`}
