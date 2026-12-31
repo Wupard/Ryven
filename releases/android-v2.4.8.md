@@ -1,0 +1,3 @@
+- Bugüne özel programda her hareket için 1–20 set seçebilir, toplam set sayısını anında görebilirsin.
+- Yeni günlük seanslarda ağırlık ve tekrar ya da süre alanları boş açılır. Hedefler ayrı tutulur.
+- Hareket araması odaklandığında tüm alan renklenir. Seans menüsü kartın renklerine uyum sağlar.

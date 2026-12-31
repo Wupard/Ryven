@@ -61,6 +61,7 @@ export function setActiveWeight(rows: ActiveSet[], index: number, kg: string, ti
 export type WorkoutTimerPreferences = { elapsedEnabled?: boolean; restEnabled?: boolean; restSeconds?: number };
 
 export function startSession(program: PlanDay, date: string, planIndex: number, timers?: WorkoutTimerPreferences): ActiveSession {
+  const daily = program.id?.startsWith("today:");
   const activeId = crypto.randomUUID();
   return {
     activeId, id: crypto.randomUUID(), date, start: Date.now(), index: 0, planIndex,
@@ -70,8 +71,8 @@ export function startSession(program: PlanDay, date: string, planIndex: number, 
     program: { day: program.day, id: program.id ?? program.day, name: program.name },
     exercises: program.exercises.map((exercise,i) => ({
       ...exercise, id: i ? crypto.randomUUID() : activeId, name: exercise.options[0], rows: Array.from({ length: exercise.sets }, () => ({
-        ...emptySet(), kg: exercise.startingKg?.toString() ?? '', kgOverride: false,
-        count: /^\d+$/.test(exercise.target ?? '') ? exercise.target! : '',
+        ...emptySet(), kg: daily ? '' : exercise.startingKg?.toString() ?? '', kgOverride: false,
+        count: !daily && /^\d+$/.test(exercise.target ?? '') ? exercise.target! : '',
       })),
     })),
   };
