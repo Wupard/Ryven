@@ -72,7 +72,7 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
   days: FitnessStore['data']['days'];
   store: FitnessStore;
   update: (change: (session: ActiveSession) => ActiveSession) => void;
-  onFinish: () => void;
+  onFinish: (name?: string) => void;
   onProgram: () => void;
   onDiscard: () => void;
   busy: boolean;
@@ -89,6 +89,8 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
   }
   const tools = React.useContext(SessionTools);
   const [adding,setAdding] = useState(false);
+  const oneOff = session.program.id.startsWith('today:');
+  const incomplete = session.exercises.some(e => !completeExercise(e));
   const [finishing,setFinishing] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   const queueDialog = useRef<HTMLDialogElement>(null);
@@ -325,16 +327,21 @@ export function ActiveWorkout({ session, days, store, update, onFinish, onProgra
     <div className="workout-finish-action">
       <button className="session-finish" type="button" disabled={busy || locked} onClick={() => {
         if (!done) { setError('Önce en az bir set tamamla.'); return; }
-        if (session.exercises.some(e=>!completeExercise(e))) setFinishing(true);
+        if (oneOff || incomplete) setFinishing(true);
         else onFinish();
       }}><Flag size={24}/><span><strong>Antrenmanı bitir</strong><small>{done} / {rows.length} set tamamlandı</small></span><ChevronRight size={20}/></button>
     </div>
-    {finishing && <FormDialog open title="Seansı tamamla" saving={busy} submitLabel="Yine de bitir"
-      onClose={()=>setFinishing(false)} onSave={async()=>{onFinish();return true;}}
-      actions={close=><button type="button" className="secondary" onClick={()=>{
+    {finishing && <FormDialog open title="Seansı tamamla" saving={busy} submitLabel={incomplete ? "Yine de bitir" : "Kaydet"}
+      onClose={()=>setFinishing(false)} onSave={async data=>{onFinish(String(data.get("workoutName") ?? ""));return true;}}
+      actions={!incomplete ? undefined : close=><button type="button" className="secondary" onClick={()=>{
         const first=session.exercises.find(e=>!completeExercise(e)); close(); if(first) selectMovement(first.id);
       }}>Kalan hareketlere dön</button>}>
-      <p>{session.exercises.filter(e=>!completeExercise(e)).length} hareket tamamlanmadı. Kalan hareketleri yapmak ister misin?</p>
+      {oneOff && <>
+        <time dateTime={session.date}>{session.date.split('-').reverse().join('.')}</time>
+        <label>Antrenman adı<input name="workoutName" maxLength={60} placeholder="Örn. İtiş veya Çekiş"
+          defaultValue={session.program.name === 'Bugüne özel antrenman' ? '' : session.program.name}/></label>
+      </>}
+      {incomplete && <p>{session.exercises.filter(e=>!completeExercise(e)).length} hareket tamamlanmadı. Kalan hareketleri yapmak ister misin?</p>}
     </FormDialog>}
     {adding && <ExerciseCatalogDialog store={store} selected={session.planIndex} onClose={()=>setAdding(false)}/>}
     <DismissibleDialog ref={queueDialog} className="dialog" aria-label="Oturum hareketleri">

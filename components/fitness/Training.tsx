@@ -123,11 +123,11 @@ export function Workout({ accountId, store, workout, date, startDay, onStarted }
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [receipt]);
 
-  function finishWorkout() {
+  function finishWorkout(name?: string) {
     if (!session) return;
     finishing.current = session.id;
     const finish = Date.now();
-    updateSession(previous => previous ? { ...previous, finish: previous.finish ?? finish, restUntil: undefined, restSetId: undefined } : previous);
+    updateSession(previous => previous ? { ...previous, program: { ...previous.program, name: name?.trim() || previous.program.name }, finish: previous.finish ?? finish, restUntil: undefined, restSetId: undefined } : previous);
     void confetti({
       particleCount: 100, spread: 85, startVelocity: 39, origin: { y: .72 },
       disableForReducedMotion: true, zIndex: 1000,
@@ -198,6 +198,16 @@ export function Workout({ accountId, store, workout, date, startDay, onStarted }
       {tab === 0 && <WorkoutProgram selected={planDay} onSelect={day => updateSelectedDay(() => day)}
         date={date} store={store} draftScope={draftScope}
         plan={plan} restSeconds={configuredRest} canStart={canStart} session={session}
+        onToday={exercises => {
+          const today = dayKey();
+          const index = planDayIndex(today);
+          const oneOff = startSession({ day: today, id: 'today:' + crypto.randomUUID(),
+            name: 'Bugüne özel antrenman', exercises }, today, index, timers);
+          updateSession(previous => previous ?? { ...oneOff, editedLayout: true });
+          updateSelectedDay(() => index);
+          setSessionOpen(true);
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }}
         onStart={id => {
           if (id) updateSession(previous => previous && selectExercise(previous,id));
           startWorkout(planDay);

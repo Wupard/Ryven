@@ -170,3 +170,16 @@
   .catalog-grid>button,.catalog-create {transition:transform .15s,background-color .15s}
   .catalog-grid>button:active,.catalog-create:active {transform:scale(.966)}
 }
+
+/* Override the generic dialog label grid and input frame together. */
+.wfit-design .catalog-body label.catalog-search {
+  display:flex; align-items:center; gap:10px; min-width:0; cursor:text;
+}
+.wfit-design .catalog-body label.catalog-search > svg {flex:none}
+.wfit-design .catalog-body label.catalog-search > input[type=search] {
+  appearance:none; width:0; min-width:0; flex:1; margin:0; padding:0; min-height:48px;
+  border:0; background:transparent; box-shadow:none; color:var(--nav-ink); font:inherit;
+}
+.today-item {display:flex;align-items:center;gap:3px}
+.today-item strong {flex:1;min-width:0;overflow-wrap:anywhere}
+.wfit-design .today-item button {display:grid;place-items:center;min-width:36px;min-height:40px;padding:0;border-radius:16px;background:var(--nav-surface);color:var(--nav-ink)}

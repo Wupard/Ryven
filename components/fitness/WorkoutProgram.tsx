@@ -4,7 +4,7 @@ import { FlexWeek, weekOrder } from './FlexWeek';
 import { exerciseFocus } from './exerciseFocus';
 import { MovementButton, SessionTools } from './sessionTools';
 import { RearGuide } from './rearDelts';
-import { Pencil, Plus } from 'lucide-react';
+import { Pencil, Plus, CalendarPlus } from 'lucide-react';
 import { MuscleIcon } from './MuscleIcon';
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { dateLabel, Day, FitnessStore, Lift, LiftSet, WorkoutEntry } from './data';
@@ -356,15 +356,15 @@ export function QuickWorkoutLog({ store, date, draftScope, onClose }: {
 
 const weekdayNames = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
-export function WorkoutProgram({ selected, onSelect, date, store, draftScope, onStart,
+export function WorkoutProgram({ selected, onSelect, date, store, draftScope, onStart, onToday,
   session, tools, plan, restSeconds, canStart }: {
   selected: number; onSelect: (index: number) => void; date: string; store: FitnessStore;
-  draftScope: string; onStart: (id?: string) => void; session?: ActiveSession; tools: React.ReactNode;
+  onToday: (items: PlannedExercise[]) => void; draftScope: string; onStart: (id?: string) => void; session?: ActiveSession; tools: React.ReactNode;
   plan: readonly PlanDay[]; restSeconds?: number; canStart: boolean;
 }) {
   const [opened,setOpened] = useState<{day:number;name:string;group:string}>();
   const sessionTools = React.useContext(SessionTools);
-  const [editing, setEditing] = useState<number | 'new' | 'all'>();
+  const [editing, setEditing] = useState<number | 'new' | 'all' | 'today'>();
   const [target,setTarget] = useState<PlanTarget>();
   const sourceDay = weekOrder(store.data,date)[selected];
   const slots = movementSlots(accountPlan(store.account.workoutPlan)[sourceDay], sourceDay, store.data, date);
@@ -384,7 +384,7 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
     </div>
     <section className="workout-hero" key={program.day}>
       <small>{selected === today ? 'Bugünkü program' : `${weekdayNames[selected]} · Program`}</small>
-      <FlexWeek store={store} date={date} index={selected} activeDate={session?.date}/><h2>{program.name}</h2>
+      <FlexWeek store={store} date={date} index={selected} activeDate={session?.date}/><h2>{activeProgram?.program.name ?? program.name}</h2>
       <div className="program-counts"><span>{activeProgram?.exercises.length ?? program.exercises.length} hareket</span><span>{activeProgram ? activeProgram.exercises.reduce((n,e)=>n+e.rows.length,0) : setCount} set</span></div>
       <button type="button" className="workout-cta" disabled={!session && (!setCount || !canStart)}
         onClick={() => onStart()}><Icon name="play" size={19} />{session ? 'Antrenmana devam et' : 'Antrenmana başla'}</button>
@@ -412,15 +412,23 @@ export function WorkoutProgram({ selected, onSelect, date, store, draftScope, on
       <summary><span className="workout-tool-icon"><Icon name="settings" size={24}/></span><span><b>Antrenman araçları</b><small>Program, geçmiş ve istatistik</small></span><Icon name="chevron" size={20}/></summary>
       <div className="workout-secondary-actions">
         {tools}
+        <div className="workout-tool-grid program-tools">
         <button type="button" className="secondary" onClick={() => setEditing('new')}><Icon name="dumbbell" /> Egzersiz veritabanı</button>
-        <button type="button" className="secondary" disabled={!canEdit} onClick={() => setEditing('all')}>Programı düzenle</button>
+        <button type="button" className="secondary" disabled={!canEdit} onClick={() => setEditing('all')}><Pencil size={20}/>Programı düzenle</button>
+        </div>
+        <button type="button" className="secondary today-program" disabled={!!session || !canEdit}
+          onClick={() => setEditing('today')}>
+          <CalendarPlus size={24}/><span>Bugüne özel program<small>{session ? 'Önce açık seansı tamamla' : 'Haftalık programın değişmez'}</small></span>
+        </button>
       </div>
     </details>
     {target && <PlanActions target={target} store={store} close={()=>setTarget(undefined)}/>}
     {editing === 'new' && <ExerciseCatalogDialog store={store} planOnly={!!session && !activeProgram}
       onAdded={(day,item)=>{const display=weekOrder(store.data,date).indexOf(day);onSelect(display);setOpened({day:display,...item});}}
       selected={weekOrder(store.data,date)[selected]} onClose={() => setEditing(undefined)} />}
-    {editing !== undefined && editing !== 'new' && <ProgramEditor store={store} selected={weekOrder(store.data,date)[selected]} initialExercise={editing === 'all' ? undefined : editing}
+    {editing === 'today' && <ExerciseCatalogDialog key={date} store={store} selected={today}
+      todayDraft={draftScope + ':today'} onToday={onToday} onClose={() => setEditing(undefined)}/>}
+    {editing !== undefined && editing !== 'new' && editing !== 'today' && <ProgramEditor store={store} selected={weekOrder(store.data,date)[selected]} initialExercise={editing === 'all' ? undefined : editing}
       onClose={() => setEditing(undefined)} />}
   </div>;
 }
